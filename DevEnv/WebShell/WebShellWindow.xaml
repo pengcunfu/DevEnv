@@ -55,7 +55,7 @@
                 <StackPanel Orientation="Horizontal">
                     <Button Content="复制错误" Padding="14,6" Click="OnCopyFailure" />
                     <Button Content="打开日志目录" Margin="8,0,0,0" Padding="14,6" Click="OnOpenLogFolder" />
-                    <Button Content="安装 WebView2" Margin="8,0,0,0" Padding="14,6" Click="OnDownloadWebView2" />
+                    <Button Content="安装组件" Margin="8,0,0,0" Padding="14,6" Click="OnDownloadWebView2" />
                     <Button Content="收起窗口" Margin="8,0,0,0" Padding="14,6" Click="OnHideFailureWindow" />
                 </StackPanel>
             </StackPanel>

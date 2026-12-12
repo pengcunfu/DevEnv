@@ -34,7 +34,7 @@ async function onDarkChange(value: string | number | boolean) {
               data-testid="theme-toggle"
               @change="onDarkChange"
             />
-            <span class="field-hint">立即切换 WebView 主题，保存后写入 data.json</span>
+            <span class="field-hint">立即切换界面主题，保存后写入 data.json</span>
           </div>
         </el-form-item>
 

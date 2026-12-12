@@ -483,13 +483,13 @@ public partial class WebShellWindow : Window
                 string? version = CoreWebView2Environment.GetAvailableBrowserVersionString();
                 if (string.IsNullOrWhiteSpace(version))
                     throw new InvalidOperationException(
-                        "未检测到 Microsoft Edge WebView2 Runtime。请点击「安装 WebView2」，安装后重新启动。");
+                        "缺少必要的系统组件。请点击「安装组件」，安装后重新启动。");
             }
             catch (Exception ex)
             {
                 ShowFailure(
-                    "缺少 WebView2 Runtime",
-                    $"{ex.Message}\n\n请点击「安装 WebView2」下载并安装 Evergreen Runtime 后重试。");
+                    "缺少系统组件",
+                    $"{ex.Message}\n\n请点击「安装组件」下载并安装必要的运行时后重试。");
                 throw;
             }
 
@@ -501,13 +501,13 @@ public partial class WebShellWindow : Window
             if (!ReferenceEquals(completed, ensureTask))
             {
                 throw new TimeoutException(
-                    "WebView2 初始化超时（8 秒）。可能有另一个 DevEnv 实例占用 WebView2 用户数据目录，"
-                    + "或 WebView2 Runtime 异常。请结束所有 DevEnv 进程后重试。");
+                    "界面初始化超时（8 秒）。可能有另一个 DevEnv 实例正在运行，"
+                    + "或系统组件异常。请结束所有 DevEnv 进程后重试。");
             }
             await ensureTask.ConfigureAwait(true);
 
             CoreWebView2 core = _browser.CoreWebView2
-                ?? throw new InvalidOperationException("WebView2 核心未就绪");
+                ?? throw new InvalidOperationException("界面核心未就绪");
             WebView2EnvironmentFactory.AddRef();
             _environmentHeld = true;
 

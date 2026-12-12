@@ -324,7 +324,7 @@ public partial class App : System.Windows.Application
             {
                 WebShellHost.Window?.ShowStartupFailure(
                     "Vue 界面启动失败",
-                    $"{startupFailure}\n\n请检查 WebView2 Runtime、日志目录与 crash.log。");
+                    $"{startupFailure}\n\n请检查系统组件、日志目录与 crash.log。");
             }
 
             StartupTrace.Mark("webui open requested");
