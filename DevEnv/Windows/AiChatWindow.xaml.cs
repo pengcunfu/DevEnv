@@ -66,7 +66,7 @@ public partial class AiChatWindow : Window
         };
 
         SelectSite(CurrentSite(), suppressEvent: true);
-        Closed += (_, _) => OnClosed();
+        Closed += (_, _) => DisposeBrowser();
     }
 
     /// <summary>点关闭只隐藏并释放 WebView；进程退出前需 <see cref="PrepareForExit"/> 放行。</summary>
@@ -517,7 +517,7 @@ public partial class AiChatWindow : Window
         WebView2EnvironmentFactory.Release();
     }
 
-    private void OnClosed()
+    private void DisposeBrowser()
     {
         _saveUrlTimer.Stop();
         TearDown();

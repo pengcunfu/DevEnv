@@ -32,6 +32,7 @@
 | `ShowWindowHotkey` | string | 显示主窗口的全局组合键，默认 `Ctrl+Alt+D` |
 | `ClipboardHotkey` | string | 全局打开熔岩剪贴板的组合键，默认 `Ctrl+Space` |
 | `TranslatorHotkey` | string | 全局打开熔岩翻译的组合键，默认 `Alt+Space` |
+| `AiChatHotkey` | string | 全局打开 AI 助手的组合键，默认 `Ctrl+Alt+I` |
 | `DevServiceView` | string | 开发环境页的视图模式：`table`（表格）或 `card`（卡片），由页面「视图」菜单切换并自动保存 |
 
 修改后重启应用生效。`SelfStarting` 开启/关闭会同步系统启动项。快捷键建议在「设置 → 快捷键」页修改，保存后立即重新注册；手工编辑 `data.json` 的快捷键字段后需重启。
@@ -67,6 +68,8 @@
 服务的标准输出与错误输出会实时写入 `文档\FNSoftware\DevEnv\logs\`，文件名形如 `<服务名>-<Id>.log`，每次启动重新写入；页面上的「日志」按钮打开同一份内容的实时日志视图。
 
 同目录下的 `config.json` 属于熔岩环境模块（下载路径等），与主程序 `data.json` 分开。熔岩的镜像清单另存为同目录的 `mirrors_config.json`，可直接编辑，详见 [下载与环境](./lava/download.md#自定义镜像清单)。
+
+AI 助手的站点偏好单独存放：`文档\FNSoftware\DevEnv\AiChat\config.json`，记录上次使用的站点与各站点上次访问地址，与主程序 `data.json` 分开。
 
 迁移到新机器时：
 

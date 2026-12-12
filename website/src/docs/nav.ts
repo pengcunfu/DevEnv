@@ -141,6 +141,17 @@ export const sidebarGroups: SidebarGroup[] = [
     ],
   },
   {
+    text: 'AI 助手',
+    items: [
+      {
+        text: '快速开始',
+        path: '/guide/ai-chat/getting-started',
+        description:
+          'AI 助手把豆包、通义千问、DeepSeek、智谱清言、ChatGPT、Claude、Gemini 等国内外 AI 对话站点收进独立窗口，用 Ctrl+Alt+I 唤起并快速切换。',
+      },
+    ],
+  },
+  {
     text: '网络监控',
     items: [
       {

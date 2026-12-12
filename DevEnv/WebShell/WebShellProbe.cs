@@ -212,6 +212,7 @@ public static class WebShellProbe
                 bool migratedRoute = false;
                 bool fullCoverage = false;
                 bool systemToolIcon = false;
+                bool aiChatEntry = false;
                 string? systemIconUrl = null;
                 if (catalog.RootElement.ValueKind == JsonValueKind.Object
                     && catalog.RootElement.TryGetProperty("groups", out JsonElement groupsElement))
@@ -233,6 +234,8 @@ public static class WebShellProbe
                                     migratedRoute = true;
                                 if (id == "arp-guard" && action == "route")
                                     fullCoverage = true;
+                                if (id == "ai-chat" && action == "aichat")
+                                    aiChatEntry = true;
                                 if (groupId == "system"
                                     && item.TryGetProperty("iconUrl", out JsonElement iconUrl)
                                     && !string.IsNullOrWhiteSpace(iconUrl.GetString()))
@@ -246,6 +249,7 @@ public static class WebShellProbe
                 }
                 Check("已迁移工具返回 SPA 路由", migratedRoute);
                 Check("工具路由覆盖到 ARP 防护", fullCoverage);
+                Check("AI 助手菜单入口", aiChatEntry);
                 Check("系统工具返回图标地址", systemToolIcon);
 
                 if (systemIconUrl is not null)

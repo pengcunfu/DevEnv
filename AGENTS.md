@@ -39,7 +39,7 @@
 - 全局键盘钩子：SigXor 用自己的 `GlobalHotkeyService`（`WH_KEYBOARD_LL`，处理预览键 / 关闭键 / 语音键 / 反引号），与 DevEnv 的 `RegisterHotKey` 体系**并存但不冲突**（前者管预览与语音，后者管显示窗口、熔岩剪贴板与熔岩翻译）。多个 SigXor 功能共用一个钩子时靠 `GlobalHotkeyRouter` 的**优先级**排序：截图 300 > 语音 200 > 预览 100。快捷键录制期间 `HotkeyCaptureState.IsCapturing` 为 true，路由直接放行按键，避免录制时触发截图 / 语音 / 预览。钩子分发前用 `ShortcutDefinition.NormalizeModifierKey` 把通用 `VK_MENU` / `VK_CONTROL` / `VK_SHIFT` 按 `LLKHF_EXTENDED` 修正成左右专用码（右 Alt 语音键依赖这一点）；语音键在引擎未运行时会自动启动 / 唤醒，不要改成只提示用户去设置页；语音键按住期间按下其它键（右 Alt + 空格等组合键）要标记为 chord，松开时不得触发单击录音。
 - **开机自启只有一个开关**：DevEnv「设置 → 常规」里的 `SelfStarting`（data.json）是唯一事实来源，落盘到注册表 `HKCU\...\Run`。SigXor 的设置页里**不再有**同名勾选框（已并入宿主设置对话框），需要改自启就去宿主的「常规」页签。
 - **设置全部在 Vue 设置页**：`webui/src/pages/SettingsPage.vue` 的平铺四页签「常规」「快捷键」「语音与截屏」「服务与模型」，数据经 bridge 的 `settings.*` / `sigxor.settings.*` / `sigxor.service.*` / `sigxor.component.*` / `sigxor.model.*` 读写。旧 WPF 设置窗、`SettingsDialogHost`、`HotkeysSettingsView` 与 SigXor 的三个设置视图已删除，不要再恢复。**「关于与帮助」是 SPA 的 `#/about` 路由**，从顶部菜单「帮助」进入。主窗口顶部菜单与状态栏都在 Vue 里（`MenuBar.vue` / `StatusBar.vue`），不要再造 WPF 菜单 / 设置框。
-- **快捷键统一在「设置 → 快捷键」**：显示主窗口 / 熔岩剪贴板 / 熔岩翻译由 `GlobalHotkeys` 通过 `RegisterHotKey` 注册（`data.json` 的 `Config.ShowWindowHotkey` / `Config.ClipboardHotkey` / `Config.TranslatorHotkey`，默认 `Ctrl+Alt+D` / `Ctrl+Space` / `Alt+Space`）；`Ctrl+Space` 显示主窗口并切到 `#/clipboard`，`Alt+Space` 唤起独立翻译窗 `Windows/TranslatorWindow`；语音键、截屏组合、文件预览打开 / 关闭键也都在该页修改。全局组合键用 `HotkeyRecorderBox` 录制，录制期间 `HotkeyCaptureState` 会挂起 `GlobalHotkeys`；常规页保存走 `SettingsService.SaveGeneral`，快捷键页走 `SaveHotkeys`，两者不得互相覆盖。
+- **快捷键统一在「设置 → 快捷键」**：显示主窗口 / 熔岩剪贴板 / 熔岩翻译 / AI 助手由 `GlobalHotkeys` 通过 `RegisterHotKey` 注册（`data.json` 的 `Config.ShowWindowHotkey` / `Config.ClipboardHotkey` / `Config.TranslatorHotkey` / `Config.AiChatHotkey`，默认 `Ctrl+Alt+D` / `Ctrl+Space` / `Alt+Space` / `Ctrl+Alt+I`）；`Ctrl+Space` 显示主窗口并切到 `#/clipboard`，`Alt+Space` 唤起独立翻译窗 `Windows/TranslatorWindow`，`Ctrl+Alt+I` 唤起独立 AI 助手窗 `Windows/AiChatWindow`；语音键、截屏组合、文件预览打开 / 关闭键也都在该页修改。全局组合键用 `HotkeyRecorderBox` 录制，录制期间 `HotkeyCaptureState` 会挂起 `GlobalHotkeys`；常规页保存走 `SettingsService.SaveGeneral`，快捷键页走 `SaveHotkeys`，两者不得互相覆盖。
 - **自检探针**：SigXor 有 33 个 XAML（7 个窗口 + 15 个预览视图 + 7 个 WebView2 宿主，另有 3 个设置视图与 `SigXorStyles`），而 WPF 的 XAML 异常是静默的（AGENTS.md 第 12 条），靠肉眼点菜单不可靠。改动模块后跑：
 
  ```bash
@@ -72,7 +72,7 @@
 ### Vue 单页壳（主窗口）
 
 - 入口：托盘单击、「显示主窗口」、二次启动或 `Ctrl+Alt+D` → `WebShellHost.Open()` → `DevEnv/WebShell/WebShellWindow.xaml(.cs)`。主界面是单个 WebView2 承载的 Vue SPA，**没有原生标题栏**：程序图标、标题、最小化 / 最大化 / 关闭与拖动区由 `MenuBar.vue` 在同一行绘制（`window.minimize` / `window.toggleMaximize` / `window.drag` / `window.close`，最大化按工作区修正 `WM_GETMINMAXINFO`，`WS_THICKFRAME` 保留边缘缩放）；默认 960 × 680 DIP，首次显示经 `CursorScreen` 居中到鼠标所在显示器工作区，主界面非置顶，失焦不自动收起，`Esc` / Win 键 / 托盘退出才收起。熔岩翻译（`Alt+Space`）使用独立窗口，熔岩剪贴板（`Ctrl+Space`）显示主窗口并切到 `#/clipboard`。
-- 顶部菜单（`webui/src/components/chrome/MenuBar.vue`）：「系统工具」「内置工具」「实用工具」之后是「开发环境」「熔岩环境」两个一级菜单（点击直接进入对应工作区路由），右侧是「设置」「帮助」；内容区、26 个工具、设置、关于、剪贴板页与文件预览都是 SPA 路由。**不要再恢复任何 WPF 启动器、工具窗、设置窗、关于窗或剪贴板窗**；熔岩翻译的独立窗口 `Windows/TranslatorWindow` 是唯一例外。
+- 顶部菜单（`webui/src/components/chrome/MenuBar.vue`）：「系统工具」「内置工具」「实用工具」之后是「开发环境」「熔岩环境」两个一级菜单（点击直接进入对应工作区路由），右侧是「设置」「帮助」；内容区、26 个工具、设置、关于、剪贴板页与文件预览都是 SPA 路由。**不要再恢复任何 WPF 启动器、工具窗、设置窗、关于窗或剪贴板窗**；独立窗口只有熔岩翻译 `Windows/TranslatorWindow` 与 AI 助手 `Windows/AiChatWindow` 两个例外。
 - 工具目录：C# 侧 `DevEnv/Infrastructure/ToolCatalog.cs` 供 bridge 的 `catalog.get` 使用；前端菜单与懒加载路由在 `webui/src`。新增工具要同时更新 `ToolCatalog`、`WebShellBridge.MigratedToolRoutes`、Vue 路由与页面，并在 `--webui-full-check` 里补一条工具页检查。开发环境 / 熔岩环境固定为 `#/devenv` / `#/lava`。
 - **WxMedia 与 WiFi 密码查看器已改为 C# + WebView**：WxImage / WxMusic / WxVideo / WxNote / WiFi 密码查看器都是 SPA 路由（`#/tools/wx-*`、`#/tools/wifi-password`），界面在 `webui/src/tools/`，逻辑在 `DevEnv.Core`（WiFi 扫描 `Wifi/`、文本读写 `TextTools/`）与 bridge 的 `files.list` / `files.url` / `media.urls` / `text.read` / `text.write`；音频视频通过 `files.local` 的 Range 响应交给 HTML5 `<audio>/<video>`。不再有内嵌 C++ exe、`BundledTools` 或 `scripts/build-bundled-tools.ps1`；旧 `WiFiPasswordViewer/` 与 `WxMedia/` 目录已在迁移完成后删除。新增 / 删除这类工具要同时改 `ToolCatalog.UtilityDefinitions`、`WebShellBridge.MigratedToolRoutes`、Vue 路由与页面，并补 `--webui-full-check` 工具页检查。
 - **多屏跟鼠标**：主窗口、旧预览回退窗等在**首次显示**时经 `CursorScreen` 居中到鼠标所在显示器工作区，不要用 `SystemParameters.WorkArea`（只描述主屏）或 `CenterScreen`。已可见的窗口不要强行挪位置；有可见 Owner 的模态框继续 `CenterOwner`。
@@ -81,7 +81,16 @@
 - **启动时预热**：`App.OnStartup` 在 `DispatcherPriority.ApplicationIdle` 调 `WebShellHost.PrewarmAsync()`，以最终几何、`Window.Opacity=0`、`ShowActivated=false` 显示一次再隐藏；`ShowAndActivate` 负责 `Opacity=1`、`Show()` / `Activate()` 与一次重绘。**不要**给主窗口加 `Deactivated` 或窗口外点击钩子来自动隐藏。
 - `DEVENV_START_PAGE` 经 `WebShellHost.RouteForStartPage` 转到 SPA：`devenv|lava` 进入工作区，`network|processes|services|ports|speed|net-repair|arp-guard|json|hosts|hash|codec|file-tools|disk-cleaner|image|startup|context-menu|regex|text-diff|batch-rename|color|sysinfo` 进入对应工具路由，`settings` / `about` 进入对应页面，`tools|builtin|utility` 只打开主界面。
 - 旧壳探针 `--shortcuts-check` / `--windows-check` / `--settings-check` 已删除；参数仍被识别但只写一条“请使用 --webui-full-check”的报告并退出。
-- 自检：`DevEnv.exe --webui-check %TEMP%\webui.txt` 与 `--webui-full-check`。
+- 自检：`DevEnv.exe --webui-check %TEMP%\webui.txt` 与 `--webui-full-check`；AI 助手另跑 `--aichat-check`。
+
+### AI 助手（独立窗口）
+
+- 入口：顶部「内置工具 → 窗口入口 → AI 助手」或 `Ctrl+Alt+I`（`Config.AiChatHotkey`）；`Windows/AiChatWindow` 是独立 WPF 窗 + 独立 WebView2，和熔岩翻译同构。
+- **不要把外部 AI 站点加载进主窗口 WebView2**：主窗口只承载 SPA，且挂着 `WebShellBridge`；AI 站点用自己的窗口，窗口不挂 bridge / host object。
+- 单 WebView2 + 导航切站：站点下拉按国内 / 国际分组，切站会重新加载；按站点记住上次 URL（只存 origin + path，剥离 query），关闭窗口时 `TearDown` 释放渲染进程，登录态由共享 WebView2 用户数据目录保留。
+- 共享 `WebView2EnvironmentFactory`：Environment 进程内常驻，`Release` 不再在计数归零时置空（同一 UserDataFolder 不能并存两个 Environment）；`DEVENV_WEBVIEW2_USER_DATA_FOLDER` 可覆盖目录供探针使用。
+- 站点目录：`DevEnv.Core/AiChat/Services/AiChatCatalog.cs`；新增站点改这里，登录域名（Google / 微软 / 讯飞通行证等）不要放进 `HostSuffixes`。配置在 `文档\FNSoftware\DevEnv\AiChat\config.json`。
+- 自检：`DevEnv.exe --aichat-check %TEMP%\aichat.txt`（加载 about:blank，不访问外网）。
 
 ### 工具路由与系统维护
 
@@ -137,7 +146,7 @@ make deploy-web                   # 官网 / 文档站构建并部署到 Cloudfl
 - P2–P3 已迁移全部 26 个工具（14 个表单/文件工具 + 进程/服务/网络/端口/测速/断网修复/ARP + WxMedia 四件套与 WiFi 密码查看器），页面在 `webui/src/tools/`，按路由懒加载；`catalog.get` 对已迁移项返回 `action="route"` + `route`，`MenuBar` 直接 `router.push`。新增迁移时只需在 `WebShellBridge.MigratedToolRoutes` / `MigratedSystemToolRoutes` 加一条并新建页面。
 - P3 已迁移开发环境（`#/devenv`，`DevEnvWorkspace.vue`）与熔岩环境（`#/lava`，`LavaWorkspace.vue`）；P4 已迁移剪贴板（`#/clipboard`），`Ctrl+Space`、托盘「熔岩剪贴板」与 bridge `clipboard.open` 都显示主窗口并切到该路由，**不要恢复 WPF `ClipboardWindow`**。
 - P5 已迁移文件预览：空格预览 / 文件关联经 `ShellPreviewService` → `WebShellHost.ShowPreview` 复用主窗口进入 `#/preview`；Bridge 为 `preview.current/close/load/markdown/saveText/saveHex/toggleSmall/openLegacy`，文本（可编辑保存）、图片（缩放拖动）、SVG、PDF、音视频、字体、CSV、Markdown（源码 / Markdig 渲染）、网页、压缩包、二进制（可编辑）、文件夹与 Office（`@vue-office/docx` / `excel` / `pptx`，字节走 `files.local`）都在 SPA 内完成；「小窗」由宿主保存几何后置顶缩到鼠标屏右上角。文件夹预览是 VS Code 风格的双栏布局：左侧 `webui/src/components/preview/FileTreeNode.vue` 递归文件树按需展开（每次展开用 `preview.load` 读取子目录，单目录最多渲染 500 项），右侧复用原有预览视图显示选中文件；树顶部提供上级 / 刷新 / 在资源管理器中打开（`shell.openFolder`）。旧 `office-preview.html/js` 仅供旧 WPF 回退。
-- 自检：`DevEnv.exe --webui-check %TEMP%\webui.txt`，覆盖窗口 / Bridge / 菜单 / 设置四页签 / 关于页 / 主题 / RPC / `files.local` Range / 翻译站点目录 / JS 未捕获错误；`--webui-full-check` 会额外初始化 SigXor，读取真实设置与服务状态、验证设置保存往返，用 `SendInput` 注入 `Ctrl+Alt+F10` 验证快捷键录制，并检查全部 26 个工具页、开发/熔岩工作区、剪贴板与文件预览（文本预览 / 保存、图片/CSV/二进制/压缩包/PDF/SVG/音频/字体/Office/文件夹类型，以及 Office 组件实际渲染），还有 WxNote 文本读写、WxImage 文件夹列表、监控快照、断网适配器/历史、ARP 状态与系统工具图标地址（当前 124 项 PASS）。
+- 自检：`DevEnv.exe --webui-check %TEMP%\webui.txt`，覆盖窗口 / Bridge / 菜单 / 设置四页签 / 关于页 / 主题 / RPC / `files.local` Range / 翻译站点目录 / JS 未捕获错误；`--webui-full-check` 会额外初始化 SigXor，读取真实设置与服务状态、验证设置保存往返，用 `SendInput` 注入 `Ctrl+Alt+F10` 验证快捷键录制，并检查全部 26 个工具页、开发/熔岩工作区、剪贴板与文件预览（文本预览 / 保存、图片/CSV/二进制/压缩包/PDF/SVG/音频/字体/Office/文件夹类型，以及 Office 组件实际渲染），还有 WxNote 文本读写、WxImage 文件夹列表、监控快照、断网适配器/历史、ARP 状态、系统工具图标地址与 AI 助手菜单入口（当前 125 项 PASS）；AI 窗口本身由 `--aichat-check` 单独覆盖。
 - `files.local` 的 206 响应必须用限长流（`RangeReadStream`），WebView2 会读完整个传入的 Stream，不认 `Content-Length`。
 
 **编译检查与测试统一用 `make build` / `make test`，不要用 `make run` 代替**：`make build` 固定写入 Release 输出，`make run` 固定以 Debug 运行。两个目标都会先执行 `scripts/stop-app.ps1`，把正在运行的 `DevEnv.exe`（含托盘实例）关掉再构建，所以不会出现输出文件被占用导致 `dotnet build` 失败；脚本以 `--updater` 开头的更新器助手进程会跳过。只有确实要启动界面时才用 `make run`。

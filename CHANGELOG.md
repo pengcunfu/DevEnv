@@ -6,6 +6,15 @@
 
 ## [2.2.2] - 2026-12-12
 
+### Added
+- 新增「AI 助手」独立窗口：`DevEnv.Core/AiChat` 提供站点目录（豆包、通义千问、DeepSeek、智谱清言、Kimi、文心一言、腾讯元宝、讯飞星火、秘塔，以及 ChatGPT、Claude、Gemini、Grok、Microsoft Copilot、Perplexity、Mistral Le Chat、Poe、Qwen Chat）、URL 规整与配置读写；`DevEnv/Windows/AiChatWindow` 使用独立 WebView2，按国内 / 国际分组切换站点，单 WebView 导航以降低内存，按站点记住上次访问地址，关闭窗口时释放浏览器控件
+- 全局快捷键 `Ctrl+Alt+I`（`Config.AiChatHotkey`）与菜单入口「内置工具 → 窗口入口 → AI 助手」；设置页「快捷键」增加录制项，bridge 新增 `aichat.open`
+- 新增 `--aichat-check` 自检探针与 AI 站点目录 / 配置 / URL 规整单元测试；`--webui-full-check` 增加 AI 助手菜单入口与快捷键保存往返检查
+
+### Changed
+- 主窗口顶部菜单把「开发环境」「熔岩环境」提升为与工具菜单并列的一级菜单，点击直接进入对应工作区并高亮当前工作区；移除工作区工具栏行
+- 共享 WebView2 Environment 改为进程内常驻，`Release` 不再在计数归零时丢弃实例（同一用户数据目录不能并存两个 Environment）；`DEVENV_WEBVIEW2_USER_DATA_FOLDER` 可覆盖用户数据目录，供探针使用临时目录
+
 ### Fixed
 - 关于页恢复完整的应用内更新流程：检查更新后发现新版本时显示「下载更新」，下载期间按 500ms 轮询 `update.status` 显示进度，下载完成后显示「重启并应用」；新增 bridge 方法 `update.status` / `update.download` / `update.apply`，不再出现“检查到新版本但无法下载、无法重装”的情况。当前安装不支持原地更新（开发构建、只读目录或旧版安装）时给出「前往下载页」提示
 - 系统工具菜单显示真实图标：`catalog.get` 为系统工具返回 `iconUrl`（经 `files.local` 提供内置 `icons/win/*.png`），Vue 菜单优先渲染图片，缺图时才回退到字形或占位点。新增「系统工具返回图标地址」「系统工具图标可读取」「更新状态可读取」「关于页路由渲染」「关于页更新入口」五项自检
