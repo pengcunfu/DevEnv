@@ -39,7 +39,7 @@
 - **托盘与全局热键**：单击托盘打开主窗口；`Ctrl+Space` 打开熔岩剪贴板、`Alt+Space` 打开熔岩翻译（并自动填充剪贴板文本）、`Ctrl+Alt+I` 打开 AI 助手；快捷键可在「设置 → 快捷键」统一修改
 - **开发环境**：主窗口内容区即可配置、启停自定义后台服务并访问目录
 - **熔岩环境**：从顶部「熔岩环境」一级菜单进入后即可管理绿色版进程、软件下载与镜像配置（见 [熔岩快速开始](./lava/getting-started.md)）
-- **熔岩翻译**：独立的翻译窗口（自带 WebView2），按 `Alt+Space` 或从托盘右键菜单打开，顶部可切换站点与填充剪贴板（见 [翻译快速开始](./translator/getting-started.md)）
+- **熔岩翻译**：独立的翻译窗口（自带 WebView2），按 `Alt+Space` 或从托盘右键菜单打开，打开时自动用剪贴板文本填充当前站点，顶部可切换站点（见 [翻译快速开始](./translator/getting-started.md)）
 - **AI 助手**：独立的 AI 对话窗口（自带 WebView2），按 `Ctrl+Alt+I` 或从「实用工具 → 窗口入口」打开，顶部按国内 / 国际分组切换豆包、通义千问、DeepSeek、ChatGPT、Claude 等站点（见 [AI 助手快速开始](./ai-chat/getting-started.md)）
 - **网络监控**：按进程查看连接与速率（见 [网络监控快速开始](./networkwatch/getting-started.md)）
 - **端口管理 / 网络测速**：主窗口内的独立路由页面，从「实用工具 → 监控」进入

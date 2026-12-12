@@ -311,17 +311,6 @@ public partial class TranslatorWindow : Window
 
     #region 填充剪贴板
 
-    private async void OnFillClick(object sender, RoutedEventArgs e)
-    {
-        var text = TryGetClipboardText();
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            SetStatus("剪贴板无文本", warning: true);
-            return;
-        }
-        await FillAsync(text);
-    }
-
     private async Task FillAsync(string text)
     {
         if (_filling)
@@ -470,12 +459,19 @@ public partial class TranslatorWindow : Window
     {
         void Apply()
         {
+            // 正常状态（加载完成 / 填充成功）不显示提示行，只有警告和错误才占位
+            if (!warning && !error)
+            {
+                StatusText.Text = string.Empty;
+                StatusText.Visibility = Visibility.Collapsed;
+                return;
+            }
+
             StatusText.Text = message;
+            StatusText.Visibility = Visibility.Visible;
             StatusText.Foreground = error
                 ? (System.Windows.Media.Brush)FindResource("DangerBrush")
-                : warning
-                    ? (System.Windows.Media.Brush)FindResource("WarningBrush")
-                    : (System.Windows.Media.Brush)FindResource("TextSecondaryBrush");
+                : (System.Windows.Media.Brush)FindResource("WarningBrush");
         }
 
         if (Dispatcher.CheckAccess())
