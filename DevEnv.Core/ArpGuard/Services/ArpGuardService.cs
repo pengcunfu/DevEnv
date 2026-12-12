@@ -15,7 +15,7 @@ namespace DevEnv.Core.ArpGuard.Services;
 /// </summary>
 public sealed class ArpGuardService : IDisposable
 {
-    /// <summary>提权子进程入口参数：燧岚开发盒子.exe --arp-guard-apply &lt;request.json&gt;。</summary>
+    /// <summary>提权子进程入口参数：DevEnv.exe --arp-guard-apply &lt;request.json&gt;。</summary>
     public const string ElevatedArgument = "--arp-guard-apply";
 
     private const int MaxEvents = 300;

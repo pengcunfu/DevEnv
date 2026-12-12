@@ -12,9 +12,6 @@ public sealed class StartMenuService
     /// <summary>我们创建的快捷方式所在的一级目录名，同时用于把它从开始菜单页里排除。</summary>
     public const string ManagedFolderName = "燧岚开发盒子";
 
-    /// <summary>历史托管目录名；启动时迁入新目录，并从开始菜单页排除。</summary>
-    private static readonly string[] LegacyManagedFolderNames = ["Fireneb DevEnv", "Fireneb DevEnv.CN", "程序盒子"];
-
     private static readonly TimeSpan CacheLifetime = TimeSpan.FromMinutes(5);
 
     private readonly object _gate = new();
@@ -26,7 +23,6 @@ public sealed class StartMenuService
     public StartMenuService()
     {
         ManagedFolderPath = Path.Combine(GetProgramsRoot(user: true), ManagedFolderName);
-        MigrateLegacyManagedFolder();
     }
 
     /// <summary>托管快捷方式目录：%APPDATA%\Microsoft\Windows\Start Menu\Programs\燧岚开发盒子。</summary>
@@ -56,44 +52,6 @@ public sealed class StartMenuService
         new(GetProgramsRoot(user: false), IsUserRoot: false),
         new(GetProgramsRoot(user: true), IsUserRoot: true),
     ];
-
-    /// <summary>
-    /// 把旧显示名目录里的托管快捷方式迁到「燧岚开发盒子」。
-    /// 新目录已存在时合并文件；冲突文件名保留新目录里的。
-    /// </summary>
-    private void MigrateLegacyManagedFolder()
-    {
-        var programs = GetProgramsRoot(user: true);
-        foreach (var legacyName in LegacyManagedFolderNames)
-        {
-            var legacyPath = Path.Combine(programs, legacyName);
-            if (!Directory.Exists(legacyPath))
-                continue;
-
-            try
-            {
-                if (!Directory.Exists(ManagedFolderPath))
-                {
-                    Directory.Move(legacyPath, ManagedFolderPath);
-                    continue;
-                }
-
-                foreach (var file in Directory.EnumerateFiles(legacyPath))
-                {
-                    var dest = Path.Combine(ManagedFolderPath, Path.GetFileName(file));
-                    if (!File.Exists(dest))
-                        File.Move(file, dest);
-                }
-
-                if (!Directory.EnumerateFileSystemEntries(legacyPath).Any())
-                    Directory.Delete(legacyPath);
-            }
-            catch
-            {
-                // 迁移失败不影响启动；旧目录仍会从开始菜单页排除
-            }
-        }
-    }
 
     /// <summary>
     /// 读取开始菜单条目并补齐目标与图标。默认使用 5 分钟缓存；
@@ -126,7 +84,6 @@ public sealed class StartMenuService
         }
 
         var excluded = new List<string>(["Startup"]);
-        excluded.AddRange(LegacyManagedFolderNames);
         var items = StartMenuIndex.Build(DefaultRoots(), ManagedFolderName, excluded);
         ResolveTargets(items);
         _items = items;
@@ -250,6 +207,62 @@ public sealed class StartMenuService
     }
 
     /// <summary>
+    /// 确保开始菜单里同时有「燧岚开发盒子」与「DevEnv」两个程序入口，
+    /// 让用户按显示名或程序名搜索都能命中。只对已发布的 DevEnv.exe 生效，
+    /// `dotnet run` 调试时 ProcessPath 是 dotnet.exe，直接跳过。
+    /// </summary>
+    public void EnsureSelfShortcuts(string displayName)
+    {
+        var exePath = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(exePath)
+            || !File.Exists(exePath)
+            || !string.Equals(
+                Path.GetFileNameWithoutExtension(exePath),
+                HostIdentity.Name,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            try
+            {
+                Directory.CreateDirectory(ManagedFolderPath);
+
+                using var gateway = ShellLinkGateway.Create();
+                if (!gateway.IsAvailable)
+                {
+                    LastError = "Windows Script Host 不可用，无法创建开始菜单快捷方式";
+                    return;
+                }
+
+                var names = new[] { displayName, HostIdentity.Name }
+                    .Where(name => !string.IsNullOrWhiteSpace(name))
+                    .Distinct(StringComparer.OrdinalIgnoreCase);
+                foreach (var name in names)
+                {
+                    var fullPath = Path.Combine(ManagedFolderPath, name + ".lnk");
+                    if (File.Exists(fullPath)
+                        && gateway.TryRead(fullPath, out var target, out _)
+                        && string.Equals(target, exePath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    gateway.TryWrite(fullPath, exePath, displayName);
+                }
+
+                _loadedAtUtc = DateTime.MinValue;
+            }
+            catch (Exception ex)
+            {
+                LastError = ex.Message;
+            }
+        }
+    }
+
+    /// <summary>
     /// 确保启动器应用在开始菜单里有快捷方式。
     /// 返回托管文件名；空串表示无需创建（开始菜单里已有外部快捷方式 / 源本身是快捷方式）；
     /// <c>null</c> 表示创建失败，调用方下次可以重试。
@@ -310,7 +323,7 @@ public sealed class StartMenuService
                     return null;
                 }
 
-                if (!gateway.TryWrite(fullPath, targetPath, "由燧岚开发盒子创建"))
+                if (!gateway.TryWrite(fullPath, targetPath, "由 DevEnv 创建"))
                 {
                     LastError = "创建开始菜单快捷方式失败";
                     return null;

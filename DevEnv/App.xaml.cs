@@ -282,6 +282,12 @@ public partial class App : System.Windows.Application
             new Action(() => _ = PrewarmAndOpenWebShellAsync(startPage)),
             System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
+        // 开始菜单同时保留「燧岚开发盒子」与「DevEnv」两个入口，
+        // 按显示名或程序名搜索都能命中；调试运行（dotnet.exe）会自动跳过。
+        Dispatcher.BeginInvoke(
+            new Action(() => CoreServices.StartMenu.EnsureSelfShortcuts("燧岚开发盒子")),
+            System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+
         StartupTrace.Mark("startup complete");
     }
 
@@ -878,7 +884,7 @@ public partial class App : System.Windows.Application
         string fileName;
         string arguments;
         // `dotnet run`: ProcessPath is dotnet.exe → relaunch the app assembly under BaseDirectory.
-        // Published single-file: ProcessPath is 燧岚开发盒子.exe（Assembly.Location 在单文件下为空）。
+        // Published single-file: ProcessPath is DevEnv.exe（Assembly.Location 在单文件下为空）。
         if (processPath is not null
             && Path.GetFileNameWithoutExtension(processPath).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
         {

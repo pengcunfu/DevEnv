@@ -4,10 +4,10 @@ namespace DevEnv.Core;
 
 public static class AutostartHelper
 {
-    public const string AppName = "燧岚开发盒子";
+    public const string AppName = "DevEnv";
 
-    /// <summary>历史注册表项名，切换显示名时清理，避免重复开机启动。</summary>
-    private static readonly string[] LegacyNames = ["Fireneb DevEnv", "Fireneb DevEnv.CN", "程序盒子", "ProgramBox"];
+    /// <summary>旧程序名留下的注册表项，迁移或清理，避免重复开机启动。</summary>
+    private static readonly string[] LegacyNames = ["燧岚开发盒子"];
     private const string KeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
 
     public static void Set(bool enable)
@@ -43,7 +43,7 @@ public static class AutostartHelper
     }
 
     /// <summary>
-    /// 把旧显示名的 Run 项迁到当前 <see cref="AppName"/>，避免更名后重复启动或条目残留。
+    /// 把旧程序名的 Run 项迁到当前 <see cref="AppName"/>，避免更名后重复启动或条目残留。
     /// </summary>
     public static void MigrateLegacyNames()
     {

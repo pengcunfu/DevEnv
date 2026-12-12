@@ -1,6 +1,6 @@
 # 熔岩剪贴板
 
-剪贴板历史模块，位于 `DevEnv.Core/Clipboard/`，由 `DevEnv.Host` 的剪贴板窗口承载界面。独立窗口是纯 WPF（不再需要 WebView2）；按 `Ctrl+Space` 全局热键或托盘菜单打开。
+剪贴板历史模块，位于 `DevEnv.Core/Clipboard/`，界面是主窗口 SPA 的 `#/clipboard` 路由（Vue 页面，不再有独立 WPF 窗口）；按 `Ctrl+Space` 全局热键、托盘菜单或顶部菜单打开时都会显示主窗口并切到该路由。
 
 ## 源码位置
 

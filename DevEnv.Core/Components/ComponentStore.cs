@@ -27,7 +27,7 @@ public sealed class ComponentStore
 
     /// <param name="rootDirectory">组件安装根目录；为空时使用 <c>%LOCALAPPDATA%\DevEnv\Components</c>。</param>
     /// <param name="baseDirectory">
-    /// 仅测试使用：注入宿主输出目录，绕过「入口程序集必须是燧岚开发盒子」的判定，
+    /// 仅测试使用：注入宿主输出目录，绕过「入口程序集必须是 DevEnv」的判定，
     /// 以便验证开发构建从 <c>runtimes\&lt;rid&gt;\native</c> 探测组件的逻辑。
     /// </param>
     public ComponentStore(string? rootDirectory = null, string? baseDirectory = null)

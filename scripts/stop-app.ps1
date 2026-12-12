@@ -1,8 +1,8 @@
 # Stop any running host instance before `make build` / `make run`.
 #
 # Match the assembly name EXACTLY (`Get-Process -Name $assemblyName`). Never
-# widen this to a wildcard such as '*Fireneb*': the unrelated local service
-# FirenebRouter.exe matches that pattern and would be killed on every build.
+# widen this to a wildcard: other local tools can share a name prefix and
+# would be killed on every build.
 #
 # The WPF host keeps its output directory open (bin/Debug or bin/Release), so
 # the next `dotnet build` fails with MSB3027 / MSB3021 ("file is locked by

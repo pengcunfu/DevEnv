@@ -501,8 +501,8 @@ public partial class WebShellWindow : Window
             if (!ReferenceEquals(completed, ensureTask))
             {
                 throw new TimeoutException(
-                    "WebView2 初始化超时（8 秒）。可能有另一个 燧岚开发盒子 实例占用 WebView2 用户数据目录，"
-                    + "或 WebView2 Runtime 异常。请结束所有 燧岚开发盒子 进程后重试。");
+                    "WebView2 初始化超时（8 秒）。可能有另一个 DevEnv 实例占用 WebView2 用户数据目录，"
+                    + "或 WebView2 Runtime 异常。请结束所有 DevEnv 进程后重试。");
             }
             await ensureTask.ConfigureAwait(true);
 

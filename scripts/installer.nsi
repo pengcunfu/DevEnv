@@ -23,7 +23,7 @@ ManifestSupportedOS Win10
     !error "OUTFILE is required"
 !endif
 !ifndef APP_EXE
-    !define APP_EXE "燧岚开发盒子.exe"
+    !define APP_EXE "DevEnv.exe"
 !endif
 !ifndef LICENSE_FILE
     !define LICENSE_FILE "..\LICENSE"
@@ -55,7 +55,7 @@ VIAddVersionKey /LANG=2052 "FileDescription" "${PRODUCT_NAME} 安装程序"
 VIAddVersionKey /LANG=2052 "FileVersion" "${APP_VERSION}"
 VIAddVersionKey /LANG=2052 "ProductVersion" "${APP_VERSION}"
 VIAddVersionKey /LANG=2052 "CompanyName" "${PRODUCT_PUBLISHER}"
-VIAddVersionKey /LANG=2052 "LegalCopyright" "Apache License 2.0"
+VIAddVersionKey /LANG=2052 "LegalCopyright" "© 2026 pengcunfu <contact@fireneb.com>"
 
 !define MUI_ABORTWARNING
 !define MUI_ICON "${ICON_FILE}"
@@ -90,12 +90,12 @@ Function .onInit
     ; Close the running app (gracefully first, then force) before replacing files.
     nsExec::ExecToLog 'taskkill /IM "${APP_EXE}" /T'
     Pop $0
-    nsExec::ExecToLog 'taskkill /IM "Fireneb DevEnv.exe" /T'
+    nsExec::ExecToLog 'taskkill /IM "燧岚开发盒子.exe" /T'
     Pop $0
     Sleep 1200
     nsExec::ExecToLog 'taskkill /IM "${APP_EXE}" /F /T'
     Pop $0
-    nsExec::ExecToLog 'taskkill /IM "Fireneb DevEnv.exe" /F /T'
+    nsExec::ExecToLog 'taskkill /IM "燧岚开发盒子.exe" /F /T'
     Pop $0
     Sleep 300
 
@@ -142,36 +142,26 @@ Section "主程序" SecMain
     File "/oname=LICENSE" "${LICENSE_FILE}"
 
     ; 升级时移除旧文件名的程序文件，避免同目录留下两个可执行文件。
-    Delete "$INSTDIR\Fireneb DevEnv.exe"
-    Delete "$INSTDIR\Fireneb DevEnv.dll"
+    Delete "$INSTDIR\燧岚开发盒子.exe"
+    Delete "$INSTDIR\燧岚开发盒子.dll"
 
     WriteUninstaller "$INSTDIR\Uninstall.exe"
 
+    ; 开始菜单保留「燧岚开发盒子」与「DevEnv」两个入口，按任一名称搜索都能命中。
     CreateDirectory "$SMPROGRAMS\燧岚开发盒子"
     CreateShortCut "$SMPROGRAMS\燧岚开发盒子\燧岚开发盒子.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
+    CreateShortCut "$SMPROGRAMS\燧岚开发盒子\DevEnv.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
     CreateShortCut "$SMPROGRAMS\燧岚开发盒子\卸载.lnk" "$INSTDIR\Uninstall.exe"
 
-    ; 清理旧显示名留下的快捷方式与自启项，避免升级后出现重复入口。
-    Delete "$DESKTOP\Fireneb DevEnv.lnk"
-    Delete "$DESKTOP\Fireneb DevEnv.CN.lnk"
-    Delete "$SMPROGRAMS\Fireneb DevEnv\Fireneb DevEnv.lnk"
-    Delete "$SMPROGRAMS\Fireneb DevEnv\卸载.lnk"
-    RMDir "$SMPROGRAMS\Fireneb DevEnv"
-    Delete "$SMPROGRAMS\Fireneb DevEnv.CN\Fireneb DevEnv.CN.lnk"
-    Delete "$SMPROGRAMS\Fireneb DevEnv.CN\卸载.lnk"
-    RMDir "$SMPROGRAMS\Fireneb DevEnv.CN"
-    ; 旧显示名的自启项迁到新名称，避免升级后丢打开机启动。
-    ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Fireneb DevEnv"
-    ${If} $0 == ""
-        ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Fireneb DevEnv.CN"
-    ${EndIf}
+    ; 旧版把程序入口放在 Programs\DevEnv：只移除我们创建的两项，
+    ; 该目录里用户自己的其它快捷方式保持不动。
+    Delete "$SMPROGRAMS\DevEnv\燧岚开发盒子.lnk"
+    Delete "$SMPROGRAMS\DevEnv\卸载.lnk"
+    ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "燧岚开发盒子"
     ${If} $0 != ""
-        WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "燧岚开发盒子" '"$INSTDIR\${APP_EXE}"'
+        WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "DevEnv" '"$INSTDIR\${APP_EXE}"'
     ${EndIf}
-    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Fireneb DevEnv"
-    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Fireneb DevEnv.CN"
-    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "程序盒子"
-    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "ProgramBox"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "燧岚开发盒子"
 
     WriteRegStr HKCU "${PRODUCT_UNINST_KEY}" "DisplayName" "${PRODUCT_NAME}"
     WriteRegStr HKCU "${PRODUCT_UNINST_KEY}" "DisplayVersion" "${APP_VERSION}"
@@ -204,41 +194,35 @@ Section "Uninstall"
 
     nsExec::ExecToLog 'taskkill /IM "${APP_EXE}" /T'
     Pop $0
-    nsExec::ExecToLog 'taskkill /IM "Fireneb DevEnv.exe" /T'
+    nsExec::ExecToLog 'taskkill /IM "燧岚开发盒子.exe" /T'
     Pop $0
     Sleep 800
     nsExec::ExecToLog 'taskkill /IM "${APP_EXE}" /F /T'
     Pop $0
-    nsExec::ExecToLog 'taskkill /IM "Fireneb DevEnv.exe" /F /T'
+    nsExec::ExecToLog 'taskkill /IM "燧岚开发盒子.exe" /F /T'
     Pop $0
     Sleep 300
 
-    Delete "$DESKTOP\Fireneb DevEnv.lnk"
-    Delete "$DESKTOP\Fireneb DevEnv.CN.lnk"
     Delete "$DESKTOP\燧岚开发盒子.lnk"
-    Delete "$SMPROGRAMS\Fireneb DevEnv\Fireneb DevEnv.lnk"
-    Delete "$SMPROGRAMS\Fireneb DevEnv\卸载.lnk"
-    RMDir "$SMPROGRAMS\Fireneb DevEnv"
-    Delete "$SMPROGRAMS\Fireneb DevEnv.CN\Fireneb DevEnv.CN.lnk"
-    Delete "$SMPROGRAMS\Fireneb DevEnv.CN\卸载.lnk"
-    RMDir "$SMPROGRAMS\Fireneb DevEnv.CN"
+    Delete "$DESKTOP\DevEnv.lnk"
     Delete "$SMPROGRAMS\燧岚开发盒子\燧岚开发盒子.lnk"
+    Delete "$SMPROGRAMS\燧岚开发盒子\DevEnv.lnk"
     Delete "$SMPROGRAMS\燧岚开发盒子\卸载.lnk"
     RMDir "$SMPROGRAMS\燧岚开发盒子"
+    Delete "$SMPROGRAMS\DevEnv\燧岚开发盒子.lnk"
+    Delete "$SMPROGRAMS\DevEnv\DevEnv.lnk"
+    Delete "$SMPROGRAMS\DevEnv\卸载.lnk"
 
     Delete "$INSTDIR\${APP_EXE}"
-    Delete "$INSTDIR\Fireneb DevEnv.exe"
-    Delete "$INSTDIR\Fireneb DevEnv.dll"
+    Delete "$INSTDIR\燧岚开发盒子.exe"
+    Delete "$INSTDIR\燧岚开发盒子.dll"
     Delete "$INSTDIR\NOTICE"
     Delete "$INSTDIR\LICENSE"
     Delete "$INSTDIR\Uninstall.exe"
     RMDir "$INSTDIR"
 
-    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Fireneb DevEnv"
-    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Fireneb DevEnv.CN"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "DevEnv"
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "燧岚开发盒子"
-    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "程序盒子"
-    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "ProgramBox"
     DeleteRegKey HKCU "${PRODUCT_UNINST_KEY}"
 
     MessageBox MB_YESNO|MB_ICONQUESTION \

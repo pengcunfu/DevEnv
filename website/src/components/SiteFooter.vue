@@ -53,7 +53,7 @@ const version = __APP_VERSION__
     </div>
 
     <div class="site-footer-bottom">
-      <span>© 2025–2026 燧岚开发盒子 · devenv.cn</span>
+      <span>© 2025–2026 pengcunfu · devenv.cn</span>
     </div>
   </footer>
 </template>

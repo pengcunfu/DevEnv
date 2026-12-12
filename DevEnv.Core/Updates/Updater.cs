@@ -4,7 +4,7 @@ using System.Text;
 namespace DevEnv.Core.Updates;
 
 /// <summary>
-/// 自研更新/回滚器：以 <c>燧岚开发盒子.exe --updater apply|rollback ...</c> 的第二个进程运行，
+/// 自研更新/回滚器：以 <c>DevEnv.exe --updater apply|rollback ...</c> 的第二个进程运行，
 /// 不依赖任何外部库。等待主进程退出 → 备份 exe（及旧版 Resources）→ 覆盖新版载荷 → 启动新版并看门狗校验；
 /// 新版 45 秒内没有写 <c>.update_ok</c> 或提前退出时恢复备份并重启旧版。
 /// </summary>

@@ -5,14 +5,19 @@
 # 命名空间改写与宿主接线由后续脚本处理。分两步是为了让每一步都能独立验证：
 # 搬运后用文件清单比对，改写后用编译 + 探针验证。
 #
-# 用法：.\scripts\merge-sigxor.ps1 [-Source <SigXor 路径>] [-DryRun]
+# 用法：.\scripts\merge-sigxor.ps1 -Source <SigXor 路径> [-DryRun]
 #
 param(
-    [string]$Source = "D:\Fireneb\Projects\DevTools\SigXor",
+    [string]$Source = $env:SIGXOR_SOURCE,
     [switch]$DryRun
 )
 
 $ErrorActionPreference = 'Stop'
+
+if (-not $Source) {
+    Write-Error '请通过 -Source 或环境变量 SIGXOR_SOURCE 指定 SigXor 源码目录'
+    exit 1
+}
 
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $srcUi   = Join-Path $Source 'SigXor'

@@ -39,7 +39,7 @@ if (-not (Test-Path $versionPath)) {
 $semver = (Get-Content $versionPath -Raw).Trim()
 
 # Keep this script ASCII-only for Windows PowerShell 5.1; read the exe name
-# from the project instead of duplicating the Chinese AssemblyName here.
+# from the project instead of duplicating the assembly name here.
 [xml]$projectXml = [System.IO.File]::ReadAllText($project, [System.Text.Encoding]::UTF8)
 $assemblyName = $projectXml.Project.PropertyGroup.AssemblyName
 if (-not $assemblyName) {

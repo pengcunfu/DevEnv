@@ -4,14 +4,19 @@
 # 用途：合并最怕"少搬了几个文件"。这个脚本按相对路径逐个比对，
 # 输出缺失 / 多余 / 内容不一致三类差异，避免靠肉眼数文件。
 #
-# 用法：.\scripts\verify-sigxor-merge.ps1 [-Source <SigXor 路径>] [-SkipNamespace]
+# 用法：.\scripts\verify-sigxor-merge.ps1 -Source <SigXor 路径> [-SkipNamespace]
 #
 param(
-    [string]$Source = "D:\Fireneb\Projects\DevTools\SigXor",
+    [string]$Source = $env:SIGXOR_SOURCE,
     [switch]$SkipNamespace
 )
 
 $ErrorActionPreference = 'Stop'
+
+if (-not $Source) {
+    Write-Error '请通过 -Source 或环境变量 SIGXOR_SOURCE 指定 SigXor 源码目录'
+    exit 1
+}
 $repoRoot = Split-Path $PSScriptRoot -Parent
 
 # 源 -> 目标 的映射规则

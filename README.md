@@ -19,11 +19,9 @@
 
 ---
 
-燧岚开发盒子（项目代号 DevEnv）是一个面向 Windows 的开源桌面工具集。产品显示名、程序集名与进程名均为 **燧岚开发盒子**（`燧岚开发盒子.exe`），发布资产前缀为 `DevEnv`，官网与文档站为 **[devenv.cn](https://devenv.cn/)**。
+燧岚开发盒子（项目代号 DevEnv）是一个面向 Windows 的开源桌面工具集。产品显示名是 **燧岚开发盒子**，程序集名、进程名与可执行文件为 `DevEnv`（`DevEnv.exe`），发布资产前缀为 `DevEnv`，官网与文档站为 **[devenv.cn](https://devenv.cn/)**。
 
 界面由一个 WPF 薄宿主承载 **Vue 3 单页应用**（单个 WebView2），进程内通过 WebMessage JSON-RPC 调用 `DevEnv.Core` 服务层，没有本地 HTTP 服务。熔岩翻译使用独立窗口，截图 / OCR / 取色 / 语音浮层保持原生 WPF。
-
-> 从旧版 `Fireneb DevEnv.exe` 升级的用户无法跨文件名自动更新，请下载当前安装包完成一次性迁移。
 
 ## 功能特性
 
@@ -61,8 +59,8 @@
 
 | 方式 | 文件 | 说明 |
 |------|------|------|
-| 安装版（推荐） | `DevEnv-<ver>-win-x64-setup.exe` | 安装到 `%LOCALAPPDATA%\Programs\DevEnv`，无需管理员权限，创建开始菜单快捷方式；卸载默认保留用户数据 |
-| 便携版 | `DevEnv-<ver>-win-x64.zip` | 解压到任意可写目录，运行 `燧岚开发盒子.exe` |
+| 安装版（推荐） | `DevEnv-<ver>-win-x64-setup.exe` | 安装到 `%LOCALAPPDATA%\Programs\DevEnv`，无需管理员权限，创建「燧岚开发盒子」与「DevEnv」两个开始菜单入口；卸载默认保留用户数据 |
+| 便携版 | `DevEnv-<ver>-win-x64.zip` | 解压到任意可写目录，运行 `DevEnv.exe` |
 
 系统要求：
 
@@ -143,8 +141,8 @@ make package   # 便携 zip + NSIS 安装程序 + 组件包 + latest.json
 ## 测试与自检
 
 - 单元测试：`make test`（xunit，覆盖服务层纯逻辑、序列化与文件 / 路径处理）
-- 单页壳自检：`燧岚开发盒子.exe --webui-check %TEMP%\webui.txt`
-- 完整自检：`燧岚开发盒子.exe --webui-full-check`
+- 单页壳自检：`DevEnv.exe --webui-check %TEMP%\webui.txt`
+- 完整自检：`DevEnv.exe --webui-full-check`
 
 ## 参与贡献
 
@@ -168,4 +166,4 @@ make package   # 便携 zip + NSIS 安装程序 + 组件包 + latest.json
 
 ---
 
-如果这个项目对你有帮助，欢迎点一个 ⭐ Star，或到 [Issues](https://github.com/pengcunfu/devenv.cn/issues) 反馈问题与建议。
+如果这个项目对你有帮助，欢迎点一个 ⭐ Star，或到 [Issues](https://github.com/pengcunfu/devenv.cn/issues) 反馈问题与建议。也可以邮件联系：<contact@fireneb.com>。
