@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
+import BackButton from '@/components/chrome/BackButton.vue'
 
 const route = useRoute()
-const router = useRouter()
 
 const title = computed(() => (route.path === '/lava' ? '熔岩环境' : '开发环境'))
 const features = computed(() =>
@@ -16,11 +16,11 @@ const features = computed(() =>
 <template>
   <section class="workspace-page" data-testid="workspace-page">
     <header class="page-header">
-      <div>
+      <BackButton />
+      <div class="page-heading">
         <h1>{{ title }}</h1>
         <p>{{ route.path === '/lava' ? '管理绿色版本地进程、软件目录与下载镜像。' : '配置、启动与停止本地开发服务。' }}</p>
       </div>
-      <el-button @click="router.push('/')">返回首页</el-button>
     </header>
 
     <el-card shadow="never" class="workspace-card">
@@ -45,7 +45,12 @@ const features = computed(() =>
 .page-header {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
+  gap: 10px;
+}
+
+.page-heading {
+  flex: 1;
+  min-width: 0;
 }
 
 .page-header h1 {

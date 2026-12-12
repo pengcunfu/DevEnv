@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { rpc } from '@/bridge/rpc'
+import BackButton from '@/components/chrome/BackButton.vue'
 import type { MediaUrlItem } from '@/bridge/contracts'
 
 type PlayMode = 'order' | 'loop' | 'random' | 'single'
@@ -307,7 +308,8 @@ onBeforeUnmount(() => {
 <template>
   <section class="music-page" data-testid="wx-music-page">
     <header class="page-head">
-      <div>
+      <BackButton />
+      <div class="page-heading">
         <h2>WxMusic 音乐播放器</h2>
         <p class="hint">{{ status }}</p>
       </div>
@@ -394,7 +396,12 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
+}
+
+.page-heading {
+  flex: 1;
+  min-width: 0;
 }
 
 .page-head h2 {

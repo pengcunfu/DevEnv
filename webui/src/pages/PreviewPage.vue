@@ -39,7 +39,6 @@ const selectedPath = ref('')
 const selectedLoading = ref(false)
 let previewLoadToken = 0
 const dragStart = { x: 0, y: 0, imageX: 0, imageY: 0 }
-let goHomeAfterClose = false
 const unsubscribers: Array<() => void> = []
 
 const currentPath = computed(() => queue.value[index.value] ?? '')
@@ -303,17 +302,12 @@ async function close() {
   }
 }
 
-/** 退出预览并回到 SPA 首页，不受浏览器历史栈影响。 */
-async function backHome() {
-  goHomeAfterClose = true
+/** 关闭预览并返回上一页；宿主不可用时直接在 SPA 内回退。 */
+async function backPrevious() {
   try {
     await rpc.invoke('preview.close')
   } catch {
-    // 继续走本地跳转
-  }
-  if (route.path === '/preview') {
-    goHomeAfterClose = false
-    await router.push('/')
+    goBack()
   }
 }
 
@@ -596,11 +590,6 @@ onMounted(async () => {
       void load(payload.paths[0])
     }),
     rpc.on('preview.closed', () => {
-      if (goHomeAfterClose) {
-        goHomeAfterClose = false
-        void router.push('/')
-        return
-      }
       goBack()
     }),
     rpc.on('window.stateChanged', (payload) => {
@@ -652,12 +641,25 @@ onBeforeUnmount(() => {
       @pointerdown="startWindowDrag"
       @dblclick="toggleMaximizeWindow"
     >
+      <button
+        class="preview-back"
+        type="button"
+        title="返回上一页"
+        aria-label="返回上一页"
+        data-testid="preview-back"
+        @pointerdown.stop
+        @dblclick.stop
+        @click="backPrevious"
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M10 3.5 5.5 8l4.5 4.5" />
+        </svg>
+      </button>
       <div class="preview-title">
         <strong>{{ headerTitle }}</strong>
         <span v-if="headerMeta" class="preview-meta">{{ headerMeta }}</span>
       </div>
       <div class="preview-actions" @pointerdown.stop @dblclick.stop>
-        <el-button size="small" text @click="backHome">返回主页</el-button>
         <el-button size="small" text :disabled="!canPrev" @click="go(-1)">← 上一个</el-button>
         <el-button size="small" text :disabled="!canNext" @click="go(1)">下一个 →</el-button>
         <el-button size="small" text @click="toggleSmall">{{ smallMode ? '还原' : '小窗' }}</el-button>
@@ -912,6 +914,36 @@ onBeforeUnmount(() => {
   cursor: default;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.preview-back {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.preview-back:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.preview-back svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .preview-title {

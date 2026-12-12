@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { rpc } from '@/bridge/rpc'
+import BackButton from '@/components/chrome/BackButton.vue'
 import type { NoteTextDocument } from '@/bridge/contracts'
 
 const editorRef = ref<HTMLTextAreaElement | null>(null)
@@ -272,7 +273,8 @@ onBeforeRouteLeave(async () => {
 <template>
   <section class="note-page" data-testid="wx-note-page">
     <header class="page-head">
-      <div>
+      <BackButton />
+      <div class="page-heading">
         <h2>WxNote 记事本</h2>
         <p class="hint">{{ path || '未命名文件' }} · {{ message || 'Ctrl+S 保存，Ctrl+O 打开' }}</p>
       </div>
@@ -351,7 +353,12 @@ onBeforeRouteLeave(async () => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
+}
+
+.page-heading {
+  flex: 1;
+  min-width: 0;
 }
 
 .page-head h2 {

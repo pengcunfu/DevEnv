@@ -1,19 +1,16 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
+import BackButton from '@/components/chrome/BackButton.vue'
 
 const props = defineProps<{ id: string }>()
-const router = useRouter()
 </script>
 
 <template>
   <section class="tool-page" data-testid="tool-placeholder">
     <header class="page-header">
-      <div>
+      <BackButton />
+      <div class="page-heading">
         <h1>没有找到这个工具</h1>
         <p>请从顶部菜单重新打开需要的工具，或检查地址是否正确。</p>
-      </div>
-      <div class="page-actions">
-        <el-button @click="router.push('/')">返回首页</el-button>
       </div>
     </header>
 
@@ -36,8 +33,12 @@ const router = useRouter()
 .page-header {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 10px;
+}
+
+.page-heading {
+  flex: 1;
+  min-width: 0;
 }
 
 .page-header h1 {
@@ -49,11 +50,6 @@ const router = useRouter()
 .page-header p {
   margin: 0;
   color: var(--text-secondary);
-}
-
-.page-actions {
-  display: flex;
-  gap: 8px;
 }
 
 .tool-card {

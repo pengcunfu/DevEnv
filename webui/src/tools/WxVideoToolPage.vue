@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { rpc } from '@/bridge/rpc'
+import BackButton from '@/components/chrome/BackButton.vue'
 
 const VIDEO_FILTER =
   '视频文件|*.mp4;*.mkv;*.avi;*.mov;*.wmv;*.webm;*.m4v;*.flv;*.ts;*.mpg;*.mpeg|所有文件|*.*'
@@ -85,7 +86,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 <template>
   <section class="video-page" data-testid="wx-video-page">
     <header class="page-head">
-      <div>
+      <BackButton />
+      <div class="page-heading">
         <h2>WxVideo 视频播放器</h2>
         <p class="hint">{{ status }}</p>
       </div>
@@ -134,7 +136,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
+}
+
+.page-heading {
+  flex: 1;
+  min-width: 0;
 }
 
 .page-head h2 {

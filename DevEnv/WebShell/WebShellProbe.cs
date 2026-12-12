@@ -639,10 +639,9 @@ public static class WebShellProbe
                     bool previewWindowControls = bool.Parse(Unwrap(await window.ExecuteScriptAsync(
                         "document.querySelector('[data-testid=preview-window-controls]') !== null")));
                     Check("预览窗口按钮", previewWindowControls);
-                    bool previewHomeButton = bool.Parse(Unwrap(await window.ExecuteScriptAsync(
-                        "Array.from(document.querySelectorAll('[data-testid=preview-titlebar] button'))"
-                        + ".some(function(b){return (b.textContent||'').indexOf('返回主页') >= 0;})")));
-                    Check("预览返回主页按钮", previewHomeButton);
+                    bool previewBackButton = bool.Parse(Unwrap(await window.ExecuteScriptAsync(
+                        "document.querySelector('[data-testid=preview-back]') !== null")));
+                    Check("预览返回上一页按钮", previewBackButton);
 
                     const string savedText = "preview-probe-content-saved";
                     string saveScript = """

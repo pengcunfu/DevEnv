@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { rpc } from '@/bridge/rpc'
+import BackButton from '@/components/chrome/BackButton.vue'
 import type { WifiProfileInfo } from '@/bridge/contracts'
 
 const loading = ref(false)
@@ -103,7 +104,8 @@ onMounted(scan)
 <template>
   <section class="wifi-page" data-testid="wifi-password-page">
     <header class="page-head">
-      <div>
+      <BackButton />
+      <div class="page-heading">
         <h2>WiFi 密码查看器</h2>
         <p class="hint">读取本机已保存的 WiFi 配置文件与密码，数据只在本机处理。</p>
       </div>
@@ -175,7 +177,12 @@ onMounted(scan)
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
+}
+
+.page-heading {
+  flex: 1;
+  min-width: 0;
 }
 
 .page-head h2 {

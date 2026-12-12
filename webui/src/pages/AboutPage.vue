@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import BackButton from '@/components/chrome/BackButton.vue'
 import { ElMessage } from 'element-plus'
 import { rpc } from '@/bridge/rpc'
 import type { UpdateStatus } from '@/bridge/contracts'
 import { useAppStore } from '@/stores/app'
 import { confirmAction } from '@/utils/tools'
 
-const router = useRouter()
 const app = useAppStore()
 const checking = ref(false)
 const applyPending = ref(false)
@@ -159,11 +158,11 @@ onBeforeUnmount(stopPolling)
 <template>
   <section class="about-page" data-testid="about-page">
     <header class="page-header">
-      <div>
+      <BackButton />
+      <div class="page-heading">
         <h1>关于与帮助</h1>
         <p>燧岚开发盒子</p>
       </div>
-      <el-button @click="router.push('/')">返回首页</el-button>
     </header>
 
     <el-card shadow="never" class="about-card">
@@ -269,7 +268,12 @@ onBeforeUnmount(stopPolling)
 .page-header {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
+  gap: 10px;
+}
+
+.page-heading {
+  flex: 1;
+  min-width: 0;
 }
 
 .page-header h1 {

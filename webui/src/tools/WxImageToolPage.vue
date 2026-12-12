@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { rpc } from '@/bridge/rpc'
+import BackButton from '@/components/chrome/BackButton.vue'
 import type { FileListEntry } from '@/bridge/contracts'
 
 const files = ref<FileListEntry[]>([])
@@ -190,7 +191,8 @@ onBeforeUnmount(() => {
 <template>
   <section class="image-page" data-testid="wx-image-page">
     <header class="page-head">
-      <div>
+      <BackButton />
+      <div class="page-heading">
         <h2>WxImage 图片查看器</h2>
         <p class="hint">{{ folder || '打开图片或文件夹；支持滚轮缩放、拖动、旋转与全屏。' }}</p>
       </div>
@@ -264,9 +266,14 @@ onBeforeUnmount(() => {
 
 .page-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
+}
+
+.page-heading {
+  flex: 1;
+  min-width: 0;
 }
 
 .page-head h2 {
@@ -283,6 +290,7 @@ onBeforeUnmount(() => {
 
 .head-actions {
   display: flex;
+  flex: 1 0 100%;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px;
