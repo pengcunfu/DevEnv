@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-12
+
 ### Added
 - WxMedia 四件套改为 C# + WebView：WxImage / WxMusic / WxVideo / WxNote 变成 `#/tools/wx-*` Vue 页面，分别提供图片缩放拖动旋转与文件夹浏览、音乐播放列表与 LRC 歌词、视频播放与全屏、文本编辑与编码/换行符读写；文件列表、文件 URL、媒体 URL、文本读写全部走 bridge，音视频通过 `files.local` 的 Range 响应交给 HTML5 播放器
 - WiFi 密码查看器改为 C# + WebView：新增 `DevEnv.Core/Wifi` 的 netsh 扫描（兼容中英文输出、控制台字节 UTF-8 / OEM / ANSI 解码、管理员权限识别）与 `#/tools/wifi-password` Vue 页面，支持搜索、显示/隐藏、复制与导出 UTF-8 BOM 文本
