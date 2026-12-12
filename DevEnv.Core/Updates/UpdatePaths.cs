@@ -8,10 +8,7 @@ public static class UpdatePaths
     public const string LogFileName = "updater.log";
     public const string ClientLogFileName = "update.log";
 
-    public static string LocalRoot =>
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "DevEnv");
+    public static string LocalRoot => AppPaths.LocalDataDirectory;
 
     public static string UpdatesRoot => Path.Combine(LocalRoot, "Updates");
 

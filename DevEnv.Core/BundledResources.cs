@@ -6,7 +6,7 @@ namespace DevEnv.Core;
 
 /// <summary>
 /// 随 exe 嵌入的内置资源（图标、熔岩配置模板、7zr.exe）。
-/// 首次使用时解压到 %LOCALAPPDATA%\DevEnv\BundledResources\{内容指纹}，
+/// 首次使用时解压到「文档\FNSoftware\DevEnv\AppData\BundledResources\{内容指纹}」，
 /// 发布目录因此只需一个 exe（外加 NOTICE），不再带 Resources/。
 /// </summary>
 public static class BundledResources
@@ -48,7 +48,7 @@ public static class BundledResources
         if (items.Count == 0)
             throw new InvalidOperationException("程序未包含 bundled 嵌入资源");
 
-        string cacheParent = Path.Combine(GetCacheRoot(), "DevEnv", "BundledResources");
+        string cacheParent = Path.Combine(AppPaths.LocalDataDirectory, "BundledResources");
         string root = Path.Combine(cacheParent, ContentKey(items));
         if (File.Exists(Path.Combine(root, ReadyMarker)))
             return root;
@@ -78,12 +78,6 @@ public static class BundledResources
 
         PruneOldVersions(cacheParent, Path.GetFileName(root));
         return root;
-    }
-
-    private static string GetCacheRoot()
-    {
-        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return string.IsNullOrEmpty(local) ? Path.GetTempPath() : local;
     }
 
     private sealed record EmbeddedItem(Assembly Assembly, string Name);

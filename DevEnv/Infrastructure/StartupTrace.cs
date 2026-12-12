@@ -5,7 +5,7 @@ namespace DevEnv.Host.Infrastructure;
 
 /// <summary>
 /// 启动性能追踪：设置环境变量 <c>DEVENV_STARTUP_TRACE=1</c> 时，把各阶段耗时与内存
-/// 追加到 <c>%LOCALAPPDATA%\DevEnv\startup.log</c>（每次进程启动覆盖上一次）。
+/// 追加到 <c>文档\FNSoftware\DevEnv\AppData\startup.log</c>（每次进程启动覆盖上一次）。
 /// 只在排查启动 / 内存问题时开启，正常启动不做任何额外工作。
 /// </summary>
 internal static class StartupTrace
@@ -83,10 +83,7 @@ internal static class StartupTrace
             TaskScheduler.Default);
     }
 
-    private static string DirectoryPath =>
-        System.IO.Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "DevEnv");
+    private static string DirectoryPath => DevEnv.Core.AppPaths.LocalDataDirectory;
 
     private static string LogPath => System.IO.Path.Combine(DirectoryPath, "startup.log");
 

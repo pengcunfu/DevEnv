@@ -519,7 +519,7 @@ public partial class App : System.Windows.Application
         Environment.Exit(exitCode);
     }
 
-    /// <summary>未处理异常落盘到 %LOCALAPPDATA%\DevEnv\crash.log：桌面程序崩了用户看不到控制台。</summary>
+    /// <summary>未处理异常落盘到 文档\FNSoftware\DevEnv\AppData\crash.log：桌面程序崩了用户看不到控制台。</summary>
     private void OnUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
     {
         WriteCrashLog(e.Exception, "Dispatcher");
@@ -530,8 +530,7 @@ public partial class App : System.Windows.Application
     {
         try
         {
-            var dir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DevEnv");
+            var dir = DevEnv.Core.AppPaths.LocalDataDirectory;
             Directory.CreateDirectory(dir);
             File.AppendAllText(
                 Path.Combine(dir, "crash.log"),

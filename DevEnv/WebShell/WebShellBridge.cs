@@ -1445,8 +1445,7 @@ internal sealed class WebShellBridge : IDisposable
 
             case "shell.openLogs":
             {
-                string dir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DevEnv");
+                string dir = DevEnv.Core.AppPaths.LocalDataDirectory;
                 Directory.CreateDirectory(dir);
                 Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
                 return new OperationDto { Ok = true, Message = "已打开日志目录" };
@@ -2601,8 +2600,7 @@ internal sealed class WebShellBridge : IDisposable
     {
         try
         {
-            string dir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DevEnv");
+            string dir = DevEnv.Core.AppPaths.LocalDataDirectory;
             Directory.CreateDirectory(dir);
             File.AppendAllText(
                 Path.Combine(dir, "crash.log"),

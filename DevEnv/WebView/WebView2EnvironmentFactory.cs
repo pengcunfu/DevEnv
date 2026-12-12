@@ -42,10 +42,7 @@ internal static class WebView2EnvironmentFactory
         "--no-default-browser-check");
 
     public static string UserDataFolder =>
-        _userDataFolder ??= Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "DevEnv",
-            "WebView2");
+        _userDataFolder ??= Path.Combine(DevEnv.Core.AppPaths.LocalDataDirectory, "WebView2");
 
     public static async Task<CoreWebView2Environment> GetSharedAsync()
     {

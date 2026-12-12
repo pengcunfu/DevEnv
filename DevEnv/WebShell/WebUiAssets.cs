@@ -8,7 +8,7 @@ namespace DevEnv.Host.WebShell;
 /// <summary>
 /// 随程序嵌入的 Vue 单页构建产物（webui/dist）。
 /// WebView2 的虚拟主机映射只接受真实目录，因此首次使用时把嵌入资源解压到
-/// %LOCALAPPDATA%\DevEnv\WebShell\WebUI\{内容指纹}；内容不变时同一目录直接复用。
+/// 文档\FNSoftware\DevEnv\AppData\WebShell\WebUI\{内容指纹}；内容不变时同一目录直接复用。
 /// </summary>
 internal static class WebUiAssets
 {
@@ -38,7 +38,10 @@ internal static class WebUiAssets
                 "程序未包含 webui 嵌入资源。请先在 webui 目录执行 npm install && npm run build，再重新编译。");
         }
 
-        string cacheParent = Path.Combine(GetCacheRoot(), "DevEnv", "WebShell", "WebUI");
+        string cacheParent = Path.Combine(
+            DevEnv.Core.AppPaths.LocalDataDirectory,
+            "WebShell",
+            "WebUI");
         string root = Path.Combine(cacheParent, ContentKey(assembly, names));
         if (File.Exists(Path.Combine(root, ReadyMarker)))
             return root;
@@ -69,12 +72,6 @@ internal static class WebUiAssets
 
         PruneOldVersions(cacheParent, Path.GetFileName(root));
         return root;
-    }
-
-    private static string GetCacheRoot()
-    {
-        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return string.IsNullOrEmpty(local) ? Path.GetTempPath() : local;
     }
 
     /// <summary>资源名 + 内容哈希，作为缓存目录名：构建一变就换目录。</summary>

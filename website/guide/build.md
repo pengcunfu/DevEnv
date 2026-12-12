@@ -50,7 +50,7 @@ dotnet publish DevEnv/DevEnv.csproj ^
   -o ./publish/win-x64
 ```
 
-在 `publish/win-x64` 目录运行 `DevEnv.exe`。发布目录只有 **exe + NOTICE**：图标、熔岩配置模板、`7zr.exe` 与 LICENSE 都嵌在 exe 里，首次使用时解压到 `%LOCALAPPDATA%\DevEnv\BundledResources\`，不需要旁边的 `Resources/` 或 WebView2 XML 文档。
+在 `publish/win-x64` 目录运行 `DevEnv.exe`。发布目录只有 **exe + NOTICE**：图标、熔岩配置模板、`7zr.exe` 与 LICENSE 都嵌在 exe 里，首次使用时解压到 `文档\FNSoftware\DevEnv\AppData\BundledResources\`，不需要旁边的 `Resources/` 或 WebView2 XML 文档。
 
 ### 本地打包便携发布（可选）
 

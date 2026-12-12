@@ -781,8 +781,7 @@ public partial class WebShellWindow : Window
     {
         try
         {
-            string dir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DevEnv");
+            string dir = DevEnv.Core.AppPaths.LocalDataDirectory;
             Directory.CreateDirectory(dir);
             Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
         }

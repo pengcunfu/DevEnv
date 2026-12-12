@@ -2,6 +2,8 @@
 
 配置文件位于用户文档目录：**`文档\FNSoftware\DevEnv\`**（`FNSoftware` 为软件提供商，`DevEnv` 为程序目录）。
 
+程序运行缓存也在这里的 `AppData\` 子目录：`Components\`（Office / OCR / 语音组件）、`BundledResources\`（图标与内置模板）、`WebShell\`（Vue 单页缓存）、`WebView2\` 与 `SigXor\`（浏览器缓存和预览资源）、`Updates\`（更新暂存）以及 `crash.log` / `startup.log` / `updater.log`。程序不再向 `%LOCALAPPDATA%\DevEnv` 写数据；旧版本留下的该目录会在启动时自动迁入 `AppData\`。
+
 旧版若仍在 `文档\FNSoftware\DevBox\`，首次启动会把 `data.json` / `icons` 迁入新目录。
 
 ## data.json

@@ -47,9 +47,9 @@
 | OCR 引擎 | ~12 MB | ~30 MB | 截图 OCR（含 onnxruntime） |
 | 语音引擎 | ~8 MB | ~21 MB | SenseVoice 语音输入（含 onnxruntime） |
 
-模型文件（OCR ~30 MB、SenseVoice ~230 MB）仍单独下载到 `文档\FNSoftware\SigXor\Models`；组件安装在 `%LOCALAPPDATA%\DevEnv\Components`。
+模型文件（OCR ~30 MB、SenseVoice ~230 MB）仍单独下载到 `文档\FNSoftware\SigXor\Models`；组件安装在 `文档\FNSoftware\DevEnv\AppData\Components`。
 
-用户数据保存在 `文档\FNSoftware\DevEnv\`，升级不会丢失。
+用户数据保存在 `文档\FNSoftware\DevEnv\`，运行缓存、组件、日志与 WebView2 配置在它下面的 `AppData\` 子目录，升级不会丢失。
 
 ## 维护者：如何发版
 

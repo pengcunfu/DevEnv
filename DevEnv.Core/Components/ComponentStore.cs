@@ -14,7 +14,7 @@ public sealed record InstalledComponent(
     DateTimeOffset InstalledAt);
 
 /// <summary>
-/// 可选组件安装状态。安装根默认是 <c>%LOCALAPPDATA%\DevEnv\Components</c>，
+/// 可选组件安装状态。安装根默认是「文档\FNSoftware\DevEnv\AppData\Components」，
 /// 目录布局为 <c>&lt;root&gt;\&lt;id&gt;\&lt;version&gt;\</c>，状态写在 <c>&lt;root&gt;\state.json</c>。
 /// </summary>
 public sealed class ComponentStore
@@ -25,7 +25,7 @@ public sealed class ComponentStore
     private readonly string _baseDirectory;
     private readonly bool _useBaseDirectory;
 
-    /// <param name="rootDirectory">组件安装根目录；为空时使用 <c>%LOCALAPPDATA%\DevEnv\Components</c>。</param>
+    /// <param name="rootDirectory">组件安装根目录；为空时使用 <c>文档\FNSoftware\DevEnv\AppData\Components</c>。</param>
     /// <param name="baseDirectory">
     /// 仅测试使用：注入宿主输出目录，绕过「入口程序集必须是 DevEnv」的判定，
     /// 以便验证开发构建从 <c>runtimes\&lt;rid&gt;\native</c> 探测组件的逻辑。
@@ -33,10 +33,7 @@ public sealed class ComponentStore
     public ComponentStore(string? rootDirectory = null, string? baseDirectory = null)
     {
         RootDirectory = string.IsNullOrWhiteSpace(rootDirectory)
-            ? Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "DevEnv",
-                "Components")
+            ? Path.Combine(AppPaths.LocalDataDirectory, "Components")
             : Path.GetFullPath(rootDirectory);
 
         _baseDirectory = string.IsNullOrWhiteSpace(baseDirectory)

@@ -8,7 +8,7 @@ namespace DevEnv.Host.SigXor;
 /// <summary>
 /// 随程序嵌入的离线网页资源（webassets）。
 /// WebView2 的虚拟主机映射只接受真实目录，故首次使用时把嵌入资源解压到
-/// %LOCALAPPDATA%\SigXor\WebAssets\{内容指纹}；资源未变化时同一目录直接复用。
+/// 文档\FNSoftware\DevEnv\AppData\SigXor\WebAssets\{内容指纹}；资源未变化时同一目录直接复用。
 /// </summary>
 internal static class WebAssets
 {
@@ -35,7 +35,9 @@ internal static class WebAssets
             throw new InvalidOperationException("程序未包含 webassets 嵌入资源");
 
         string cacheParent = Path.Combine(
-            GetCacheRoot(), "SigXor", "WebAssets");
+            DevEnv.Core.AppPaths.LocalDataDirectory,
+            "SigXor",
+            "WebAssets");
         string root = Path.Combine(cacheParent, ContentKey(assembly, names));
         if (File.Exists(Path.Combine(root, ReadyMarker)))
             return root;
@@ -66,12 +68,6 @@ internal static class WebAssets
 
         PruneOldVersions(cacheParent, Path.GetFileName(root));
         return root;
-    }
-
-    private static string GetCacheRoot()
-    {
-        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return string.IsNullOrEmpty(local) ? Path.GetTempPath() : local;
     }
 
     /// <summary>资源名 + 内容哈希，作为缓存目录名：构建一变就换目录。</summary>

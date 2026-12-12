@@ -82,7 +82,7 @@ Office 结构化预览、OCR 与语音引擎属于可选组件，首次使用或
 
 快捷键均可在「设置 → 快捷键」中修改。完整使用说明见 [在线文档](https://devenv.cn/)。
 
-用户数据保存在 `文档\FNSoftware\DevEnv\`（`data.json`、`config.json`、`logs\` 等），升级与重装不会丢失。
+用户数据保存在 `文档\FNSoftware\DevEnv\`（`data.json`、`config.json`、`logs\` 等），缓存、组件与 WebView2 配置在其中的 `AppData\` 子目录，升级与重装不会丢失。
 
 ## 技术栈
 

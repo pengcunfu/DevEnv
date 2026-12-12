@@ -17,7 +17,7 @@ public abstract class WebViewHostBase : System.Windows.Controls.UserControl, IDi
 
     private static CoreWebView2Environment? _environment;
     private static readonly string UserDataFolder =
-        Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "SigXor", "WebView2");
+        System.IO.Path.Combine(DevEnv.Core.AppPaths.LocalDataDirectory, "SigXor", "WebView2");
 
     private WebView2? _webView;
     private TaskCompletionSource<bool>? _readyTcs;

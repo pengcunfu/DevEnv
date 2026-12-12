@@ -9,7 +9,7 @@ public sealed record ComponentDefinition(
 
 /// <summary>
 /// 可选组件目录。基础包只保留 Magick.NET；Office / OCR / 语音的托管与原生依赖
-/// 通过 GitHub Release 的组件 zip 按需安装到 %LOCALAPPDATA%\DevEnv\Components。
+/// 通过 GitHub Release 的组件 zip 按需安装到「文档\FNSoftware\DevEnv\AppData\Components」。
 /// </summary>
 public static class ComponentCatalog
 {
