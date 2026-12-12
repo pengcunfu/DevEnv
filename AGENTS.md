@@ -125,7 +125,7 @@
 ```bash
 make build                        # 构建全部（Release，= dotnet build DevEnv.sln -c Release）；产物在各项目的 bin/Release
 make webui                        # 构建 Vue 单页壳（首次 npm install，之后 npm run build）
-make run                          # 以 Debug 配置编译并运行主程序（产物在 bin/Debug，避免锁住 make build 的 Release 输出）
+make run                          # 以 Debug 配置编译并运行主程序（自带增量编译，改完代码直接用它，不必先 make build）
 make test                         # 跑单元测试（DevEnv.Tests，xunit，Release）
 make verify                       # 校验 VERSION / csproj / CHANGELOG 三处一致
 make publish                      # 框架依赖单文件发布到 publish/win-x64/（约 50 MB）
@@ -149,7 +149,7 @@ make deploy-web                   # 官网 / 文档站构建并部署到 Cloudfl
 - 自检：`DevEnv.exe --webui-check %TEMP%\webui.txt`，覆盖窗口 / Bridge / 菜单 / 工具目录页 / 设置四页签 / 关于页 / 主题 / RPC / `files.local` Range / 翻译站点目录 / JS 未捕获错误；`--webui-full-check` 会额外初始化 SigXor，读取真实设置与服务状态、验证设置保存往返，用 `SendInput` 注入 `Ctrl+Alt+F10` 验证快捷键录制，并检查全部 26 个工具页、开发/熔岩工作区、剪贴板与文件预览（文本预览 / 保存、图片/CSV/二进制/压缩包/PDF/SVG/音频/字体/Office/文件夹类型，以及 Office 组件实际渲染），还有 WxNote 文本读写、WxImage 文件夹列表、监控快照、断网适配器/历史、ARP 状态、系统工具图标地址与 AI 助手菜单入口（当前 128 项 PASS）；AI 窗口本身由 `--aichat-check` 单独覆盖。
 - `files.local` 的 206 响应必须用限长流（`RangeReadStream`），WebView2 会读完整个传入的 Stream，不认 `Content-Length`。
 
-**编译检查与测试统一用 `make build` / `make test`，不要用 `make run` 代替**：`make build` 固定写入 Release 输出，`make run` 固定以 Debug 运行。两个目标都会先执行 `scripts/stop-app.ps1`，把正在运行的 `DevEnv.exe`（含托盘实例）关掉再构建，所以不会出现输出文件被占用导致 `dotnet build` 失败；脚本以 `--updater` 开头的更新器助手进程会跳过。只有确实要启动界面时才用 `make run`。
+**改完代码直接 `make run`，不需要先单独 `make build`**：`make run` 会先构建 `webui`、执行 `scripts/stop-app.ps1` 停掉正在运行的实例，再以 Debug 增量编译并启动主程序，本身就带编译效果。`make build` 固定写入 Release 输出并构建整个解决方案（含测试工程），`make test` 跑单元测试；发布前的 Release 全量编译检查与测试仍用这两个目标，日常开发调试用 `make run` 即可。两个目标都会先停掉正在运行的 `DevEnv.exe`（含托盘实例），所以不会出现输出文件被占用导致 `dotnet build` 失败；脚本以 `--updater` 开头的更新器助手进程会跳过。
 
 **发布固定用 `--no-self-contained`**：`.NET 10` SDK 在 `PublishSingleFile=true` 时会推断 `SelfContained=true`，而 `--self-contained false` 的空格写法不会被转发为显式 `false`，会把整个 Desktop Runtime 打进 exe（约 255 MB）。脚本、CI 与本机发布统一写 `--no-self-contained`。
 

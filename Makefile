@@ -54,7 +54,9 @@ PS ?= $(if $(wildcard C:/Program$(sp)Files/PowerShell/7/pwsh.exe),pwsh,powershel
 # Release is the default for build, test and publish - what ships is what you
 # test. `run` is deliberately pinned to Debug; any previous host instance is
 # closed by stop-app before either target builds.
-# Use `make build` / `make test` for compile checks, not `make run`.
+# Day-to-day: edit code, then `make run` - it rebuilds webui, compiles Debug
+# incrementally and launches. Use `make build` / `make test` for the release
+# compile check and the xunit suite.
 CONFIG ?= Release
 ARGS   ?=
 

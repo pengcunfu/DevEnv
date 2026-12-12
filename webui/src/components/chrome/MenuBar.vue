@@ -8,6 +8,9 @@ const router = useRouter()
 const route = useRoute()
 const catalog = useCatalogStore()
 
+/** 主页放在工具菜单之前，当前路由高亮。 */
+const activeHome = computed(() => route.path === '/')
+
 /** 系统工具 / 内置工具 / 实用工具作为页面级目录，点击进入 #/catalog/<分组>。 */
 const activeGroup = computed(() => (route.path.startsWith('/catalog/') ? route.params.group : ''))
 
@@ -121,6 +124,16 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="menu-left">
+      <button
+        class="menu-title"
+        :class="{ active: activeHome }"
+        type="button"
+        data-testid="menu-home"
+        @click="router.push('/')"
+      >
+        主页
+      </button>
+
       <button
         v-for="group in catalog.groups"
         :key="group.id"

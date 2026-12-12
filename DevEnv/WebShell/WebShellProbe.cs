@@ -96,6 +96,10 @@ public static class WebShellProbe
                 Check("实用工具菜单存在", titles.Contains("实用工具"));
             }
 
+            string homeMenuText = Unwrap(await window.ExecuteScriptAsync(
+                "((document.querySelector('[data-testid=menu-home]') || {}).textContent || '').trim()"));
+            Check("主页菜单存在", homeMenuText == "主页", homeMenuText);
+
             await window.ExecuteScriptAsync("window.__devenvSetRoute && window.__devenvSetRoute('/catalog/system');");
             await Task.Delay(400);
             string catalogPageJson = Unwrap(await window.ExecuteScriptAsync(
