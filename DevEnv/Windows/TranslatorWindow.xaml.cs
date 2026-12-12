@@ -39,20 +39,16 @@ public partial class TranslatorWindow : Window
         // WebView2 控件放最后，避免盖住占位提示
         _browser.Visibility = Visibility.Collapsed;
         BrowserHost.Children.Add(_browser);
-        SiteCombo.ItemsSource = WebTranslateCatalog.All;
+
+        DomesticList.ItemsSource = WebTranslateCatalog.All
+            .Where(site => site.Group == WebTranslateCatalog.DomesticGroup)
+            .ToList();
+        InternationalList.ItemsSource = WebTranslateCatalog.All
+            .Where(site => site.Group == WebTranslateCatalog.InternationalGroup)
+            .ToList();
+        SelectSite(CurrentSite(), suppressEvent: true);
 
         Closed += (_, _) => TearDown();
-
-        foreach (var site in WebTranslateCatalog.All)
-        {
-            if (string.Equals(site.Id, CurrentSite().Id, StringComparison.OrdinalIgnoreCase))
-            {
-                _suppressSiteChange = true;
-                SiteCombo.SelectedItem = site;
-                _suppressSiteChange = false;
-                break;
-            }
-        }
     }
 
     /// <summary>点关闭只隐藏；进程退出前需 <see cref="PrepareForExit"/> 放行。</summary>
@@ -159,7 +155,7 @@ public partial class TranslatorWindow : Window
     {
         if (_suppressSiteChange)
             return;
-        if (SiteCombo.SelectedItem is not WebTranslateSite site)
+        if (sender is not ListBox list || list.SelectedItem is not WebTranslateSite site)
             return;
         _ = SwitchSiteAsync(site);
     }
@@ -176,10 +172,33 @@ public partial class TranslatorWindow : Window
         CoreServices.Translator.SetDefaultSite(siteId);
         var site = CoreServices.Translator.GetLastSiteId();
         var match = WebTranslateCatalog.FindById(site) ?? WebTranslateCatalog.All[0];
+        SelectSite(match, suppressEvent: true);
+    }
 
-        _suppressSiteChange = true;
-        SiteCombo.SelectedItem = match;
-        _suppressSiteChange = false;
+    /// <summary>两个列表共享单选语义：先清掉另一组，再选中目标组。</summary>
+    private void SelectSite(WebTranslateSite site, bool suppressEvent)
+    {
+        bool previous = _suppressSiteChange;
+        _suppressSiteChange = suppressEvent;
+        try
+        {
+            ListBox target = site.Group == WebTranslateCatalog.DomesticGroup
+                ? DomesticList
+                : InternationalList;
+            ListBox other = ReferenceEquals(target, DomesticList)
+                ? InternationalList
+                : DomesticList;
+
+            other.SelectedItem = null;
+            target.SelectedItem = site;
+            target.ScrollIntoView(site);
+        }
+        finally
+        {
+            _suppressSiteChange = previous;
+        }
+
+        Title = $"熔岩翻译 · {site.Name}";
     }
 
     private WebTranslateSite CurrentSite() =>

@@ -9,6 +9,7 @@ import ToolPlaceholderPage from '@/pages/ToolPlaceholderPage.vue'
 import ClipboardPage from '@/pages/ClipboardPage.vue'
 
 const PreviewPage = () => import('@/pages/PreviewPage.vue')
+const ToolCatalogPage = () => import('@/pages/ToolCatalogPage.vue')
 
 const JsonToolPage = () => import('@/tools/JsonToolPage.vue')
 const CodecToolPage = () => import('@/tools/CodecToolPage.vue')
@@ -43,6 +44,14 @@ const router = createRouter({
     { path: '/about', name: 'about', component: AboutPage, meta: { title: '关于与帮助' } },
     { path: '/devenv', name: 'devenv', component: DevEnvWorkspace, meta: { title: '开发环境' } },
     { path: '/lava', name: 'lava', component: LavaWorkspace, meta: { title: '熔岩环境' } },
+    { path: '/catalog', redirect: '/catalog/system' },
+    {
+      path: '/catalog/:group',
+      name: 'catalog',
+      component: ToolCatalogPage,
+      props: true,
+      meta: { title: '工具目录' },
+    },
     { path: '/tools/json', component: JsonToolPage, meta: { title: 'JSON 格式化器' } },
     { path: '/tools/codec', component: CodecToolPage, meta: { title: '编码工具箱' } },
     { path: '/tools/regex', component: RegexToolPage, meta: { title: '正则测试器' } },

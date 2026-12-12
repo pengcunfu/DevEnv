@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import { rpc } from '@/bridge/rpc'
-import type { CatalogItem } from '@/bridge/contracts'
 import { useCatalogStore } from '@/stores/catalog'
 
 const router = useRouter()
 const route = useRoute()
 const catalog = useCatalogStore()
+
+/** 系统工具 / 内置工具 / 实用工具作为页面级目录，点击进入 #/catalog/<分组>。 */
+const activeGroup = computed(() => (route.path.startsWith('/catalog/') ? route.params.group : ''))
 
 /** 开发环境 / 熔岩环境作为一级菜单放在工具菜单之后，当前路由高亮。 */
 const activeWorkspace = computed(() => (route.path === '/devenv' || route.path === '/lava' ? route.path : ''))
@@ -88,51 +89,6 @@ onBeforeUnmount(() => {
   unsubscribeState?.()
   endWindowDrag()
 })
-
-async function run(item: CatalogItem) {
-  try {
-    if (item.action === 'route' && item.route) {
-      await router.push(item.route)
-      return
-    }
-
-    if (item.action === 'system') {
-      const result = await rpc.invoke('system.run', { key: item.id })
-      result.ok ? ElMessage.success(result.message || `已运行 ${item.title}`) : ElMessage.warning(result.message)
-      return
-    }
-
-    if (item.action === 'translator') {
-      await rpc.invoke('translator.open', { text: '' })
-      return
-    }
-
-    if (item.action === 'aichat') {
-      await rpc.invoke('aichat.open', {})
-      return
-    }
-
-    if (item.action === 'clipboard') {
-      await rpc.invoke('clipboard.open')
-      return
-    }
-
-    if (item.action === 'tool') {
-      const result = await rpc.invoke('tool.open', { id: item.id })
-      if (result.ok) {
-        ElMessage.success(result.message || `已打开 ${item.title}`)
-      } else {
-        ElMessage.info(`${item.title} 尚未迁移，先打开占位页`)
-        await router.push(`/tools/${item.id}`)
-      }
-      return
-    }
-
-    await router.push(`/tools/${item.id}`)
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : String(error))
-  }
-}
 </script>
 
 <template>
@@ -165,44 +121,18 @@ async function run(item: CatalogItem) {
     </div>
 
     <div class="menu-left">
-      <el-dropdown
+      <button
         v-for="group in catalog.groups"
         :key="group.id"
-        trigger="click"
-        placement="bottom-start"
-        @command="run"
+        class="menu-title"
+        :class="{ active: activeGroup === group.id }"
+        type="button"
+        :data-menu-group="group.id"
+        :data-testid="`menu-group-${group.id}`"
+        @click="router.push(`/catalog/${group.id}`)"
       >
-        <button class="menu-title" type="button" :data-menu-group="group.id">
-          {{ group.title }}
-        </button>
-        <template #dropdown>
-          <el-dropdown-menu class="menu-popup">
-            <template v-for="category in group.categories" :key="category.name">
-              <el-dropdown-item disabled class="menu-category">{{ category.name }}</el-dropdown-item>
-              <el-dropdown-item
-                v-for="item in category.items"
-                :key="item.id"
-                :command="item"
-                class="menu-item"
-              >
-                <img
-                  v-if="item.iconUrl"
-                  class="menu-icon"
-                  :src="item.iconUrl"
-                  alt=""
-                >
-                <span v-else class="menu-glyph" :style="{ color: item.color }">
-                  {{ item.glyph || '•' }}
-                </span>
-                <span class="menu-text">
-                  <span class="menu-label">{{ item.title }}</span>
-                  <span v-if="item.description" class="menu-description">{{ item.description }}</span>
-                </span>
-              </el-dropdown-item>
-            </template>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
+        {{ group.title }}
+      </button>
 
       <button
         class="menu-title"
@@ -381,73 +311,5 @@ async function run(item: CatalogItem) {
 .window-control--close:hover {
   background: var(--danger);
   color: var(--on-accent);
-}
-
-.menu-glyph {
-  flex-shrink: 0;
-  width: 18px;
-  margin-right: 8px;
-  font-family: 'Segoe MDL2 Assets', 'Segoe Fluent Icons', sans-serif;
-  font-size: 14px;
-  text-align: center;
-}
-
-.menu-icon {
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  margin-right: 8px;
-  object-fit: contain;
-}
-
-.menu-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.menu-label {
-  overflow: hidden;
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.menu-description {
-  overflow: hidden;
-  color: var(--text-muted);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.menu-popup :deep(.menu-category) {
-  grid-column: 1 / -1;
-  margin-top: 4px;
-  color: var(--text-muted) !important;
-  font-size: 11px !important;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.menu-popup {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(190px, 1fr));
-  gap: 1px 4px;
-  min-width: 620px;
-  max-width: min(960px, calc(100vw - 24px));
-  max-height: min(70vh, 640px);
-  overflow-y: auto;
-  padding: 8px;
-}
-
-.menu-popup :deep(.menu-item) {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  height: auto;
-  min-height: 42px;
-  padding: 5px 8px !important;
-  border-radius: 6px;
 }
 </style>

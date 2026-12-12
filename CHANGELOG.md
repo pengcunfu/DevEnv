@@ -12,6 +12,8 @@
 - 新增 `--aichat-check` 自检探针与 AI 站点目录 / 配置 / URL 规整单元测试；`--webui-full-check` 增加 AI 助手菜单入口与快捷键保存往返检查
 
 ### Changed
+- 顶部「系统工具」「内置工具」「实用工具」由下拉菜单改为页面级工具目录：点击菜单进入 `#/catalog/system` / `#/catalog/builtin` / `#/catalog/utility`，页面顶部页签切换分组，分类标题下以卡片网格展示图标、名称与说明，卡片点击行为与原菜单一致（路由 / 系统程序 / 翻译 / 剪贴板 / AI 助手 / 工具占位）；`DEVENV_START_PAGE=tools|builtin|utility` 同步直达对应目录页，`--webui-check` 增加目录页、分组页签与条目渲染断言
+- 熔岩翻译窗口的站点切换下拉框改为「国内 / 国际」分组图标排：有道、搜狗、百度、腾讯归国内，必应、谷歌、DeepL 归国际，图标显示短标识与品牌色圆点，选中后反色并隐藏圆点，悬停提示完整名称；`WebTranslateCatalog` 的站点补齐 `Group` / `Badge` / `Color`，两个列表共享单选语义，窗口标题同步当前站点
 - 主窗口顶部菜单把「开发环境」「熔岩环境」提升为与工具菜单并列的一级菜单，点击直接进入对应工作区并高亮当前工作区；移除工作区工具栏行
 - 共享 WebView2 Environment 改为进程内常驻，`Release` 不再在计数归零时丢弃实例（同一用户数据目录不能并存两个 Environment）；`DEVENV_WEBVIEW2_USER_DATA_FOLDER` 可覆盖用户数据目录，供探针使用临时目录
 

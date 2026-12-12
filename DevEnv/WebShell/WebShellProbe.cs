@@ -96,6 +96,24 @@ public static class WebShellProbe
                 Check("实用工具菜单存在", titles.Contains("实用工具"));
             }
 
+            await window.ExecuteScriptAsync("window.__devenvSetRoute && window.__devenvSetRoute('/catalog/system');");
+            await Task.Delay(400);
+            string catalogPageJson = Unwrap(await window.ExecuteScriptAsync(
+                "JSON.stringify({"
+                + "page: document.querySelector('[data-testid=tool-catalog-page]') !== null,"
+                + "tabs: document.querySelectorAll('[data-testid^=catalog-tab-]').length,"
+                + "items: document.querySelectorAll('[data-testid^=catalog-item-]').length"
+                + "})"));
+            using (JsonDocument catalogProbe = JsonDocument.Parse(catalogPageJson))
+            {
+                JsonElement root = catalogProbe.RootElement;
+                Check("工具目录页渲染", root.GetProperty("page").GetBoolean());
+                Check("工具目录分组页签", root.GetProperty("tabs").GetInt32() >= 3,
+                    root.GetProperty("tabs").GetInt32().ToString());
+                Check("工具目录条目", root.GetProperty("items").GetInt32() > 0,
+                    root.GetProperty("items").GetInt32().ToString());
+            }
+
             string chromeJson = Unwrap(await window.ExecuteScriptAsync(
                 "JSON.stringify({"
                 + "brand: (document.querySelector('[data-testid=app-brand]')?.textContent || '').trim(),"
