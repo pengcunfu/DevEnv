@@ -158,11 +158,11 @@ onBeforeUnmount(stopPolling)
 <template>
   <section class="about-page" data-testid="about-page">
     <header class="page-header">
-      <BackButton />
       <div class="page-heading">
         <h1>关于与帮助</h1>
         <p>燧岚开发盒子</p>
       </div>
+      <BackButton />
     </header>
 
     <el-card shadow="never" class="about-card">
@@ -268,6 +268,7 @@ onBeforeUnmount(stopPolling)
 .page-header {
   display: flex;
   align-items: flex-start;
+  justify-content: space-between;
   gap: 10px;
 }
 

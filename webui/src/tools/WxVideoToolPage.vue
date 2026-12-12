@@ -86,12 +86,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 <template>
   <section class="video-page" data-testid="wx-video-page">
     <header class="page-head">
-      <BackButton />
       <div class="page-heading">
         <h2>WxVideo 视频播放器</h2>
         <p class="hint">{{ status }}</p>
       </div>
       <div class="head-actions">
+        <BackButton />
         <el-button size="small" @click="openFile">打开视频</el-button>
         <el-button size="small" :disabled="!hasVideo" @click="togglePlay">{{ playing ? '暂停' : '播放' }}</el-button>
         <el-button size="small" :disabled="!hasVideo" @click="stopPlayback">停止</el-button>

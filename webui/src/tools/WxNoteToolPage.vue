@@ -273,12 +273,12 @@ onBeforeRouteLeave(async () => {
 <template>
   <section class="note-page" data-testid="wx-note-page">
     <header class="page-head">
-      <BackButton />
       <div class="page-heading">
         <h2>WxNote 记事本</h2>
         <p class="hint">{{ path || '未命名文件' }} · {{ message || 'Ctrl+S 保存，Ctrl+O 打开' }}</p>
       </div>
       <div class="head-actions">
+        <BackButton />
         <el-button size="small" @click="newFile">新建</el-button>
         <el-button size="small" @click="openFile">打开</el-button>
         <el-dropdown v-if="recentFiles.length > 0" @command="openRecent">

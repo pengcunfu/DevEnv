@@ -641,25 +641,23 @@ onBeforeUnmount(() => {
       @pointerdown="startWindowDrag"
       @dblclick="toggleMaximizeWindow"
     >
-      <button
-        class="preview-back"
-        type="button"
-        title="返回上一页"
-        aria-label="返回上一页"
-        data-testid="preview-back"
-        @pointerdown.stop
-        @dblclick.stop
-        @click="backPrevious"
-      >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M10 3.5 5.5 8l4.5 4.5" />
-        </svg>
-      </button>
       <div class="preview-title">
         <strong>{{ headerTitle }}</strong>
         <span v-if="headerMeta" class="preview-meta">{{ headerMeta }}</span>
       </div>
       <div class="preview-actions" @pointerdown.stop @dblclick.stop>
+        <button
+          class="preview-back"
+          type="button"
+          title="返回上一页"
+          aria-label="返回上一页"
+          data-testid="preview-back"
+          @click="backPrevious"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M10 3.5 5.5 8l4.5 4.5" />
+          </svg>
+        </button>
         <el-button size="small" text :disabled="!canPrev" @click="go(-1)">← 上一个</el-button>
         <el-button size="small" text :disabled="!canNext" @click="go(1)">下一个 →</el-button>
         <el-button size="small" text @click="toggleSmall">{{ smallMode ? '还原' : '小窗' }}</el-button>

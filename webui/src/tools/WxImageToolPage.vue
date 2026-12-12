@@ -191,12 +191,12 @@ onBeforeUnmount(() => {
 <template>
   <section class="image-page" data-testid="wx-image-page">
     <header class="page-head">
-      <BackButton />
       <div class="page-heading">
         <h2>WxImage 图片查看器</h2>
         <p class="hint">{{ folder || '打开图片或文件夹；支持滚轮缩放、拖动、旋转与全屏。' }}</p>
       </div>
       <div class="head-actions">
+        <BackButton />
         <el-button size="small" @click="openFile">打开图片</el-button>
         <el-button size="small" @click="openFolder">打开文件夹</el-button>
         <el-button size="small" :disabled="files.length === 0" @click="loadAt(index - 1)">← 上一张</el-button>

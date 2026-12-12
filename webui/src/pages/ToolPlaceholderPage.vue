@@ -7,11 +7,11 @@ const props = defineProps<{ id: string }>()
 <template>
   <section class="tool-page" data-testid="tool-placeholder">
     <header class="page-header">
-      <BackButton />
       <div class="page-heading">
         <h1>没有找到这个工具</h1>
         <p>请从顶部菜单重新打开需要的工具，或检查地址是否正确。</p>
       </div>
+      <BackButton />
     </header>
 
     <el-card shadow="never" class="tool-card">
@@ -33,6 +33,7 @@ const props = defineProps<{ id: string }>()
 .page-header {
   display: flex;
   align-items: flex-start;
+  justify-content: space-between;
   gap: 10px;
 }
 

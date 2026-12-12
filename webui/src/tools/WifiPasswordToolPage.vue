@@ -104,12 +104,12 @@ onMounted(scan)
 <template>
   <section class="wifi-page" data-testid="wifi-password-page">
     <header class="page-head">
-      <BackButton />
       <div class="page-heading">
         <h2>WiFi 密码查看器</h2>
         <p class="hint">读取本机已保存的 WiFi 配置文件与密码，数据只在本机处理。</p>
       </div>
       <div class="head-actions">
+        <BackButton />
         <el-input v-model="search" size="small" placeholder="搜索 WiFi 名称" clearable style="width: 200px" />
         <el-button size="small" :loading="loading" @click="scan">刷新</el-button>
         <el-button size="small" :disabled="profiles.length === 0" @click="exportList">导出</el-button>

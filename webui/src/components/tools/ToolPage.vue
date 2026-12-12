@@ -11,11 +11,11 @@ defineProps<{
 <template>
   <section class="tool-page" :data-testid="testId">
     <header class="page-header">
-      <BackButton />
       <div class="page-heading">
         <h1>{{ title }}</h1>
         <p v-if="description">{{ description }}</p>
       </div>
+      <BackButton />
     </header>
     <slot />
   </section>
@@ -33,6 +33,7 @@ defineProps<{
 .page-header {
   display: flex;
   align-items: flex-start;
+  justify-content: space-between;
   gap: 10px;
 }
 

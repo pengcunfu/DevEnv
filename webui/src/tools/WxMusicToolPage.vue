@@ -308,12 +308,12 @@ onBeforeUnmount(() => {
 <template>
   <section class="music-page" data-testid="wx-music-page">
     <header class="page-head">
-      <BackButton />
       <div class="page-heading">
         <h2>WxMusic 音乐播放器</h2>
         <p class="hint">{{ status }}</p>
       </div>
       <div class="head-actions">
+        <BackButton />
         <el-button size="small" @click="openFiles">打开文件</el-button>
         <el-button size="small" @click="openFolder">打开文件夹</el-button>
         <el-button size="small" :disabled="tracks.length === 0" @click="playPrevious">上一首</el-button>

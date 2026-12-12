@@ -16,11 +16,11 @@ const features = computed(() =>
 <template>
   <section class="workspace-page" data-testid="workspace-page">
     <header class="page-header">
-      <BackButton />
       <div class="page-heading">
         <h1>{{ title }}</h1>
         <p>{{ route.path === '/lava' ? '管理绿色版本地进程、软件目录与下载镜像。' : '配置、启动与停止本地开发服务。' }}</p>
       </div>
+      <BackButton />
     </header>
 
     <el-card shadow="never" class="workspace-card">
@@ -45,6 +45,7 @@ const features = computed(() =>
 .page-header {
   display: flex;
   align-items: flex-start;
+  justify-content: space-between;
   gap: 10px;
 }
 
