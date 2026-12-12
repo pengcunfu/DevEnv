@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using DevEnv.Core.SigXor.Toolkit;
 
 namespace DevEnv.Host.SigXor.Services;
 
@@ -15,6 +16,7 @@ public sealed class GlobalHotkeyService : IDisposable
     private const int WM_SYSKEYDOWN = 0x0104;
     private const int WM_SYSKEYUP = 0x0105;
     private const uint LLKHF_INJECTED = 0x10;
+    private const uint LLKHF_EXTENDED = 0x01;
 
     /// <summary>仅自检使用：允许 SendInput / keybd_event 注入的按键进入热键路由。</summary>
     private static readonly bool AllowInjectedHotkeys = string.Equals(
@@ -81,12 +83,17 @@ public sealed class GlobalHotkeyService : IDisposable
                 bool isDown = wParam == (IntPtr)WM_KEYDOWN || wParam == (IntPtr)WM_SYSKEYDOWN;
                 bool isUp = wParam == (IntPtr)WM_KEYUP || wParam == (IntPtr)WM_SYSKEYUP;
 
+                // 有些输入栈把左右 Alt / Ctrl / Shift 报成通用 VK_MENU 等；这里统一修正成
+                // 左右专用码，否则「右 Alt 语音键」永远匹配不上。
+                int vkCode = ShortcutDefinition.NormalizeModifierKey(
+                    (int)data.vkCode, (data.flags & LLKHF_EXTENDED) != 0);
+
                 // 处理器异常不能冒泡到低级钩子回调：既会让这次按键卡住，
                 // 也可能让系统直接丢弃钩子。
-                if (isDown && InvokeSafely(KeyDown, (int)data.vkCode))
+                if (isDown && InvokeSafely(KeyDown, vkCode))
                     return (IntPtr)1;
 
-                if (isUp && InvokeSafely(KeyUp, (int)data.vkCode))
+                if (isUp && InvokeSafely(KeyUp, vkCode))
                     return (IntPtr)1;
             }
         }

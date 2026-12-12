@@ -928,7 +928,7 @@ public static class WebShellProbe
             }
 
             // 熔岩翻译与主 SPA 共用同一个 WebView2，自检只验证站点目录与 bridge 入口存在。
-            Check("翻译站点目录（单 WebView）", DevEnv.Core.Services.CoreServices.Translator.GetSites().Count >= 5);
+            Check("翻译站点目录", DevEnv.Core.Services.CoreServices.Translator.GetSites().Count >= 5);
 
             await window.ExecuteScriptAsync("window.__devenvSetRoute && window.__devenvSetRoute('/');");
 

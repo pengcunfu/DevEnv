@@ -28,14 +28,17 @@ public sealed class VoiceInputService : IDisposable
     private SpeechRecognizer? _recognizer;
     private VoiceServiceStatus _status = new(false, false, false, "未启动");
     private bool _isRunning;
+    private bool _starting;
     private bool _isRecording;
     private bool _isProcessing;
     private bool _isShortcutDown;
+    private bool _shortcutChordUsed;
     private bool _holdTriggered;
     private bool _missingModelNotified;
     private bool _releasedForIdle;
     private bool _wakingFromIdle;
     private int _wakeToken;
+    private long _lastShortcutDownTick;
     private bool _disposed;
     private RecordingTrigger _trigger;
 
@@ -82,6 +85,8 @@ public sealed class VoiceInputService : IDisposable
     {
         if (_disposed) return false;
         if (_isRunning) return true;
+        // 开机自启、设置页启动与语音键唤醒可能同时发生，只允许一个初始化流程。
+        if (_starting) return false;
 
         if (!CoreServices.Components.IsInstalled(ComponentCatalog.Voice))
         {
@@ -98,6 +103,7 @@ public sealed class VoiceInputService : IDisposable
         }
 
         SetStatus(false, false, "正在初始化语音引擎...");
+        _starting = true;
         try
         {
             _recognizer?.Dispose();
@@ -134,6 +140,10 @@ public sealed class VoiceInputService : IDisposable
             if (notify) Notify("语音服务启动失败", ex.Message);
             return false;
         }
+        finally
+        {
+            _starting = false;
+        }
     }
 
     public async Task TryAutoStartAsync()
@@ -150,7 +160,7 @@ public sealed class VoiceInputService : IDisposable
             return;
         }
 
-        try { await StartServiceAsync(notify: false); }
+        try { await WakeFromIdleAsync(); }
         catch { }
     }
 
@@ -163,6 +173,7 @@ public sealed class VoiceInputService : IDisposable
         _holdTimer.Stop();
         _idleTimer.Stop();
         _isShortcutDown = false;
+        _shortcutChordUsed = false;
         _holdTriggered = false;
         _releasedForIdle = false;
         _wakingFromIdle = false;
@@ -195,26 +206,43 @@ public sealed class VoiceInputService : IDisposable
 
     private bool OnVoiceKeyDown(int vkCode)
     {
-        if (vkCode != ShortcutDefinition.ToVoiceVirtualKey(_settings.Current.Voice.Shortcut))
+        int voiceKey = ShortcutDefinition.ToVoiceVirtualKey(_settings.Current.Voice.Shortcut);
+        if (vkCode != voiceKey)
+        {
+            // 语音键被当成修饰键使用（例如右 Alt + 空格唤出熔岩翻译）时，
+            // 不能把随后的松开当成“单击语音键”，否则会误启动录音。
+            if (_isShortcutDown && !_shortcutChordUsed)
+            {
+                _shortcutChordUsed = true;
+                _holdTimer.Stop();
+                if (_isRecording && _trigger == RecordingTrigger.KeyboardHold)
+                    _ = StopRecordingAsync();
+            }
             return false;
+        }
 
         bool suppress = IsCapsLockShortcut();
         if (_disposed) return suppress;
 
         if (!_isRunning)
         {
-            // 空闲释放后：后台重新加载引擎。按键仍按住时，就绪后自动开始录音；
-            // 已经松开则只完成唤醒，下一次按键按正常流程录音。
-            if (_releasedForIdle)
+            // 语音键本身就应该唤出语音：只要组件和模型齐全，无论服务是空闲释放、
+            // 手动停止还是开机自启没来得及完成，按下时都自动启动 / 唤醒引擎；
+            // 按键仍按住时，就绪后自动开始录音，已经松开则只完成启动。
+            bool componentsReady = CoreServices.Components.IsInstalled(ComponentCatalog.Voice);
+            bool modelReady = SpeechModelManager.IsInstalled;
+            if (componentsReady && modelReady)
             {
                 _isShortcutDown = true;
+                _lastShortcutDownTick = Environment.TickCount64;
+                _shortcutChordUsed = false;
                 _holdTriggered = false;
                 _missingModelNotified = false;
                 try { _text.CaptureTargetWindow(); } catch { }
                 if (!_wakingFromIdle)
                 {
                     _wakingFromIdle = true;
-                    SetStatus(false, false, "正在唤醒语音服务...");
+                    SetStatus(false, false, _releasedForIdle ? "正在唤醒语音服务..." : "正在启动语音服务...");
                     _ = WakeFromIdleAsync();
                 }
                 return suppress;
@@ -224,18 +252,35 @@ public sealed class VoiceInputService : IDisposable
             {
                 _missingModelNotified = true;
                 Notify("语音输入",
-                    !CoreServices.Components.IsInstalled(ComponentCatalog.Voice)
+                    !componentsReady
                         ? "语音引擎组件未安装，请在「服务与模型」中下载（约 8 MB）。"
-                        : SpeechModelManager.IsInstalled
-                            ? "语音服务未启动，请在「语音与截屏」中启动服务。"
-                            : "SenseVoice 模型未下载，请在「服务与模型」中下载。");
+                        : "SenseVoice 模型未下载，请在「服务与模型」中下载。");
             }
             return suppress;
         }
 
-        if (_isProcessing || _isShortcutDown) return suppress;
+        if (_isProcessing || _isShortcutDown)
+        {
+            // 钩子被系统静默卸载 / 重挂时可能丢掉抬起事件，导致状态卡在“按下”。
+            // 空闲状态下超过 1 秒的再次按下按新按键处理；按键自动重复间隔只有几十毫秒，
+            // 录音 / 识别中也保持原状态，不会误复位。
+            if (_isShortcutDown && !_isRecording && !_isProcessing
+                && Environment.TickCount64 - _lastShortcutDownTick > 1000)
+            {
+                _isShortcutDown = false;
+                _shortcutChordUsed = false;
+                _holdTimer.Stop();
+                _holdTriggered = false;
+            }
+            else
+            {
+                return suppress;
+            }
+        }
 
         _isShortcutDown = true;
+        _lastShortcutDownTick = Environment.TickCount64;
+        _shortcutChordUsed = false;
         _holdTriggered = false;
         _text.CaptureTargetWindow();
         RestartIdleTimer();
@@ -257,6 +302,19 @@ public sealed class VoiceInputService : IDisposable
 
         _isShortcutDown = false;
         _holdTimer.Stop();
+        bool wasChord = _shortcutChordUsed;
+        _shortcutChordUsed = false;
+
+        if (wasChord)
+        {
+            // 语音键被当作修饰键（例如右 Alt + 空格唤出熔岩翻译）：只结束按住状态，
+            // 不把松开当成单击录音；若长按已开始录音，则按普通按住流程收尾。
+            _holdTriggered = false;
+            if (_isRecording && _trigger == RecordingTrigger.KeyboardHold)
+                _ = StopRecordingAsync();
+            RestartIdleTimer();
+            return suppress;
+        }
 
         if (_holdTriggered)
         {
@@ -351,7 +409,7 @@ public sealed class VoiceInputService : IDisposable
     private void OnHoldTick(object? sender, EventArgs e)
     {
         _holdTimer.Stop();
-        if (!_isShortcutDown || !_isRunning || _isRecording || _isProcessing) return;
+        if (!_isShortcutDown || _shortcutChordUsed || !_isRunning || _isRecording || _isProcessing) return;
         _holdTriggered = true;
         StartRecording(RecordingTrigger.KeyboardHold);
     }

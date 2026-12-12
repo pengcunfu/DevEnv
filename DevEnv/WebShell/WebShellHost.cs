@@ -1,7 +1,6 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
-using DevEnv.Core;
 using DevEnv.Host.Infrastructure;
 
 namespace DevEnv.Host.WebShell;
@@ -29,22 +28,7 @@ public static class WebShellHost
     /// <summary>预览窗口是否已经去掉原生标题栏（窗口按钮与拖拽由 Vue 负责）。</summary>
     public static bool IsPreviewFrameless => _window?.IsPreviewFrameless == true;
 
-    /// <summary>主 WebView 当前是否停在外部翻译站。</summary>
-    public static bool IsTranslatorMode => _window?.IsTranslatorMode == true;
-
-    /// <summary>打开 / 关闭熔岩翻译；翻译站直接加载在主 WebView2 里。</summary>
-    public static void ShowTranslator(TranslatorRequest request)
-    {
-        if (!request.Visible)
-        {
-            _window?.CloseTranslator();
-            return;
-        }
-        EnsureWindow().OpenTranslator(request);
-    }
-
     public static IntPtr PreviewHandle => _window?.PreviewHandle ?? IntPtr.Zero;
-
     public static IReadOnlyList<string> PreviewPaths => _window?.PreviewPaths ?? [];
 
     /// <summary>空格预览 / 文件关联：在主窗口内进入预览模式。</summary>
@@ -116,15 +100,8 @@ public static class WebShellHost
     {
         CancelPendingOpen();
         WebShellWindow window = EnsureWindow();
-        if (window.IsTranslatorMode)
-        {
-            // 翻译站占用主 WebView 时，显示主窗口统一回到 SPA（首页或指定路由）。
-            window.SetRoute(route ?? "/");
-        }
-        else if (!string.IsNullOrWhiteSpace(route))
-        {
+        if (!string.IsNullOrWhiteSpace(route))
             window.SetRoute(route);
-        }
         window.ShowAndActivate();
     }
 

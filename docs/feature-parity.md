@@ -62,8 +62,8 @@
 
 | 功能 | 旧实现 | 新实现 | 状态 |
 |------|--------|--------|------|
-| 熔岩翻译 | `TranslatorWindow`（已删除） | 主 WebView2 内加载翻译站 + 注入浮动条 | P6 已迁移 |
-| 熔岩剪贴板 | `ClipboardWindow`（已删除） | `#/clipboard` | P6 已迁移 |
+| 熔岩翻译 | `TranslatorWindow` | 恢复独立 `TranslatorWindow` + 独立 WebView2（`Alt+Space`） | 已恢复独立窗 |
+| 熔岩剪贴板 | `ClipboardWindow` | 主窗口内 `#/clipboard` Vue 页面（`Ctrl+Space` 显示主窗口并切路由） | 保持 SPA |
 | 文件快速预览 | `ShellPreviewWindow`（仅不支持格式回退） | `#/preview` | P5 已迁移 |
 | 截图 / OCR / 取色 | SigXor 原生浮层 | 保留原生 | 保留原生 |
 | 语音输入 | 原生浮层 + 模型 | 保留原生；设置进 SPA | 保留原生 |

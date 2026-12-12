@@ -5,11 +5,11 @@
 
 ## 项目是什么
 
-**DevEnv**（产品显示名「燧岚开发盒子」）是 Windows 桌面工具：.NET 10 + WPF 薄宿主 + Vue 3 单页界面（整个进程只有一个 WebView2），把开发环境管理和几个自研小工具收进同一个壳。熔岩翻译也在主 WebView2 内加载翻译站；截图 / OCR / 取色 / 语音浮层保持原生 WPF。解决方案文件是 `DevEnv.sln`。
+**DevEnv**（产品显示名「燧岚开发盒子」）是 Windows 桌面工具：.NET 10 + WPF 薄宿主 + Vue 3 单页界面，把开发环境管理和几个自研小工具收进同一个壳。主界面由一个 WebView2 承载，剪贴板是其中的 `#/clipboard` Vue 页面；熔岩翻译使用独立窗口和自己的 WebView2；截图 / OCR / 取色 / 语音浮层保持原生 WPF。解决方案文件是 `DevEnv.sln`。
 
 | 路径 | 角色 |
 |------|------|
-| `DevEnv/` | 主程序（`WinExe`，WPF 薄宿主）：托盘、全局热键、剪贴板监视、熔岩翻译、原生浮层、可选组件入口与自研自更新；主界面是单个 WebView2 承载的 Vue SPA。**程序集名 / 进程名为 `燧岚开发盒子`**（产出 `燧岚开发盒子.exe`） |
+| `DevEnv/` | 主程序（`WinExe`，WPF 薄宿主）：托盘、全局热键、剪贴板监视、熔岩翻译独立窗、原生浮层、可选组件入口与自研自更新；主界面是单个 WebView2 承载的 Vue SPA，另有 `Windows/TranslatorWindow`（独立 WebView2）。**程序集名 / 进程名为 `燧岚开发盒子`**（产出 `燧岚开发盒子.exe`） |
 | `DevEnv.Core/` | 应用服务层（普通类库）：数据持久化，以及熔岩 / 网络 / 进程 / 剪贴板 / 翻译 / 右键菜单 / 更新等业务编排，按功能分 `LavaEnv/`、`NetworkWatch/`、`ProcessWatch/`、`Clipboard/`、`Translator/` 子目录；界面**进程内直调**，没有 HTTP |
 | `DevEnv.Tests/` | 单元测试工程（xunit 2.9 + Microsoft.NET.Test.Sdk）：只引用 `DevEnv.Core`，覆盖纯逻辑、序列化与文件/路径处理；`make test` 执行，CI 发版前也会跑一遍 |
 | `website/` | Vue 3 + Vite 官网与文档站（首页 + `guide/**/*.md` 文档 + `/downloads` 软件下载站，正文由 markdown-it 渲染；下载站数据在 `src/data/software.json`）→ Cloudflare Pages，主站项目 `devenv-docs`（https://devenv.cn/），旧文档镜像项目 `devbox-docs`（https://docs.devenv.cn/） |
@@ -36,10 +36,10 @@
 - **不要再引入第二套基础设施**。托盘、单实例、自启动、更新、异常日志一律用 DevEnv 现有的（`TrayIconHost`、`SingleInstance`、`AutostartHelper`、`CoreServices.Update` + `DevEnv.Core/Updates`）。SigXor 自带的 `TrayIconService` / `SingleInstanceService` / `Updater` / `App` / `Program` 是未接线的遗留代码，**已删除**，不要接回去；模块的更新窗口只能包装 `CoreServices.Update`。
 - 模块要暴露能力给宿主，走 `DevEnv.Core.HostCallbacks`（`OnOpenFilePreview` / `OnOpenScreenshot` / `OnOpenSigXorSettings` / `OnOpenSigXorUpdate`），不要在 Core 里直接碰 UI。
 - SigXor 的数据目录仍是 `文档\FNSoftware\SigXor`（与 DevEnv 的 `文档\FNSoftware\DevEnv` 并存），旧版 SigXor 配置与模型在首次启动时自动迁移。
-- 全局键盘钩子：SigXor 用自己的 `GlobalHotkeyService`（`WH_KEYBOARD_LL`，处理预览键 / 关闭键 / 语音键 / 反引号），与 DevEnv 的 `RegisterHotKey` 体系**并存但不冲突**（前者管预览与语音，后者管显示窗口、熔岩剪贴板与熔岩翻译）。多个 SigXor 功能共用一个钩子时靠 `GlobalHotkeyRouter` 的**优先级**排序：截图 300 > 语音 200 > 预览 100。快捷键录制期间 `HotkeyCaptureState.IsCapturing` 为 true，路由直接放行按键，避免录制时触发截图 / 语音 / 预览。
+- 全局键盘钩子：SigXor 用自己的 `GlobalHotkeyService`（`WH_KEYBOARD_LL`，处理预览键 / 关闭键 / 语音键 / 反引号），与 DevEnv 的 `RegisterHotKey` 体系**并存但不冲突**（前者管预览与语音，后者管显示窗口、熔岩剪贴板与熔岩翻译）。多个 SigXor 功能共用一个钩子时靠 `GlobalHotkeyRouter` 的**优先级**排序：截图 300 > 语音 200 > 预览 100。快捷键录制期间 `HotkeyCaptureState.IsCapturing` 为 true，路由直接放行按键，避免录制时触发截图 / 语音 / 预览。钩子分发前用 `ShortcutDefinition.NormalizeModifierKey` 把通用 `VK_MENU` / `VK_CONTROL` / `VK_SHIFT` 按 `LLKHF_EXTENDED` 修正成左右专用码（右 Alt 语音键依赖这一点）；语音键在引擎未运行时会自动启动 / 唤醒，不要改成只提示用户去设置页；语音键按住期间按下其它键（右 Alt + 空格等组合键）要标记为 chord，松开时不得触发单击录音。
 - **开机自启只有一个开关**：DevEnv「设置 → 常规」里的 `SelfStarting`（data.json）是唯一事实来源，落盘到注册表 `HKCU\...\Run`。SigXor 的设置页里**不再有**同名勾选框（已并入宿主设置对话框），需要改自启就去宿主的「常规」页签。
 - **设置全部在 Vue 设置页**：`webui/src/pages/SettingsPage.vue` 的平铺四页签「常规」「快捷键」「语音与截屏」「服务与模型」，数据经 bridge 的 `settings.*` / `sigxor.settings.*` / `sigxor.service.*` / `sigxor.component.*` / `sigxor.model.*` 读写。旧 WPF 设置窗、`SettingsDialogHost`、`HotkeysSettingsView` 与 SigXor 的三个设置视图已删除，不要再恢复。**「关于与帮助」是 SPA 的 `#/about` 路由**，从顶部菜单「帮助」进入。主窗口顶部菜单、工作区工具栏与状态栏都在 Vue 里（`MenuBar.vue` / `WorkspaceToolbar.vue` / `StatusBar.vue`），不要再造 WPF 菜单 / 设置框。
-- **快捷键统一在「设置 → 快捷键」**：显示主窗口 / 熔岩剪贴板 / 熔岩翻译由 `GlobalHotkeys` 通过 `RegisterHotKey` 注册（`data.json` 的 `Config.ShowWindowHotkey` / `Config.ClipboardHotkey` / `Config.TranslatorHotkey`，默认 `Ctrl+Alt+D` / `Ctrl+Space` / `Alt+Space`）；语音键、截屏组合、文件预览打开 / 关闭键也都在该页修改。全局组合键用 `HotkeyRecorderBox` 录制，录制期间 `HotkeyCaptureState` 会挂起 `GlobalHotkeys`；常规页保存走 `SettingsService.SaveGeneral`，快捷键页走 `SaveHotkeys`，两者不得互相覆盖。
+- **快捷键统一在「设置 → 快捷键」**：显示主窗口 / 熔岩剪贴板 / 熔岩翻译由 `GlobalHotkeys` 通过 `RegisterHotKey` 注册（`data.json` 的 `Config.ShowWindowHotkey` / `Config.ClipboardHotkey` / `Config.TranslatorHotkey`，默认 `Ctrl+Alt+D` / `Ctrl+Space` / `Alt+Space`）；`Ctrl+Space` 显示主窗口并切到 `#/clipboard`，`Alt+Space` 唤起独立翻译窗 `Windows/TranslatorWindow`；语音键、截屏组合、文件预览打开 / 关闭键也都在该页修改。全局组合键用 `HotkeyRecorderBox` 录制，录制期间 `HotkeyCaptureState` 会挂起 `GlobalHotkeys`；常规页保存走 `SettingsService.SaveGeneral`，快捷键页走 `SaveHotkeys`，两者不得互相覆盖。
 - **自检探针**：SigXor 有 33 个 XAML（7 个窗口 + 15 个预览视图 + 7 个 WebView2 宿主，另有 3 个设置视图与 `SigXorStyles`），而 WPF 的 XAML 异常是静默的（AGENTS.md 第 12 条），靠肉眼点菜单不可靠。改动模块后跑：
 
  ```bash
@@ -71,8 +71,8 @@
 
 ### Vue 单页壳（主窗口）
 
-- 入口：托盘单击、「显示主窗口」、二次启动或 `Ctrl+Alt+D` → `WebShellHost.Open()` → `DevEnv/WebShell/WebShellWindow.xaml(.cs)`。主界面是单个 WebView2 承载的 Vue SPA，**没有原生标题栏**：程序图标、标题、最小化 / 最大化 / 关闭与拖动区由 `MenuBar.vue` 在同一行绘制（`window.minimize` / `window.toggleMaximize` / `window.drag` / `window.close`，最大化按工作区修正 `WM_GETMINMAXINFO`，`WS_THICKFRAME` 保留边缘缩放）；默认 960 × 680 DIP，首次显示经 `CursorScreen` 居中到鼠标所在显示器工作区，主界面非置顶，失焦不自动收起，`Esc` / Win 键 / 托盘退出才收起。熔岩翻译加载外站页面时 SPA 被卸载，注入的浮动条同样提供拖动与窗口按钮。
-- 顶部菜单（`webui/src/components/chrome/MenuBar.vue`）：「系统工具」「内置工具」「实用工具」「设置」「帮助」；工作区工具栏切换开发环境 / 熔岩环境；内容区、26 个工具、设置、关于、剪贴板与文件预览全部是 SPA 路由。**不要再恢复任何 WPF 启动器、工具窗、设置窗或关于窗**。
+- 入口：托盘单击、「显示主窗口」、二次启动或 `Ctrl+Alt+D` → `WebShellHost.Open()` → `DevEnv/WebShell/WebShellWindow.xaml(.cs)`。主界面是单个 WebView2 承载的 Vue SPA，**没有原生标题栏**：程序图标、标题、最小化 / 最大化 / 关闭与拖动区由 `MenuBar.vue` 在同一行绘制（`window.minimize` / `window.toggleMaximize` / `window.drag` / `window.close`，最大化按工作区修正 `WM_GETMINMAXINFO`，`WS_THICKFRAME` 保留边缘缩放）；默认 960 × 680 DIP，首次显示经 `CursorScreen` 居中到鼠标所在显示器工作区，主界面非置顶，失焦不自动收起，`Esc` / Win 键 / 托盘退出才收起。熔岩翻译（`Alt+Space`）使用独立窗口，熔岩剪贴板（`Ctrl+Space`）显示主窗口并切到 `#/clipboard`。
+- 顶部菜单（`webui/src/components/chrome/MenuBar.vue`）：「系统工具」「内置工具」「实用工具」「设置」「帮助」；工作区工具栏切换开发环境 / 熔岩环境；内容区、26 个工具、设置、关于、剪贴板页与文件预览都是 SPA 路由。**不要再恢复任何 WPF 启动器、工具窗、设置窗、关于窗或剪贴板窗**；熔岩翻译的独立窗口 `Windows/TranslatorWindow` 是唯一例外。
 - 工具目录：C# 侧 `DevEnv/Infrastructure/ToolCatalog.cs` 供 bridge 的 `catalog.get` 使用；前端菜单与懒加载路由在 `webui/src`。新增工具要同时更新 `ToolCatalog`、`WebShellBridge.MigratedToolRoutes`、Vue 路由与页面，并在 `--webui-full-check` 里补一条工具页检查。开发环境 / 熔岩环境固定为 `#/devenv` / `#/lava`。
 - **WxMedia 与 WiFi 密码查看器已改为 C# + WebView**：WxImage / WxMusic / WxVideo / WxNote / WiFi 密码查看器都是 SPA 路由（`#/tools/wx-*`、`#/tools/wifi-password`），界面在 `webui/src/tools/`，逻辑在 `DevEnv.Core`（WiFi 扫描 `Wifi/`、文本读写 `TextTools/`）与 bridge 的 `files.list` / `files.url` / `media.urls` / `text.read` / `text.write`；音频视频通过 `files.local` 的 Range 响应交给 HTML5 `<audio>/<video>`。不再有内嵌 C++ exe、`BundledTools` 或 `scripts/build-bundled-tools.ps1`；旧 `WiFiPasswordViewer/` 与 `WxMedia/` 目录已在迁移完成后删除。新增 / 删除这类工具要同时改 `ToolCatalog.UtilityDefinitions`、`WebShellBridge.MigratedToolRoutes`、Vue 路由与页面，并补 `--webui-full-check` 工具页检查。
 - **多屏跟鼠标**：主窗口、旧预览回退窗等在**首次显示**时经 `CursorScreen` 居中到鼠标所在显示器工作区，不要用 `SystemParameters.WorkArea`（只描述主屏）或 `CenterScreen`。已可见的窗口不要强行挪位置；有可见 Owner 的模态框继续 `CenterOwner`。
@@ -131,11 +131,11 @@ make deploy-web                   # 官网 / 文档站构建并部署到 Cloudfl
 
 - `webui/` 是 Vue 3 + Vite + TypeScript + Pinia + Element Plus 单页；`make build` 会先构建它，`DevEnv.csproj` 把 `webui/dist` 以 `LogicalName="webui/..."` 嵌入 exe，运行时由 `DevEnv/WebShell/WebUiAssets.cs` 按内容指纹解压到 `%LOCALAPPDATA%\DevEnv\WebShell\WebUI\{hash}`。
 - 默认入口：从 2.0 起默认启动 Vue 单页壳；`--legacy-shell` 或 `DEVENV_SHELL=legacy` 回退旧 WPF 壳，`--webui` / `DEVENV_SHELL=web` 仍保留为显式强制。单页通过 `DevEnv/WebShell/WebShellBridge.cs` 的 WebMessage JSON-RPC 调用 `DevEnv.Core`，不恢复 HTTP API。
-- 整个进程只有主窗口一个 WebView2；熔岩翻译通过同一个 WebView2 加载外部翻译站（`Alt+Space`），页面右上角注入浮动条提供「返回主页 / 站点切换 / 填充剪贴板」，回到 `devenv.local` 即恢复 SPA。截图 / OCR / 取色 / 语音浮层保持原生。
+- 整个进程有两个常驻 WebView2：主窗口承载 SPA，熔岩翻译独立窗承载外站（`Windows/TranslatorWindow`，`Alt+Space` 唤起；站点选择与「填充剪贴板」在窗口顶部，隐藏时销毁浏览器控件释放内存）。截图 / OCR / 取色 / 语音浮层保持原生。
 - 设置四页签已迁到 Vue：`SettingsPage.vue` + `GeneralTab` / `HotkeysTab` / `VoiceTab` / `ServiceTab`；快捷键用宿主 `HotkeyCaptureService`（临时 `WH_KEYBOARD_LL`，录制期间 `HotkeyCaptureState` 挂起全局热键），服务/模型/组件操作走 `sigxor.*` bridge，下载与安装用后台任务 + 进度事件。
 - 工具全部在 SPA 路由内，`tool.open` 只做 id → 路由切换；旧 `ToolWindowHost` 与 WPF 工具视图已删除。
 - P2–P3 已迁移全部 26 个工具（14 个表单/文件工具 + 进程/服务/网络/端口/测速/断网修复/ARP + WxMedia 四件套与 WiFi 密码查看器），页面在 `webui/src/tools/`，按路由懒加载；`catalog.get` 对已迁移项返回 `action="route"` + `route`，`MenuBar` 直接 `router.push`。新增迁移时只需在 `WebShellBridge.MigratedToolRoutes` / `MigratedSystemToolRoutes` 加一条并新建页面。
-- P3 已迁移开发环境（`#/devenv`，`DevEnvWorkspace.vue`）与熔岩环境（`#/lava`，`LavaWorkspace.vue`）；P4 已迁移剪贴板（`#/clipboard`），web 模式下快捷键 / 托盘 / bridge 都直接打开 SPA 路由，旧 `ClipboardWindow` 只服务旧壳。
+- P3 已迁移开发环境（`#/devenv`，`DevEnvWorkspace.vue`）与熔岩环境（`#/lava`，`LavaWorkspace.vue`）；P4 已迁移剪贴板（`#/clipboard`），`Ctrl+Space`、托盘「熔岩剪贴板」与 bridge `clipboard.open` 都显示主窗口并切到该路由，**不要恢复 WPF `ClipboardWindow`**。
 - P5 已迁移文件预览：空格预览 / 文件关联经 `ShellPreviewService` → `WebShellHost.ShowPreview` 复用主窗口进入 `#/preview`；Bridge 为 `preview.current/close/load/markdown/saveText/saveHex/toggleSmall/openLegacy`，文本（可编辑保存）、图片（缩放拖动）、SVG、PDF、音视频、字体、CSV、Markdown（源码 / Markdig 渲染）、网页、压缩包、二进制（可编辑）、文件夹与 Office（`@vue-office/docx` / `excel` / `pptx`，字节走 `files.local`）都在 SPA 内完成；「小窗」由宿主保存几何后置顶缩到鼠标屏右上角。文件夹预览是 VS Code 风格的双栏布局：左侧 `webui/src/components/preview/FileTreeNode.vue` 递归文件树按需展开（每次展开用 `preview.load` 读取子目录，单目录最多渲染 500 项），右侧复用原有预览视图显示选中文件；树顶部提供上级 / 刷新 / 在资源管理器中打开（`shell.openFolder`）。旧 `office-preview.html/js` 仅供旧 WPF 回退。
 - 自检：`燧岚开发盒子.exe --webui-check %TEMP%\webui.txt`，覆盖窗口 / Bridge / 菜单 / 设置四页签 / 主题 / RPC / `files.local` Range / 翻译站点目录 / JS 未捕获错误；`--webui-full-check` 会额外初始化 SigXor，读取真实设置与服务状态、验证设置保存往返，用 `SendInput` 注入 `Ctrl+Alt+F10` 验证快捷键录制，并检查全部 26 个工具页、开发/熔岩工作区、剪贴板与文件预览（文本预览 / 保存、图片/CSV/二进制/压缩包/PDF/SVG/音频/字体/Office/文件夹类型，以及 Office 组件实际渲染），还有 WxNote 文本读写、WxImage 文件夹列表、监控快照、断网适配器/历史、ARP 状态（当前 119 项 PASS）。
 - `files.local` 的 206 响应必须用限长流（`RangeReadStream`），WebView2 会读完整个传入的 Stream，不认 `Content-Length`。
@@ -158,7 +158,7 @@ make deploy-web                   # 官网 / 文档站构建并部署到 Cloudfl
 10. **WPF 与 WinForms 同名类型必须显式别名**。`DevEnv.Host` 同时开了 `UseWPF` 与 `UseWindowsForms`（后者只为托盘与文件对话框），并已 `<Using Remove="System.Windows.Forms" />`；需要时写 `using Forms = System.Windows.Forms;`、`using WpfClipboard = System.Windows.Clipboard;`，**不要**裸写 `using System.Windows.Forms;`。
 11. **颜色一律走主题资源**。原生 WPF 界面（Hosts 编辑器、SigXor 浮层）颜色只能用 `Themes/Palette.*.xaml` 里的 key（控件样式已统一用 `DynamicResource`），不要在 XAML 里写死颜色；Vue 界面颜色走 `webui/src/styles/tokens.css` / `theme.css` 的 CSS 变量。原生菜单只用 `Menu*` 这组 key（`MenuForegroundBrush` / `MenuMutedBrush` / `MenuPopupBackgroundBrush` / `MenuPopupBorderBrush` / `MenuHoverBrush` / `MenuSeparatorBrush`），`Palette.Light/Dark` 必须同步定义同名 key。截图 / 取色 / 选区 / 语音浮窗的功能性黑白配色是例外。
 12. **页面级 XAML 异常是静默的**。视图加载失败不会弹窗，只会整页不显示；排查先看 `%LOCALAPPDATA%\DevEnv\crash.log`。
-13. **工具走 SPA 路由，不再开 WPF 工具窗**。所有工具、设置、关于、剪贴板、文件预览与熔岩翻译都在单个 WebView2 内切换；`ToolWindowHost` / `ToolWindow` 与旧工具视图已删除，不要恢复。整个程序只有主窗口一个 WebView2；截图 / OCR / 取色 / 语音浮层保持原生。
+13. **工具走 SPA 路由，不再开 WPF 工具窗**。所有工具、设置、关于、剪贴板与文件预览都在主窗口的单个 WebView2 内切换；熔岩翻译固定使用独立 `TranslatorWindow` + WebView2；`ToolWindowHost` / `ToolWindow` 与旧工具 / 剪贴板视图已删除，不要恢复。截图 / OCR / 取色 / 语音浮层保持原生。
 14. **样式不能跨兄弟类型 `BasedOn`**。WPF 只允许 `BasedOn` 自己或自己的基类；`CheckBox` 与 `RadioButton` 互不为基类，公共部分必须抽到 `ToggleButton` 基样式上。
 15. **服务层逻辑改动要配测试**。`DevEnv.Tests` 只引用 `DevEnv.Core`，测纯函数、序列化与文件/路径处理；测不了的东西（注册表、提权、进程、界面）不要硬写，要测就把逻辑抽成可注入的纯函数。涉及格式化的断言必须锁 `InvariantCulture`（见 `InvariantCultureScope`），否则换个语言环境就红。测试文件放在 `DevEnv.Tests/` 根目录，一个被测类型一个文件。**当前测试用例已整体移除，只保留测试工程与辅助设施，待统一重写；重写时仍按本约定执行**。
 16. **文档站不用 VitePress**。`website/` 是 Vue 3 + Vite 官网：首页为 Vue 组件，指南正文继续维护在 `website/guide/**/*.md`，由 `src/docs/markdown.ts` 渲染。不要为了加文档重新引入 VitePress 或把正文改成 Vue 组件。

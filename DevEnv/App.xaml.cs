@@ -36,6 +36,7 @@ public partial class App : System.Windows.Application
     private HwndSourceHook? _hotkeyHook;
     private ClipboardWatcher? _clipboardWatcher;
     private SigXorHost? _sigXor;
+    private TranslatorWindow? _translatorWindow;
     private bool _exiting;
 
     /// <summary>WebUI bridge 读取 SigXor 设置 / 语音服务状态用的模块入口。</summary>
@@ -602,6 +603,14 @@ public partial class App : System.Windows.Application
             try { _hotkeySource?.Dispose(); } catch { /* 已在退出路径 */ }
             _hotkeySource = null;
 
+            try
+            {
+                _translatorWindow?.PrepareForExit();
+                _translatorWindow?.Close();
+            }
+            catch { /* 已在退出路径 */ }
+            _translatorWindow = null;
+
             WebShellHost.Close();
             try { _sigXor?.Dispose(); } catch { /* 已在退出路径 */ }        }
         catch (Exception ex)
@@ -722,17 +731,50 @@ public partial class App : System.Windows.Application
             Dispatcher.BeginInvoke(new Action(Apply));
     }
 
-    /// <summary>唤起熔岩翻译：在主 WebView2 内导航到翻译站，不再创建第二个窗口。</summary>
+    /// <summary>唤起 / 隐藏熔岩翻译独立窗（WPF 外壳 + 独立 WebView2）。</summary>
     internal void ShowTranslatorWindow(TranslatorRequest request)
     {
-        Dispatcher.BeginInvoke(new Action(() => WebShellHost.ShowTranslator(request)));
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            _translatorWindow ??= CreateTranslatorWindow();
+            if (!request.Visible)
+            {
+                _translatorWindow.HideAndRelease();
+                return;
+            }
+
+            _translatorWindow.ShowAndActivate();
+            _translatorWindow.Apply(request);
+        }));
     }
 
-    /// <summary>唤起剪贴板页（SPA 路由）。</summary>
+    /// <summary>唤起熔岩剪贴板：显示主窗口并切换到 SPA 的剪贴板页。</summary>
     internal void ShowClipboardWindow(bool visible)
     {
-        if (visible)
-            WebShellHost.Open("/clipboard");
+        if (!visible)
+            return;
+        // 预览模式下主窗口停在 /preview，先退出预览再切到剪贴板路由。
+        WebShellHost.ClosePreview();
+        WebShellHost.Open("/clipboard");
+    }
+
+    private TranslatorWindow CreateTranslatorWindow()
+    {
+        var window = new TranslatorWindow();
+        // 环境创建是异步的，共享 Environment 让浏览器进程复用；真正的初始化在首次显示时完成。
+        _ = Dispatcher.InvokeAsync(async () =>
+        {
+            try
+            {
+                var env = await DevEnv.Host.WebView.WebView2EnvironmentFactory.GetSharedAsync();
+                window.AttachEnvironment(env);
+            }
+            catch
+            {
+                // 环境创建失败由 TranslatorWindow 自己的错误状态提示
+            }
+        });
+        return window;
     }
 
     #endregion

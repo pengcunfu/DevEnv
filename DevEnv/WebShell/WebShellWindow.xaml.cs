@@ -434,13 +434,6 @@ public partial class WebShellWindow : Window
 
         string normalized = route.StartsWith('/') ? route : "/" + route;
 
-        // 主 WebView 正在外部翻译站时 SPA 已被卸载，改成整页导航回应用。
-        if (_translatorMode)
-        {
-            ReturnToApp(normalized);
-            return;
-        }
-
         _pendingRoute = normalized;
 
         if (_bridge?.IsReady == true)
@@ -577,42 +570,18 @@ public partial class WebShellWindow : Window
             return;
 
         if (IsAppUri(e.Uri))
-        {
-            // 回到应用页面即退出翻译模式，SPA 重新接管整页。
-            _translatorMode = false;
-            _pendingTranslatorText = null;
-            return;
-        }
-
-        // 翻译模式允许在站点内继续跳转（登录、语言切换等），其余外链仍交给默认浏览器。
-        if (_translatorMode && IsHttpUri(e.Uri))
             return;
 
+        // 外链一律交给默认浏览器，主 WebView 只承载 SPA。
         e.Cancel = true;
         TryOpenExternal(e.Uri);
     }
 
     private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
     {
-        if (_translatorMode && !IsAppUri(_browser.CoreWebView2?.Source ?? ""))
-        {
-            if (e.IsSuccess)
-            {
-                _ = OnTranslatorPageLoadedAsync();
-            }
-            else if (e.WebErrorStatus is not (
-                CoreWebView2WebErrorStatus.ConnectionAborted
-                or CoreWebView2WebErrorStatus.OperationCanceled))
-            {
-                // 翻译站打不开时回到主界面，避免停在无法返回的错误页。
-                ReturnToApp("/");
-            }
-            return;
-        }
-
         if (e.IsSuccess)
         {
-            // 导航成功时清掉上一次失败面板，翻译站长跳转 / 刷新后界面能正常恢复。
+            // 导航成功时清掉上一次失败面板，刷新后界面能正常恢复。
             if (_lastFailure is not null)
             {
                 _lastFailure = null;
@@ -756,10 +725,6 @@ public partial class WebShellWindow : Window
         return !string.IsNullOrWhiteSpace(devUrl)
             && uri.StartsWith(devUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
     }
-
-    private static bool IsHttpUri(string uri) =>
-        uri.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-        || uri.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
 
     private static void TryOpenExternal(string? uri)
     {

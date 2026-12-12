@@ -154,11 +154,6 @@ internal sealed class WebShellBridge : IDisposable
         long id = 0;
         try
         {
-            // 外部翻译站注入的浮动条用 chrome.webview.postMessage 发回控制消息，
-            // 来源不是 devenv.local，单独走翻译模式的白名单校验。
-            if (_window.TryHandleTranslatorMessage(e.Source, e.WebMessageAsJson))
-                return;
-
             if (!IsTrustedOrigin(e.Source))
             {
                 LogError($"拒绝来源不明的 WebMessage：{e.Source}", "WebShellBridge");
@@ -1482,7 +1477,7 @@ internal sealed class WebShellBridge : IDisposable
             case "translator.open":
             {
                 string? text = GetString(parameters, "text");
-                _window.OpenTranslator(new TranslatorRequest
+                (Application.Current as App)?.ShowTranslatorWindow(new TranslatorRequest
                 {
                     Visible = true,
                     FillClipboard = string.IsNullOrEmpty(text),
@@ -1493,7 +1488,8 @@ internal sealed class WebShellBridge : IDisposable
 
             case "clipboard.open":
             {
-                _window.SetRoute("/clipboard");
+                // 剪贴板是主窗口里的 Vue 页面：显示主窗口并切到 #/clipboard。
+                (Application.Current as App)?.ShowClipboardWindow(true);
                 return new OperationDto { Ok = true, Message = "已打开熔岩剪贴板" };
             }
 
