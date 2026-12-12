@@ -3,11 +3,11 @@
 燧岚开发盒子通过 [GitHub Releases](https://github.com/pengcunfu/devenv.cn/releases) 以 **便携 zip + 自研自更新** 分发 Windows 64 位版本。
 
 ::: tip 最新版本下载
-当前版本 **v2.1.0**，仓库已公开。
+当前版本 **v2.2.2**，仓库已公开。
 
 - 最新版下载页：[github.com/pengcunfu/devenv.cn/releases/latest](https://github.com/pengcunfu/devenv.cn/releases/latest)
-- v2.1.0 安装程序直达：[DevEnv-2.1.0-win-x64-setup.exe](https://github.com/pengcunfu/devenv.cn/releases/download/v2.1.0/DevEnv-2.1.0-win-x64-setup.exe)
-- v2.1.0 便携包直达：[DevEnv-2.1.0-win-x64.zip](https://github.com/pengcunfu/devenv.cn/releases/download/v2.1.0/DevEnv-2.1.0-win-x64.zip)
+- v2.2.2 安装程序直达：[DevEnv-2.2.2-win-x64-setup.exe](https://github.com/pengcunfu/devenv.cn/releases/download/v2.2.2/DevEnv-2.2.2-win-x64-setup.exe)
+- v2.2.2 便携包直达：[DevEnv-2.2.2-win-x64.zip](https://github.com/pengcunfu/devenv.cn/releases/download/v2.2.2/DevEnv-2.2.2-win-x64.zip)
 :::
 
 ## 用户：如何安装与更新
