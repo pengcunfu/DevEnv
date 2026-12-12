@@ -15,6 +15,9 @@ public sealed class AppConfig
 
     /// <summary>全局唤起熔岩翻译。</summary>
     public string TranslatorHotkey { get; set; } = "Alt+Space";
+
+    /// <summary>全局唤起 AI 助手。</summary>
+    public string AiChatHotkey { get; set; } = "Ctrl+Alt+I";
 }
 
 /// <summary>

@@ -1,3 +1,4 @@
+using DevEnv.Core.AiChat.Services;
 using DevEnv.Core.ArpGuard.Services;
 using DevEnv.Core.Components;
 using DevEnv.Core.DiskCleaner.Services;
@@ -39,6 +40,7 @@ public static class CoreServices
     public static DiskCleanupService DiskCleanup { get; } = new();
     public static StartupService Startup { get; } = new();
     public static TranslatorService Translator { get; } = new();
+    public static AiChatService AiChat { get; } = new();
     public static SettingsService Settings { get; } = new(Config);
     public static UpdateService Update { get; } = new();
     public static ComponentStore Components { get; } = new();

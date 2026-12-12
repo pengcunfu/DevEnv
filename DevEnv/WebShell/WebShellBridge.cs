@@ -240,7 +240,9 @@ internal sealed class WebShellBridge : IDisposable
                 string show = GetString(parameters, "showWindowHotkey") ?? "";
                 string clipboard = GetString(parameters, "clipboardHotkey") ?? "";
                 string translator = GetString(parameters, "translatorHotkey") ?? "";
-                OperationResult result = CoreServices.Settings.SaveHotkeys(show, clipboard, translator);
+                string aiChat = GetString(parameters, "aiChatHotkey") ?? "";
+                OperationResult result = CoreServices.Settings.SaveHotkeys(
+                    show, clipboard, translator, aiChat);
                 return new OperationDto { Ok = result.Ok, Message = result.DisplayMessage };
             }
 
@@ -1500,6 +1502,19 @@ internal sealed class WebShellBridge : IDisposable
                 return new OperationDto { Ok = true, Message = "已打开熔岩翻译" };
             }
 
+            case "aichat.open":
+            {
+                string? siteId = GetString(parameters, "siteId");
+                string? url = GetString(parameters, "url");
+                (Application.Current as App)?.ShowAiChatWindow(new AiChatRequest
+                {
+                    Visible = true,
+                    SiteId = string.IsNullOrWhiteSpace(siteId) ? null : siteId,
+                    Url = string.IsNullOrWhiteSpace(url) ? null : url,
+                });
+                return new OperationDto { Ok = true, Message = "已打开 AI 助手" };
+            }
+
             case "clipboard.open":
             {
                 // 剪贴板是主窗口里的 Vue 页面：显示主窗口并切到 #/clipboard。
@@ -1689,6 +1704,7 @@ internal sealed class WebShellBridge : IDisposable
                         {
                             "translator" => "translator",
                             "clipboard" => "clipboard",
+                            "ai-chat" => "aichat",
                             _ => tools.ContainsKey(definition.Key) ? "tool" : "placeholder",
                         },
                     Route = MigratedToolRoutes.GetValueOrDefault(definition.Key),

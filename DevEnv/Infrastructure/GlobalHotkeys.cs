@@ -13,6 +13,7 @@ internal sealed class GlobalHotkeys : IDisposable
     private const int IdShowWindow = 0xD0B0;
     private const int IdClipboard = 0x4C42;
     private const int IdTranslator = 0x4C43;
+    private const int IdAiChat = 0x4C44;
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
@@ -24,21 +25,25 @@ internal sealed class GlobalHotkeys : IDisposable
     private string _showHotkey = "";
     private string _clipboardHotkey = "";
     private string _translatorHotkey = "";
+    private string _aiChatHotkey = "";
     private bool _showOk;
     private bool _suspended;
 
     public event Action? ShowWindowPressed;
     public event Action? ClipboardPressed;
     public event Action? TranslatorPressed;
+    public event Action? AiChatPressed;
 
     public GlobalHotkeys(IntPtr hwnd) => _hwnd = hwnd;
 
     public string ShowHotkey => _showHotkey;
     public string ClipboardHotkey => _clipboardHotkey;
     public string TranslatorHotkey => _translatorHotkey;
+    public string AiChatHotkey => _aiChatHotkey;
     public bool ShowWindowRegistered => _showOk;
     public bool ClipboardRegistered { get; private set; }
     public bool TranslatorRegistered { get; private set; }
+    public bool AiChatRegistered { get; private set; }
 
     /// <summary>窗口句柄重建后调用，把热键绑到新 hwnd。</summary>
     public void Rebind(IntPtr hwnd)
@@ -109,6 +114,26 @@ internal sealed class GlobalHotkeys : IDisposable
         return TranslatorRegistered;
     }
 
+    /// <summary>全局唤起 AI 助手。注册失败说明组合键已被其它程序占用或格式非法。</summary>
+    public bool ApplyAiChatHotkey(string? hotkey)
+    {
+        Unregister(IdAiChat);
+        _aiChatHotkey = "";
+        AiChatRegistered = false;
+        if (_hwnd == IntPtr.Zero || _suspended || string.IsNullOrWhiteSpace(hotkey))
+            return false;
+        if (!HotkeyParser.TryParse(hotkey, out HotkeyGesture gesture)
+            || !HotkeyValidator.Validate(gesture).IsValid)
+        {
+            return false;
+        }
+
+        AiChatRegistered = RegisterHotKey(_hwnd, IdAiChat, (uint)gesture.Modifiers, (uint)gesture.VirtualKey);
+        if (AiChatRegistered)
+            _aiChatHotkey = HotkeyParser.FormatCanonical(gesture);
+        return AiChatRegistered;
+    }
+
     /// <summary>录制快捷键期间注销全部热键，避免旧组合键抢先触发。</summary>
     public void Suspend()
     {
@@ -140,6 +165,11 @@ internal sealed class GlobalHotkeys : IDisposable
             TranslatorPressed?.Invoke();
             return true;
         }
+        if (id == IdAiChat)
+        {
+            AiChatPressed?.Invoke();
+            return true;
+        }
         return false;
     }
 
@@ -150,9 +180,11 @@ internal sealed class GlobalHotkeys : IDisposable
         Unregister(IdShowWindow);
         Unregister(IdClipboard);
         Unregister(IdTranslator);
+        Unregister(IdAiChat);
         _showOk = false;
         ClipboardRegistered = false;
         TranslatorRegistered = false;
+        AiChatRegistered = false;
     }
 
     private void Unregister(int id)

@@ -41,6 +41,7 @@ public sealed class DataStore
                     ["ShowWindowHotkey"] = "Ctrl+Alt+D",
                     ["ClipboardHotkey"] = "Ctrl+Space",
                     ["TranslatorHotkey"] = "Alt+Space",
+                    ["AiChatHotkey"] = "Ctrl+Alt+I",
                 },
                 ["NativeAtomList"] = new JArray(),
                 ["FolderAtomList"] = new JArray(),

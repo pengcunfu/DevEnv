@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { rpc } from '@/bridge/rpc'
 import type { CatalogItem } from '@/bridge/contracts'
 import { useCatalogStore } from '@/stores/catalog'
 
 const router = useRouter()
+const route = useRoute()
 const catalog = useCatalogStore()
+
+/** 开发环境 / 熔岩环境作为一级菜单放在工具菜单之后，当前路由高亮。 */
+const activeWorkspace = computed(() => (route.path === '/devenv' || route.path === '/lava' ? route.path : ''))
 
 const maximized = ref(false)
 let unsubscribeState: (() => void) | undefined
@@ -103,6 +107,11 @@ async function run(item: CatalogItem) {
       return
     }
 
+    if (item.action === 'aichat') {
+      await rpc.invoke('aichat.open', {})
+      return
+    }
+
     if (item.action === 'clipboard') {
       await rpc.invoke('clipboard.open')
       return
@@ -194,6 +203,25 @@ async function run(item: CatalogItem) {
           </el-dropdown-menu>
         </template>
       </el-dropdown>
+
+      <button
+        class="menu-title"
+        :class="{ active: activeWorkspace === '/devenv' }"
+        type="button"
+        data-testid="menu-devenv"
+        @click="router.push('/devenv')"
+      >
+        开发环境
+      </button>
+      <button
+        class="menu-title"
+        :class="{ active: activeWorkspace === '/lava' }"
+        type="button"
+        data-testid="menu-lava"
+        @click="router.push('/lava')"
+      >
+        熔岩环境
+      </button>
     </div>
 
     <div class="menu-right">
@@ -308,6 +336,11 @@ async function run(item: CatalogItem) {
 
 .menu-title:hover {
   background: var(--hover);
+}
+
+.menu-title.active {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .window-controls {

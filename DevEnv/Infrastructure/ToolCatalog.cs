@@ -17,6 +17,7 @@ public static class ToolCatalog
         ("speed", "网络测速", "监控", "延迟、下载与上传测速", "", "#CA8A04"),
         ("translator", "熔岩翻译", "窗口入口", "翻译剪贴板文本", "", "#EA580C"),
         ("clipboard", "熔岩剪贴板", "窗口入口", "剪贴板历史与图片", "", "#7C3AED"),
+        ("ai-chat", "AI 助手", "窗口入口", "聚合常用 AI 对话站点", "", "#0EA5E9"),
     ];
 
     /// <summary>实用工具目录（只进顶部菜单）。</summary>

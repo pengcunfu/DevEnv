@@ -639,6 +639,9 @@ export function handleMockRequest(request: { id: number; method: string; params?
     case 'translator.open':
       return { ok: true, message: '已请求打开熔岩翻译（浏览器模拟）' }
 
+    case 'aichat.open':
+      return { ok: true, message: '已请求打开 AI 助手（浏览器模拟）' }
+
     case 'clipboard.open':
       return { ok: true, message: '已请求打开熔岩剪贴板（浏览器模拟）' }
 
@@ -664,6 +667,7 @@ function mockConfig() {
     showWindowHotkey: 'Ctrl+Alt+D',
     clipboardHotkey: 'Ctrl+Space',
     translatorHotkey: 'Alt+Space',
+    aiChatHotkey: 'Ctrl+Alt+I',
   }
 }
 
@@ -733,7 +737,7 @@ function item(
   category: string,
   description: string,
   color: string,
-  action: 'tool' | 'system' | 'translator' | 'clipboard' | 'placeholder',
+  action: 'tool' | 'system' | 'translator' | 'clipboard' | 'aichat' | 'placeholder',
 ) {
   return { id, title, category, description, glyph: '', color, action }
 }
@@ -779,6 +783,7 @@ function mockCatalog() {
             items: [
               item('translator', '熔岩翻译', '窗口入口', '翻译剪贴板文本', '#EA580C', 'translator'),
               item('clipboard', '熔岩剪贴板', '窗口入口', '剪贴板历史与图片', '#7C3AED', 'clipboard'),
+              item('ai-chat', 'AI 助手', '窗口入口', '聚合常用 AI 对话站点', '#0EA5E9', 'aichat'),
             ],
           },
         ],

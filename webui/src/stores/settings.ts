@@ -65,6 +65,7 @@ export const useSettingsStore = defineStore('settings', {
           showWindowHotkey: this.config.showWindowHotkey,
           clipboardHotkey: this.config.clipboardHotkey,
           translatorHotkey: this.config.translatorHotkey,
+          aiChatHotkey: this.config.aiChatHotkey,
         })
         if (!silent) {
           if (result.ok) ElMessage.success(result.message || '快捷键已保存')

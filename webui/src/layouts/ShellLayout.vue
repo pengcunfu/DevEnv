@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import MenuBar from '@/components/chrome/MenuBar.vue'
-import WorkspaceToolbar from '@/components/chrome/WorkspaceToolbar.vue'
 import StatusBar from '@/components/chrome/StatusBar.vue'
 import { rpc } from '@/bridge/rpc'
 import { useAppStore } from '@/stores/app'
@@ -38,7 +37,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   </div>
   <div v-else class="shell" :data-app-ready="app.ready">
     <MenuBar />
-    <WorkspaceToolbar />
     <main class="shell-content">
       <el-alert
         v-if="app.error"

@@ -37,6 +37,7 @@ public partial class App : System.Windows.Application
     private ClipboardWatcher? _clipboardWatcher;
     private SigXorHost? _sigXor;
     private TranslatorWindow? _translatorWindow;
+    private AiChatWindow? _aiChatWindow;
     private bool _exiting;
 
     /// <summary>WebUI bridge 读取 SigXor 设置 / 语音服务状态用的模块入口。</summary>
@@ -119,6 +120,16 @@ public partial class App : System.Windows.Application
         {
             string report = webUiFullCheckIndex + 1 < e.Args.Length ? e.Args[webUiFullCheckIndex + 1] : "";
             RunWebShellFullProbeAsync(report);
+            return;
+        }
+
+        // AI 助手自检：独立窗口 / 站点目录 / WebView2 / JS 往返
+        int aiChatCheckIndex = Array.FindIndex(e.Args, a =>
+            string.Equals(a, AiChatProbe.Argument, StringComparison.OrdinalIgnoreCase));
+        if (aiChatCheckIndex >= 0)
+        {
+            string report = aiChatCheckIndex + 1 < e.Args.Length ? e.Args[aiChatCheckIndex + 1] : "";
+            RunAiChatProbeAsync(report);
             return;
         }
 
@@ -472,6 +483,49 @@ public partial class App : System.Windows.Application
         Environment.Exit(exitCode);
     }
 
+    /// <summary>AI 助手自检：用临时 WebView2 用户目录，加载 about:blank，不访问外网。</summary>
+    private async void RunAiChatProbeAsync(string reportPath)
+    {
+        int exitCode = 1;
+        string userDataFolder = Path.Combine(
+            Path.GetTempPath(), "devenv-aichat-probe", Guid.NewGuid().ToString("N"));
+        try
+        {
+            Environment.SetEnvironmentVariable("DEVENV_WEBVIEW2_USER_DATA_FOLDER", userDataFolder);
+            CoreServices.Initialize();
+            ThemeManager.ApplyFromSettings();
+            exitCode = await AiChatProbe.RunAsync(
+                string.IsNullOrWhiteSpace(reportPath) ? [] : [reportPath]);
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(reportPath))
+                    File.WriteAllText(reportPath, $"FATAL {ex}");
+            }
+            catch
+            {
+                // 报告写不出去时仍以非零退出码结束
+            }
+        }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(userDataFolder))
+                    Directory.Delete(userDataFolder, recursive: true);
+            }
+            catch
+            {
+                // WebView2 子进程可能仍持有文件，忽略
+            }
+        }
+
+        Shutdown(exitCode);
+        Environment.Exit(exitCode);
+    }
+
     /// <summary>Vue 壳完整自检：初始化 SigXor 后验证真实设置、服务状态与第二个 WebView2。</summary>
     private async void RunWebShellFullProbeAsync(string reportPath)
     {
@@ -616,6 +670,14 @@ public partial class App : System.Windows.Application
             catch { /* 已在退出路径 */ }
             _translatorWindow = null;
 
+            try
+            {
+                _aiChatWindow?.PrepareForExit();
+                _aiChatWindow?.Close();
+            }
+            catch { /* 已在退出路径 */ }
+            _aiChatWindow = null;
+
             WebShellHost.Close();
             try { _sigXor?.Dispose(); } catch { /* 已在退出路径 */ }        }
         catch (Exception ex)
@@ -657,6 +719,8 @@ public partial class App : System.Windows.Application
             _hotkeys.ClipboardPressed += () => ShowClipboardWindow(true);
             _hotkeys.TranslatorPressed += () =>
                 ShowTranslatorWindow(new TranslatorRequest { Visible = true, FillClipboard = true });
+            _hotkeys.AiChatPressed += () =>
+                ShowAiChatWindow(new AiChatRequest { Visible = true });
         }
         else
         {
@@ -682,6 +746,7 @@ public partial class App : System.Windows.Application
         string show = "Ctrl+Alt+D";
         string clipboard = "Ctrl+Space";
         string translator = "Alt+Space";
+        string aiChat = "Ctrl+Alt+I";
         try
         {
             var cfg = CoreServices.Settings.GetConfig();
@@ -691,6 +756,8 @@ public partial class App : System.Windows.Application
                 clipboard = cfg.ClipboardHotkey;
             if (!string.IsNullOrWhiteSpace(cfg.TranslatorHotkey))
                 translator = cfg.TranslatorHotkey;
+            if (!string.IsNullOrWhiteSpace(cfg.AiChatHotkey))
+                aiChat = cfg.AiChatHotkey;
         }
         catch
         {
@@ -705,6 +772,8 @@ public partial class App : System.Windows.Application
                 ShowHotkeyFailure(clipboard, "熔岩剪贴板");
             if (!_hotkeys.ApplyTranslatorHotkey(translator) && notify)
                 ShowHotkeyFailure(translator, "熔岩翻译");
+            if (!_hotkeys.ApplyAiChatHotkey(aiChat) && notify)
+                ShowHotkeyFailure(aiChat, "AI 助手");
         }
     }
 
@@ -777,6 +846,41 @@ public partial class App : System.Windows.Application
             catch
             {
                 // 环境创建失败由 TranslatorWindow 自己的错误状态提示
+            }
+        });
+        return window;
+    }
+
+    /// <summary>唤起 / 隐藏 AI 助手独立窗（WPF 外壳 + 独立 WebView2）。</summary>
+    internal void ShowAiChatWindow(AiChatRequest request)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            _aiChatWindow ??= CreateAiChatWindow();
+            if (!request.Visible)
+            {
+                _aiChatWindow.HideAndRelease();
+                return;
+            }
+
+            _aiChatWindow.ShowAndActivate();
+            _aiChatWindow.Apply(request);
+        }));
+    }
+
+    private AiChatWindow CreateAiChatWindow()
+    {
+        var window = new AiChatWindow();
+        _ = Dispatcher.InvokeAsync(async () =>
+        {
+            try
+            {
+                var env = await DevEnv.Host.WebView.WebView2EnvironmentFactory.GetSharedAsync();
+                window.AttachEnvironment(env);
+            }
+            catch
+            {
+                // 环境创建失败由 AiChatWindow 自己的状态提示
             }
         });
         return window;

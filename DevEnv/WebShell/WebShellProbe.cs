@@ -290,7 +290,8 @@ public static class WebShellProbe
                     ".then(c => window.__devenvInvoke('settings.saveHotkeys', {" +
                     "showWindowHotkey: c.showWindowHotkey, " +
                     "clipboardHotkey: c.clipboardHotkey, " +
-                    "translatorHotkey: c.translatorHotkey }))" +
+                    "translatorHotkey: c.translatorHotkey, " +
+                    "aiChatHotkey: c.aiChatHotkey }))" +
                     ".then(r => window.__probeHotkeySave = r)" +
                     ".catch(e => window.__probeHotkeySave = { ok: false, message: String(e) });");
                 await Task.Delay(500);

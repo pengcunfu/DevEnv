@@ -13,7 +13,7 @@ export interface AppInfo {
   webUi: string
 }
 
-export type CatalogAction = 'tool' | 'system' | 'translator' | 'clipboard' | 'placeholder' | 'route'
+export type CatalogAction = 'tool' | 'system' | 'translator' | 'clipboard' | 'aichat' | 'placeholder' | 'route'
 
 export interface CatalogItem {
   id: string
@@ -54,6 +54,7 @@ export interface AppConfig {
   showWindowHotkey: string
   clipboardHotkey: string
   translatorHotkey: string
+  aiChatHotkey: string
 }
 
 export interface OperationResult {
@@ -456,12 +457,18 @@ export interface Api {
   'settings.get': { params: void; result: AppConfig }
   'settings.saveGeneral': { params: AppConfig; result: OperationResult }
   'settings.saveHotkeys': {
-    params: { showWindowHotkey: string; clipboardHotkey: string; translatorHotkey: string }
+    params: {
+      showWindowHotkey: string
+      clipboardHotkey: string
+      translatorHotkey: string
+      aiChatHotkey: string
+    }
     result: OperationResult
   }
   'tool.open': { params: { id: string }; result: OperationResult }
   'system.run': { params: { key: string }; result: OperationResult }
   'translator.open': { params: { text?: string }; result: OperationResult }
+  'aichat.open': { params: { siteId?: string; url?: string }; result: OperationResult }
   'clipboard.open': { params: void; result: OperationResult }
   'window.hide': { params: void; result: OperationResult }
   'hotkeys.beginCapture': { params: void; result: OperationResult }

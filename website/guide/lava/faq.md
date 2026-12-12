@@ -2,7 +2,7 @@
 
 ## 找不到「熔岩环境」？
 
-请确认使用的是已嵌入熔岩模块的燧岚开发盒子版本。主窗口工具栏应有 **开发环境 / 熔岩环境** 工作区切换；若没有，请升级到最新 [Release](https://github.com/pengcunfu/devenv.cn/releases/latest)。
+请确认使用的是已嵌入熔岩模块的燧岚开发盒子版本。主窗口顶部菜单应有 **开发环境 / 熔岩环境** 两个一级菜单；若没有，请升级到最新 [Release](https://github.com/pengcunfu/devenv.cn/releases/latest)。
 
 ## 无法编辑 Hosts 文件
 
