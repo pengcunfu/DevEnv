@@ -1629,9 +1629,8 @@ internal sealed class WebShellBridge : IDisposable
         {
             Groups =
             [
-                BuildSystemGroup(),
-                BuildDefinitionGroup("builtin", "内置工具", ToolCatalog.BuiltinDefinitions, tools),
                 BuildDefinitionGroup("utility", "实用工具", ToolCatalog.UtilityDefinitions, tools),
+                BuildSystemGroup(),
             ],
             ToolCount = tools.Count,
             GeneratedAt = DateTimeOffset.Now.ToString("O"),

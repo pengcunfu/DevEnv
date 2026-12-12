@@ -72,20 +72,20 @@
 ### Vue 单页壳（主窗口）
 
 - 入口：托盘单击、「显示主窗口」、二次启动或 `Ctrl+Alt+D` → `WebShellHost.Open()` → `DevEnv/WebShell/WebShellWindow.xaml(.cs)`。主界面是单个 WebView2 承载的 Vue SPA，**没有原生标题栏**：程序图标、标题、最小化 / 最大化 / 关闭与拖动区由 `MenuBar.vue` 在同一行绘制（`window.minimize` / `window.toggleMaximize` / `window.drag` / `window.close`，最大化按工作区修正 `WM_GETMINMAXINFO`，`WS_THICKFRAME` 保留边缘缩放）；默认 960 × 680 DIP，首次显示经 `CursorScreen` 居中到鼠标所在显示器工作区，主界面非置顶，失焦不自动收起，`Esc` / Win 键 / 托盘退出才收起。熔岩翻译（`Alt+Space`）使用独立窗口，熔岩剪贴板（`Ctrl+Space`）显示主窗口并切到 `#/clipboard`。
-- 顶部菜单（`webui/src/components/chrome/MenuBar.vue`）：「系统工具」「内置工具」「实用工具」三个按钮分别进入 `#/catalog/system` / `#/catalog/builtin` / `#/catalog/utility` 页面级工具目录（`pages/ToolCatalogPage.vue`），点击卡片执行工具动作，页面内页签可切换分组；**不再使用下拉浮层**。其后是「开发环境」「熔岩环境」两个一级菜单（点击直接进入对应工作区路由），右侧是「设置」「帮助」；内容区、26 个工具、设置、关于、剪贴板页与文件预览都是 SPA 路由。**不要再恢复任何 WPF 启动器、工具窗、设置窗、关于窗或剪贴板窗**；独立窗口只有熔岩翻译 `Windows/TranslatorWindow` 与 AI 助手 `Windows/AiChatWindow` 两个例外。
+- 顶部菜单（`webui/src/components/chrome/MenuBar.vue`）：「实用工具」「系统工具」两个按钮分别进入 `#/catalog/utility` / `#/catalog/system` 页面级工具目录（`pages/ToolCatalogPage.vue`），实用工具排在系统工具前面，原「内置工具」的监控与窗口入口分类已并入实用工具；点击卡片执行工具动作，页面内页签可切换分组；**不再使用下拉浮层**。其后是「开发环境」「熔岩环境」两个一级菜单（点击直接进入对应工作区路由），右侧是「设置」「帮助」；内容区、26 个工具、设置、关于、剪贴板页与文件预览都是 SPA 路由。**不要再恢复任何 WPF 启动器、工具窗、设置窗、关于窗或剪贴板窗**；独立窗口只有熔岩翻译 `Windows/TranslatorWindow` 与 AI 助手 `Windows/AiChatWindow` 两个例外。
 - 工具目录：C# 侧 `DevEnv/Infrastructure/ToolCatalog.cs` 供 bridge 的 `catalog.get` 使用；前端菜单与懒加载路由在 `webui/src`。新增工具要同时更新 `ToolCatalog`、`WebShellBridge.MigratedToolRoutes`、Vue 路由与页面，并在 `--webui-full-check` 里补一条工具页检查。开发环境 / 熔岩环境固定为 `#/devenv` / `#/lava`。
 - **WxMedia 与 WiFi 密码查看器已改为 C# + WebView**：WxImage / WxMusic / WxVideo / WxNote / WiFi 密码查看器都是 SPA 路由（`#/tools/wx-*`、`#/tools/wifi-password`），界面在 `webui/src/tools/`，逻辑在 `DevEnv.Core`（WiFi 扫描 `Wifi/`、文本读写 `TextTools/`）与 bridge 的 `files.list` / `files.url` / `media.urls` / `text.read` / `text.write`；音频视频通过 `files.local` 的 Range 响应交给 HTML5 `<audio>/<video>`。不再有内嵌 C++ exe、`BundledTools` 或 `scripts/build-bundled-tools.ps1`；旧 `WiFiPasswordViewer/` 与 `WxMedia/` 目录已在迁移完成后删除。新增 / 删除这类工具要同时改 `ToolCatalog.UtilityDefinitions`、`WebShellBridge.MigratedToolRoutes`、Vue 路由与页面，并补 `--webui-full-check` 工具页检查。
 - **多屏跟鼠标**：主窗口、旧预览回退窗等在**首次显示**时经 `CursorScreen` 居中到鼠标所在显示器工作区，不要用 `SystemParameters.WorkArea`（只描述主屏）或 `CenterScreen`。已可见的窗口不要强行挪位置；有可见 Owner 的模态框继续 `CenterOwner`。
 - **快捷方式数据**：`data.json` 的 `LauncherLayout`、`NativeAtomList` / `FolderAtomList` / `WebAtomList` 仍保留，供旧数据兼容与开始菜单 / 快速访问同步使用，但界面已经全部移除，不要再恢复排序、分组、框选或添加按钮。`ShortcutService.EnsureStartMenuShortcuts` 仍可能在首次真实启动时后台补建受管开始菜单快捷方式。
 - **开始菜单与快速访问同步**：`StartMenuService` / `QuickAccessService` 的读写与对账逻辑保留在 `DevEnv.Core`，不再有 WPF 界面入口；Shell COM 必须在 STA 线程调用，读不到列表时跳过本次对账、绝不据此删数据。
 - **启动时预热**：`App.OnStartup` 在 `DispatcherPriority.ApplicationIdle` 调 `WebShellHost.PrewarmAsync()`，以最终几何、`Window.Opacity=0`、`ShowActivated=false` 显示一次再隐藏；`ShowAndActivate` 负责 `Opacity=1`、`Show()` / `Activate()` 与一次重绘。**不要**给主窗口加 `Deactivated` 或窗口外点击钩子来自动隐藏。
-- `DEVENV_START_PAGE` 经 `WebShellHost.RouteForStartPage` 转到 SPA：`devenv|lava` 进入工作区，`network|processes|services|ports|speed|net-repair|arp-guard|json|hosts|hash|codec|file-tools|disk-cleaner|image|startup|context-menu|regex|text-diff|batch-rename|color|sysinfo` 进入对应工具路由，`settings` / `about` 进入对应页面，`tools|builtin|utility` 分别进入 `#/catalog/system` / `#/catalog/builtin` / `#/catalog/utility` 工具目录页。
+- `DEVENV_START_PAGE` 经 `WebShellHost.RouteForStartPage` 转到 SPA：`devenv|lava` 进入工作区，`network|processes|services|ports|speed|net-repair|arp-guard|json|hosts|hash|codec|file-tools|disk-cleaner|image|startup|context-menu|regex|text-diff|batch-rename|color|sysinfo` 进入对应工具路由，`settings` / `about` 进入对应页面，`tools|system` 进入 `#/catalog/system`，`builtin|utility` 进入 `#/catalog/utility` 工具目录页（旧 `builtin` 参数保留兼容，前端路由也重定向到 `#/catalog/utility`）。
 - 旧壳探针 `--shortcuts-check` / `--windows-check` / `--settings-check` 已删除；参数仍被识别但只写一条“请使用 --webui-full-check”的报告并退出。
 - 自检：`DevEnv.exe --webui-check %TEMP%\webui.txt` 与 `--webui-full-check`；AI 助手另跑 `--aichat-check`。
 
 ### AI 助手（独立窗口）
 
-- 入口：顶部「内置工具 → 窗口入口 → AI 助手」或 `Ctrl+Alt+I`（`Config.AiChatHotkey`）；`Windows/AiChatWindow` 是独立 WPF 窗 + 独立 WebView2，和熔岩翻译同构。
+- 入口：顶部「实用工具 → 窗口入口 → AI 助手」或 `Ctrl+Alt+I`（`Config.AiChatHotkey`）；`Windows/AiChatWindow` 是独立 WPF 窗 + 独立 WebView2，和熔岩翻译同构。
 - **不要把外部 AI 站点加载进主窗口 WebView2**：主窗口只承载 SPA，且挂着 `WebShellBridge`；AI 站点用自己的窗口，窗口不挂 bridge / host object。
 - 单 WebView2 + 导航切站：站点图标排按国内 / 国际分组，点图标直接切站，切站会重新加载；按站点记住上次 URL（只存 origin + path，剥离 query），关闭窗口时 `TearDown` 释放渲染进程，登录态由共享 WebView2 用户数据目录保留。
 - 共享 `WebView2EnvironmentFactory`：Environment 进程内常驻，`Release` 不再在计数归零时置空（同一 UserDataFolder 不能并存两个 Environment）；`DEVENV_WEBVIEW2_USER_DATA_FOLDER` 可覆盖目录供探针使用。
@@ -94,7 +94,7 @@
 
 ### 工具路由与系统维护
 
-- 26 个工具全部是 SPA 路由（`#/tools/<id>`），按路由懒加载；设置、关于、剪贴板、预览同样是路由，顶部三个工具分组进入 `#/catalog/<system|builtin|utility>` 页面级目录。**不要再恢复 `ToolWindowHost`、独立工具窗或 WPF 内容区**。工具页与 bridge 的映射见 `webui/src/tools/` 与 `WebShellBridge.MigratedToolRoutes`。
+- 26 个工具全部是 SPA 路由（`#/tools/<id>`），按路由懒加载；设置、关于、剪贴板、预览同样是路由，顶部两个工具分组进入 `#/catalog/<utility|system>` 页面级目录（实用工具在前，内含原「内置工具」的监控与窗口入口分类）。**不要再恢复 `ToolWindowHost`、独立工具窗或 WPF 内容区**。工具页与 bridge 的映射见 `webui/src/tools/` 与 `WebShellBridge.MigratedToolRoutes`。
 - 新增工具：在 `ToolCatalog`（菜单目录）、`WebShellBridge.MigratedToolRoutes`（id → 路由）与 `webui/src/router` 增加条目，并新建 Vue 页面；`--webui-full-check` 会自动检查所有已迁移工具页。
 - 全局热键挂在 `App` 启动时创建的**隐藏 HWND**（`_hotkeySource`）上，不依赖任何窗口；托盘「显示主窗口」、单击托盘、`Ctrl+Alt+D`、二次启动只打开 Vue 主窗口。
 - `HostCallbacks.OnShowDevelopmentWindow` / `OnShowMonitorWindow` 仅作兼容：分别打开 `#/devenv` 与 `#/tools/network`。

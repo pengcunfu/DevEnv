@@ -145,9 +145,8 @@ public static class WebShellHost
         if (id.Equals("tools", StringComparison.OrdinalIgnoreCase)
             || id.Equals("system", StringComparison.OrdinalIgnoreCase))
             return "/catalog/system";
-        if (id.Equals("builtin", StringComparison.OrdinalIgnoreCase))
-            return "/catalog/builtin";
-        if (id.Equals("utility", StringComparison.OrdinalIgnoreCase))
+        if (id.Equals("builtin", StringComparison.OrdinalIgnoreCase)
+            || id.Equals("utility", StringComparison.OrdinalIgnoreCase))
             return "/catalog/utility";
         if (ToolCatalog.IsTool(id))
             return "/tools/" + id;

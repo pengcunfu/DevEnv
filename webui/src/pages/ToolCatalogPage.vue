@@ -10,15 +10,14 @@ const props = defineProps<{ group: string }>()
 const router = useRouter()
 const catalog = useCatalogStore()
 
-/** 顶部菜单的三个工具分组；路由参数取不到时退回第一组。 */
+/** 顶部菜单的工具分组；路由参数取不到时退回第一组。 */
 const activeGroup = computed<CatalogGroup | undefined>(() =>
   catalog.groups.find(group => group.id === props.group) ?? catalog.groups[0],
 )
 
 const descriptions: Record<string, string> = {
   system: '常用 Windows 管理程序，点击卡片直接运行。',
-  builtin: '监控与窗口入口，全部在主窗口内以 SPA 路由打开。',
-  utility: '文本、文件、图像与系统维护小工具，按用途分组。',
+  utility: '监控、窗口入口、文本、文件、图像与系统维护小工具，按用途分组。',
 }
 
 const description = computed(() =>

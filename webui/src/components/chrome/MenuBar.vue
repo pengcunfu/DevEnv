@@ -11,7 +11,7 @@ const catalog = useCatalogStore()
 /** 主页放在工具菜单之前，当前路由高亮。 */
 const activeHome = computed(() => route.path === '/')
 
-/** 系统工具 / 内置工具 / 实用工具作为页面级目录，点击进入 #/catalog/<分组>。 */
+/** 实用工具 / 系统工具作为页面级目录，点击进入 #/catalog/<分组>。 */
 const activeGroup = computed(() => (route.path.startsWith('/catalog/') ? route.params.group : ''))
 
 /** 开发环境 / 熔岩环境作为一级菜单放在工具菜单之后，当前路由高亮。 */

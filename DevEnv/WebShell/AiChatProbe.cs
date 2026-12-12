@@ -56,7 +56,7 @@ public static class AiChatProbe
                 .Select(site => site.Group)
                 .Distinct()
                 .Count() == 2);
-            Check("工具目录入口", ToolCatalog.BuiltinDefinitions
+            Check("工具目录入口", ToolCatalog.UtilityDefinitions
                 .Any(definition => definition.Key == "ai-chat"));
 
             await window.PrepareForProbeAsync();

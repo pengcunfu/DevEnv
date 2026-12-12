@@ -90,10 +90,15 @@ public static class WebShellProbe
                 List<string> titles = menu.RootElement.EnumerateArray()
                     .Select(item => item.GetString() ?? "")
                     .ToList();
-                Check("顶部菜单分组 >= 3", titles.Count >= 3, string.Join(" / ", titles));
-                Check("系统工具菜单存在", titles.Contains("系统工具"));
-                Check("内置工具菜单存在", titles.Contains("内置工具"));
+                Check("顶部菜单分组 >= 2", titles.Count >= 2, string.Join(" / ", titles));
                 Check("实用工具菜单存在", titles.Contains("实用工具"));
+                Check("系统工具菜单存在", titles.Contains("系统工具"));
+                Check("实用工具排在系统工具前",
+                    titles.IndexOf("实用工具") >= 0
+                    && titles.IndexOf("系统工具") >= 0
+                    && titles.IndexOf("实用工具") < titles.IndexOf("系统工具"),
+                    string.Join(" / ", titles));
+                Check("内置工具菜单已并入实用工具", !titles.Contains("内置工具"));
             }
 
             string homeMenuText = Unwrap(await window.ExecuteScriptAsync(
@@ -112,7 +117,7 @@ public static class WebShellProbe
             {
                 JsonElement root = catalogProbe.RootElement;
                 Check("工具目录页渲染", root.GetProperty("page").GetBoolean());
-                Check("工具目录分组页签", root.GetProperty("tabs").GetInt32() >= 3,
+                Check("工具目录分组页签", root.GetProperty("tabs").GetInt32() >= 2,
                     root.GetProperty("tabs").GetInt32().ToString());
                 Check("工具目录条目", root.GetProperty("items").GetInt32() > 0,
                     root.GetProperty("items").GetInt32().ToString());

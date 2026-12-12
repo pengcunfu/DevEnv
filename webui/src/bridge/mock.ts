@@ -748,27 +748,8 @@ function mockCatalog() {
     generatedAt: new Date().toISOString(),
     groups: [
       {
-        id: 'system',
-        title: '系统工具',
-        categories: [
-          {
-            name: '系统管理',
-            items: [
-              item('computer', '计算机管理', '系统管理', '综合系统管理工具', '#2563EB', 'system'),
-              item('server', '服务', '系统管理', '在内置服务监控页管理 Windows 系统服务', '#2563EB', 'system'),
-            ],
-          },
-          {
-            name: '性能与监控',
-            items: [
-              item('task', '任务管理器', '性能与监控', '查看和管理系统进程', '#7C3AED', 'system'),
-            ],
-          },
-        ],
-      },
-      {
-        id: 'builtin',
-        title: '内置工具',
+        id: 'utility',
+        title: '实用工具',
         categories: [
           {
             name: '监控',
@@ -786,12 +767,6 @@ function mockCatalog() {
               item('ai-chat', 'AI 助手', '窗口入口', '聚合常用 AI 对话站点', '#0EA5E9', 'aichat'),
             ],
           },
-        ],
-      },
-      {
-        id: 'utility',
-        title: '实用工具',
-        categories: [
           {
             name: '文本与编码',
             items: [
@@ -811,6 +786,25 @@ function mockCatalog() {
             items: [
               item('hosts', 'Hosts 文件编辑器', '系统维护', '编辑系统 hosts 解析记录', '#DC2626', 'tool'),
               item('disk-cleaner', 'C 盘清理', '系统维护', '清理临时文件与系统缓存', '#65A30D', 'tool'),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'system',
+        title: '系统工具',
+        categories: [
+          {
+            name: '系统管理',
+            items: [
+              item('computer', '计算机管理', '系统管理', '综合系统管理工具', '#2563EB', 'system'),
+              item('server', '服务', '系统管理', '在内置服务监控页管理 Windows 系统服务', '#2563EB', 'system'),
+            ],
+          },
+          {
+            name: '性能与监控',
+            items: [
+              item('task', '任务管理器', '性能与监控', '查看和管理系统进程', '#7C3AED', 'system'),
             ],
           },
         ],

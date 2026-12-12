@@ -1,14 +1,14 @@
 namespace DevEnv.Host.Infrastructure;
 
 /// <summary>
-/// 内置工具与实用工具的只读目录。
+/// 系统工具与实用工具的只读目录。
 /// SPA 的菜单、占位页和启动页路由都从这里取数据，不再依赖旧 WPF 启动器 ViewModel。
 /// </summary>
 public static class ToolCatalog
 {
-    /// <summary>工具 id、显示名、分类、说明、Segoe MDL2 字形与彩色图标底色。</summary>
+    /// <summary>实用工具目录（只进顶部菜单），监控与窗口入口已并入其中。</summary>
     public static IReadOnlyList<(string Key, string Name, string Category, string Description, string Glyph, string Color)>
-        BuiltinDefinitions { get; } =
+        UtilityDefinitions { get; } =
     [
         ("network", "网络监控", "监控", "按进程查看连接与速率", "", "#2563EB"),
         ("processes", "进程监控", "监控", "CPU / 内存与结束进程", "", "#7C3AED"),
@@ -18,12 +18,6 @@ public static class ToolCatalog
         ("translator", "熔岩翻译", "窗口入口", "翻译剪贴板文本", "", "#EA580C"),
         ("clipboard", "熔岩剪贴板", "窗口入口", "剪贴板历史与图片", "", "#7C3AED"),
         ("ai-chat", "AI 助手", "窗口入口", "聚合常用 AI 对话站点", "", "#0EA5E9"),
-    ];
-
-    /// <summary>实用工具目录（只进顶部菜单）。</summary>
-    public static IReadOnlyList<(string Key, string Name, string Category, string Description, string Glyph, string Color)>
-        UtilityDefinitions { get; } =
-    [
         ("json", "JSON 格式化器", "文本与编码", "格式化与校验 JSON", "", "#0891B2"),
         ("codec", "编码工具箱", "文本与编码", "编解码 / 加解密 / 哈希 / 时间", "", "#4F46E5"),
         ("regex", "正则测试器", "文本与编码", "校验表达式与捕获组", "", "#0EA5E9"),
