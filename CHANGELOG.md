@@ -7,6 +7,8 @@
 ## [未发布]
 
 ### Changed
+- AI 助手窗口去掉原生标题栏：品牌标记、当前站点标题、「国内 / 国际」站点图标排与最小化 / 最大化 / 关闭按钮合并到同一行，双击标题栏空白处切换最大化；无边框框体与标题栏交互抽取为 `FramelessWindowFrame` / `WindowChromeController`，熔岩翻译与 AI 助手共用，品牌标记与窗口按钮样式统一放到 `Themes/Controls.xaml`
+- 熔岩翻译窗口去掉原生标题栏：品牌标记、当前站点标题、「国内 / 国际」站点图标排与最小化 / 最大化 / 关闭按钮合并到同一行，双击标题栏空白处切换最大化；无边框框体抽取为 `DevEnv/Infrastructure/FramelessWindowFrame.cs`，主窗口与翻译窗共用，边缘缩放、贴边分屏、最大化对齐工作区与 Windows 11 圆角行为不变
 - 熔岩翻译窗口顶部去掉「填充剪贴板」按钮与常驻状态提示，顶栏只保留站点图标排；剪贴板文本仍会在 `Alt+Space` 唤出时自动填入，再次按 `Alt+Space` 可重新填入，状态行只在加载 / 填充失败时以警告色出现
 - 熔岩翻译站点图标排改用官方品牌图标：有道、搜狗、百度、腾讯、必应（微软）、谷歌、DeepL 七个站点的 SVG 转为 WPF 矢量 `DrawingImage`（`DevEnv/Windows/TranslatorIcons.xaml`），垫白色底牌保证深色主题下仍是品牌原色；站点缺少图标时回落到文字底牌与站点色点
 - 页签统一为 Windows 10 风格：新增 `webui/src/components/ui/WindowsTabs.vue` 封装 `el-tabs`，选中项改为深色文字 + 蓝色下划线，悬停页签显示浅灰底，底部统一 1px 基线；设置页、熔岩环境、网络监控、ARP 防护、断网修复、文件工具与右键菜单页全部改用该组件，不再各自维护页签样式
