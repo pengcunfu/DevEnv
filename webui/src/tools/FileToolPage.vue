@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import ToolPage from '@/components/tools/ToolPage.vue'
+import WindowsTabs from '@/components/ui/WindowsTabs.vue'
 import { rpc } from '@/bridge/rpc'
 import type {
   FileLockScanResult,
@@ -248,7 +249,7 @@ onBeforeUnmount(() => {
     description="用 Restart Manager 找出占用文件的进程并结束；或用随机数据多遍覆盖后删除文件。"
     test-id="tool-file-tools"
   >
-    <el-tabs v-model="activeTab">
+    <WindowsTabs v-model="activeTab">
       <el-tab-pane label="解除占用" name="unlock">
         <el-card shadow="never" class="tool-card">
           <div class="path-row">
@@ -332,7 +333,7 @@ onBeforeUnmount(() => {
           <div v-if="shredPaths.length === 0" class="empty">尚未添加文件或文件夹</div>
         </el-card>
       </el-tab-pane>
-    </el-tabs>
+    </WindowsTabs>
   </ToolPage>
 </template>
 

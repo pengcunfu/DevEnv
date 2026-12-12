@@ -272,7 +272,28 @@ public partial class WebShellWindow : Window
                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         }
 
+        // 客户区铺满窗口后 DWM 不再按系统默认给窗口切圆角，显式请求 Windows 11 圆角。
+        TryApplyRoundedCorners(hwnd);
         EnsureFrameHook(hwnd);
+    }
+
+    /// <summary>Windows 11 上为无边框窗口恢复 DWM 圆角；旧系统不支持时静默跳过。</summary>
+    private static void TryApplyRoundedCorners(IntPtr hwnd)
+    {
+        int preference = DWMWCP_ROUND;
+        try
+        {
+            _ = DwmSetWindowAttribute(
+                hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref preference, sizeof(int));
+        }
+        catch (DllNotFoundException)
+        {
+            // Windows 10 之前没有 dwmapi 入口
+        }
+        catch (EntryPointNotFoundException)
+        {
+            // Windows 11 之前没有圆角属性
+        }
     }
 
     /// <summary>
@@ -307,6 +328,26 @@ public partial class WebShellWindow : Window
     private IntPtr OnFrameMessage(
         IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        // WS_THICKFRAME 会把窗口四周约 8px 划成非客户区，Vue 标题栏上方因此多出一条
+        // 灰色留白。让客户区覆盖整个窗口，留白消失；边缘缩放改由 HitTestResize 负责，
+        // 窗口阴影与贴边分屏不受影响。
+        if (msg == WM_NCCALCSIZE)
+        {
+            if (wParam == IntPtr.Zero)
+                return IntPtr.Zero;
+
+            handled = true;
+            return IntPtr.Zero;
+        }
+
+        // 客户区覆盖整个窗口后，边缘不再由系统当作缩放边框；自己返回缩放命中码，
+        // 否则贴边拖动窗口大小时鼠标不会变成缩放光标。
+        if (msg == WM_NCHITTEST)
+        {
+            handled = true;
+            return (IntPtr)HitTestResize(hwnd, lParam);
+        }
+
         if (msg != WM_GETMINMAXINFO)
             return IntPtr.Zero;
 
@@ -320,26 +361,58 @@ public partial class WebShellWindow : Window
             if (!GetMonitorInfo(monitor, ref info))
                 return IntPtr.Zero;
 
-            uint dpi = GetDpiForWindow(hwnd);
-            int frameX = GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi)
-                + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-            int frameY = GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi)
-                + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-
+            // 客户区已覆盖整个窗口，最大化时直接对齐工作区，不再做边框补偿，
+            // 否则标题栏会被推到屏幕外。
             var mmi = Marshal.PtrToStructure<MINMAXINFO>(lParam);
-            mmi.ptMaxPosition.X = info.rcWork.Left - frameX;
-            mmi.ptMaxPosition.Y = info.rcWork.Top - frameY;
-            mmi.ptMaxSize.X = info.rcWork.Right - info.rcWork.Left + frameX * 2;
-            mmi.ptMaxSize.Y = info.rcWork.Bottom - info.rcWork.Top + frameY * 2;
+            mmi.ptMaxPosition.X = info.rcWork.Left;
+            mmi.ptMaxPosition.Y = info.rcWork.Top;
+            mmi.ptMaxSize.X = info.rcWork.Right - info.rcWork.Left;
+            mmi.ptMaxSize.Y = info.rcWork.Bottom - info.rcWork.Top;
             Marshal.StructureToPtr(mmi, lParam, false);
             handled = true;
         }
         catch
         {
-            // 旧系统缺少 GetSystemMetricsForDpi 时保持系统默认最大化
+            // 取不到监视器信息时保持系统默认最大化
         }
 
         return IntPtr.Zero;
+    }
+
+    /// <summary>屏幕坐标落在窗口四边缩放带内时返回对应 HT 命中码，其余交给客户区。</summary>
+    private int HitTestResize(IntPtr hwnd, IntPtr lParam)
+    {
+        if (WindowState != WindowState.Normal)
+            return HTCLIENT;
+
+        long packed = lParam.ToInt64();
+        int x = unchecked((short)(packed & 0xFFFF));
+        int y = unchecked((short)((packed >> 16) & 0xFFFF));
+        if (!GetWindowRect(hwnd, out RECT rect))
+            return HTCLIENT;
+
+        uint dpi = GetDpiForWindow(hwnd);
+        int borderX = GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi)
+            + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+        int borderY = GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi)
+            + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+        bool left = x < rect.Left + borderX;
+        bool right = x >= rect.Right - borderX;
+        bool top = y < rect.Top + borderY;
+        bool bottom = y >= rect.Bottom - borderY;
+
+        return (top, bottom, left, right) switch
+        {
+            (true, _, true, _) => HTTOPLEFT,
+            (true, _, _, true) => HTTOPRIGHT,
+            (_, true, true, _) => HTBOTTOMLEFT,
+            (_, true, _, true) => HTBOTTOMRIGHT,
+            (true, _, _, _) => HTTOP,
+            (_, true, _, _) => HTBOTTOM,
+            (_, _, true, _) => HTLEFT,
+            (_, _, _, true) => HTRIGHT,
+            _ => HTCLIENT,
+        };
     }
 
     private void OnWindowStateChanged(object? sender, EventArgs e) => PostWindowState();
@@ -819,12 +892,25 @@ public partial class WebShellWindow : Window
     private const int SWP_NOACTIVATE = 0x0010;
     private const int SWP_FRAMECHANGED = 0x0020;
     private const int WM_NCLBUTTONDOWN = 0x00A1;
+    private const int WM_NCCALCSIZE = 0x0083;
+    private const int WM_NCHITTEST = 0x0084;
     private const int WM_GETMINMAXINFO = 0x0024;
     private const int HTCAPTION = 2;
-    private const uint MONITOR_DEFAULTTONEAREST = 2;
+    private const int HTCLIENT = 1;
+    private const int HTLEFT = 10;
+    private const int HTRIGHT = 11;
+    private const int HTTOP = 12;
+    private const int HTTOPLEFT = 13;
+    private const int HTTOPRIGHT = 14;
+    private const int HTBOTTOM = 15;
+    private const int HTBOTTOMLEFT = 16;
+    private const int HTBOTTOMRIGHT = 17;
     private const int SM_CXSIZEFRAME = 32;
     private const int SM_CYSIZEFRAME = 33;
     private const int SM_CXPADDEDBORDER = 92;
+    private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    private const int DWMWCP_ROUND = 2;
+    private const uint MONITOR_DEFAULTTONEAREST = 2;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct POINT
@@ -893,8 +979,15 @@ public partial class WebShellWindow : Window
     private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
 
     [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+    [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr hwnd);
 
     [DllImport("user32.dll")]
     private static extern int GetSystemMetricsForDpi(int nIndex, uint dpi);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 }

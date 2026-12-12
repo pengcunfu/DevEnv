@@ -6,6 +6,7 @@ import GeneralTab from '@/components/settings/GeneralTab.vue'
 import HotkeysTab from '@/components/settings/HotkeysTab.vue'
 import VoiceTab from '@/components/settings/VoiceTab.vue'
 import ServiceTab from '@/components/settings/ServiceTab.vue'
+import WindowsTabs from '@/components/ui/WindowsTabs.vue'
 import { useSettingsStore } from '@/stores/settings'
 import { useSigXorSettingsStore } from '@/stores/sigxorSettings'
 
@@ -73,7 +74,7 @@ async function saveAll() {
 
     <el-alert v-if="settings.error" type="error" :title="settings.error" show-icon :closable="false" />
 
-    <el-tabs v-model="activeTab" class="settings-tabs">
+    <WindowsTabs v-model="activeTab">
       <el-tab-pane label="常规" name="general" lazy>
         <GeneralTab />
       </el-tab-pane>
@@ -86,7 +87,7 @@ async function saveAll() {
       <el-tab-pane label="服务与模型" name="service" lazy>
         <ServiceTab v-if="activeTab === 'service'" />
       </el-tab-pane>
-    </el-tabs>
+    </WindowsTabs>
   </section>
 </template>
 
@@ -120,19 +121,5 @@ async function saveAll() {
 .page-actions {
   display: flex;
   gap: 8px;
-}
-
-.settings-tabs :deep(.el-tabs__header) {
-  margin-bottom: 16px;
-}
-
-.settings-tabs :deep(.el-tabs__item) {
-  height: 36px;
-  font-size: 13px;
-}
-
-.settings-tabs :deep(.el-tabs__nav-wrap::after) {
-  height: 1px;
-  background: var(--border);
 }
 </style>

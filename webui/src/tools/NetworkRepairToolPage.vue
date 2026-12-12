@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import ToolPage from '@/components/tools/ToolPage.vue'
+import WindowsTabs from '@/components/ui/WindowsTabs.vue'
 import { rpc } from '@/bridge/rpc'
 import type {
   AdapterView,
@@ -202,7 +203,7 @@ onBeforeUnmount(() => {
       :closable="false"
     />
 
-    <el-tabs v-model="activeTab">
+    <WindowsTabs v-model="activeTab">
       <el-tab-pane label="诊断" name="diagnose">
         <el-card shadow="never" class="tool-card">
           <el-table :data="report?.checks ?? []" size="small" height="360">
@@ -271,7 +272,7 @@ onBeforeUnmount(() => {
           </el-table>
         </el-card>
       </el-tab-pane>
-    </el-tabs>
+    </WindowsTabs>
   </ToolPage>
 </template>
 

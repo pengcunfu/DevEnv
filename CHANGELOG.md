@@ -4,6 +4,14 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [未发布]
+
+### Changed
+- 页签统一为 Windows 10 风格：新增 `webui/src/components/ui/WindowsTabs.vue` 封装 `el-tabs`，选中项改为深色文字 + 蓝色下划线，悬停页签显示浅灰底，底部统一 1px 基线；设置页、熔岩环境、网络监控、ARP 防护、断网修复、文件工具与右键菜单页全部改用该组件，不再各自维护页签样式
+
+### Fixed
+- 修复主窗口最小化 / 最大化 / 关闭按钮上方露出一条窗口背景色留白：无边框窗口保留 `WS_THICKFRAME` 时，系统会把四周约 8px 划为非客户区并内缩客户区；宿主现在处理 `WM_NCCALCSIZE` 让客户区覆盖整个窗口，并在 `WM_NCHITTEST` 里自行返回四边缩放命中码，最大化改为直接对齐工作区（不再做边框补偿），同时用 `DWMWA_WINDOW_CORNER_PREFERENCE` 保留 Windows 11 窗口圆角
+
 ## [2.2.2] - 2026-12-12
 
 ### Added

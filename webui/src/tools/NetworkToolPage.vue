@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import ToolPage from '@/components/tools/ToolPage.vue'
+import WindowsTabs from '@/components/ui/WindowsTabs.vue'
 import { rpc } from '@/bridge/rpc'
 import type {
   NetworkProcess,
@@ -149,7 +150,7 @@ onBeforeUnmount(stopTimer)
     :test-id="testId"
   >
     <el-card shadow="never" class="tool-card">
-      <el-tabs v-model="activeTab">
+      <WindowsTabs v-model="activeTab">
         <el-tab-pane label="流量监控" name="traffic">
           <div data-testid="tool-network">
             <div class="summary">
@@ -227,7 +228,7 @@ onBeforeUnmount(stopTimer)
             <el-alert v-if="speed?.error" type="error" :title="speed.error" show-icon :closable="false" class="speed-error" />
           </div>
         </el-tab-pane>
-      </el-tabs>
+      </WindowsTabs>
     </el-card>
 
     <el-dialog v-model="connectionsVisible" title="连接详情" width="760px">

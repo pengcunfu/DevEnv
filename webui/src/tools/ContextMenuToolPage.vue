@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import ToolPage from '@/components/tools/ToolPage.vue'
+import WindowsTabs from '@/components/ui/WindowsTabs.vue'
 import { rpc } from '@/bridge/rpc'
 import type {
   ContextMenuCustomList,
@@ -228,7 +229,7 @@ onMounted(reloadAll)
       </div>
     </el-card>
 
-    <el-tabs v-model="activeTab">
+    <WindowsTabs v-model="activeTab">
       <el-tab-pane label="已有菜单" name="system">
         <div data-testid="contextmenu-system-tab">
           <el-card shadow="never" class="tool-card">
@@ -368,7 +369,7 @@ onMounted(reloadAll)
           </el-card>
         </div>
       </el-tab-pane>
-    </el-tabs>
+    </WindowsTabs>
   </ToolPage>
 </template>
 

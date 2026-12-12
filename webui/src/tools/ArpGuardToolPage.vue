@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import ToolPage from '@/components/tools/ToolPage.vue'
+import WindowsTabs from '@/components/ui/WindowsTabs.vue'
 import { rpc } from '@/bridge/rpc'
 import type { ArpGuardSnapshot } from '@/bridge/contracts'
 import { confirmAction } from '@/utils/tools'
@@ -148,7 +149,7 @@ onBeforeUnmount(() => {
       </div>
     </el-card>
 
-    <el-tabs v-model="activeTab">
+    <WindowsTabs v-model="activeTab">
       <el-tab-pane label="ARP 设备" name="devices">
         <el-card shadow="never" class="tool-card">
           <el-table :data="snapshot?.devices ?? []" size="small" height="420">
@@ -209,7 +210,7 @@ onBeforeUnmount(() => {
           </el-table>
         </el-card>
       </el-tab-pane>
-    </el-tabs>
+    </WindowsTabs>
   </ToolPage>
 </template>
 

@@ -12,7 +12,7 @@ import type {
   MirrorInfo,
   MirrorTestResult,
 } from '@/bridge/contracts'
-import { formatBytes } from '@/utils/tools'
+import WindowsTabs from '@/components/ui/WindowsTabs.vue'
 
 const activeTab = ref('0')
 const services = ref<LavaProcessItem[]>([])
@@ -218,7 +218,7 @@ onBeforeUnmount(() => {
       <span class="field-hint">{{ message }}</span>
     </header>
 
-    <el-tabs v-model="activeTab">
+    <WindowsTabs v-model="activeTab">
       <el-tab-pane label="服务" name="0">
         <el-card shadow="never" class="tool-card">
           <el-table :data="services" size="small" height="460">
@@ -375,7 +375,7 @@ onBeforeUnmount(() => {
           </div>
         </el-card>
       </el-tab-pane>
-    </el-tabs>
+    </WindowsTabs>
   </section>
 </template>
 
