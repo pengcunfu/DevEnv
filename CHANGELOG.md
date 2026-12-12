@@ -4,7 +4,7 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [Unreleased]
+## [2.2.0] - 2026-12-12
 
 ### Changed
 - 所有运行数据改存到文档目录：新增 `文档\FNSoftware\DevEnv\AppData\`，组件、`BundledResources`、Vue 单页缓存、WebView2 用户数据、SigXor 预览资源、更新暂存与 `crash.log` / `startup.log` / `updater.log` 全部从 `%LOCALAPPDATA%\DevEnv` 与 `%LOCALAPPDATA%\SigXor` 迁入；启动时自动合并旧目录，被旧进程占用而失败的文件保留到下次启动再迁。安装目录仍在 `%LOCALAPPDATA%\Programs\DevEnv`
