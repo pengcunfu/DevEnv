@@ -110,7 +110,7 @@
 
 - 内置豆包、通义千问、DeepSeek、智谱清言、Kimi、文心一言、腾讯元宝、讯飞星火、秘塔，以及 ChatGPT、Claude、Gemini、Grok、Microsoft Copilot、Perplexity、Mistral Le Chat、Poe、Qwen Chat
 - **全局热键**：按 `Ctrl+Alt+I`（可在「设置 → 快捷键」修改）唤起；也可从主窗口顶部「内置工具 → 窗口入口 → AI 助手」打开
-- 顶部按「国内 / 国际」分组切换站点；切换站点会重新加载页面，并按站点记住上次访问地址；「新对话」回到站点首页
+- 顶部按「国内 / 国际」分组显示站点图标，点图标直接切站；图标用字母缩写并带站点品牌色圆点，悬停显示完整名称
 - 关闭窗口会隐藏并释放浏览器控件；登录态保存在 WebView2 用户目录，下次打开仍有效
 - 国际站点可能因 Google / OpenAI 的嵌入浏览器策略无法登录，可用「在浏览器打开」转到默认浏览器
 - 配置目录：`文档\FNSoftware\DevEnv\AiChat\`

@@ -11,6 +11,14 @@ public sealed class AiChatSite
 
     public required Uri HomeUrl { get; init; }
 
+    /// <summary>图标排里显示的短标识（1-4 个字符），如「豆」「DS」「GPT」。</summary>
+    public string Badge { get; init; } = "";
+
+    /// <summary>Badge 为空时的兜底：取站点名首字。</summary>
+    public string DisplayBadge => string.IsNullOrWhiteSpace(Badge)
+        ? (string.IsNullOrWhiteSpace(Name) ? "?" : Name[..1])
+        : Badge;
+
     /// <summary>
     /// 属于该站点的 host 后缀（不含登录域名）。用于判断当前页是否仍在该站点，
     /// 以及是否允许把当前地址记为「上次访问」。

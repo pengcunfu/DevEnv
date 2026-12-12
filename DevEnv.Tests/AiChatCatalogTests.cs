@@ -19,6 +19,8 @@ public sealed class AiChatCatalogTests
             Assert.False(string.IsNullOrWhiteSpace(site.Name));
             Assert.False(string.IsNullOrWhiteSpace(site.Group));
             Assert.NotEmpty(site.HostSuffixes);
+            Assert.False(string.IsNullOrWhiteSpace(site.Badge));
+            Assert.True(site.Badge.Length <= 4);
             Assert.False(string.IsNullOrWhiteSpace(site.Color));
         });
 

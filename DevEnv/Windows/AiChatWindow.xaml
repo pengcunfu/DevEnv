@@ -8,73 +8,168 @@
         MinHeight="600"
         WindowStartupLocation="Manual"
         Background="{DynamicResource ChromeBrush}">
+    <Window.Resources>
+        <Style x:Key="SiteBadgeItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Margin" Value="0,0,5,0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="ToolTip" Value="{Binding Name}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <ContentPresenter
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="SiteBadgeTemplate">
+            <Border x:Name="Badge"
+                    Width="36" Height="36"
+                    CornerRadius="9"
+                    Background="{DynamicResource SurfaceAltBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="1"
+                    SnapsToDevicePixels="True">
+                <Grid>
+                    <TextBlock x:Name="BadgeText"
+                               Text="{Binding DisplayBadge}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <Border x:Name="ColorDot"
+                            Width="6" Height="6"
+                            CornerRadius="3"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Margin="0,0,4,4"
+                            Background="{Binding Color}" />
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="Badge" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource HoverBrush}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                             Value="True">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource AccentBrush}" />
+                    <Setter TargetName="Badge" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                    <Setter TargetName="BadgeText" Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                    <Setter TargetName="ColorDot" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <Style x:Key="SiteListViewStyle" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="SelectionMode" Value="Single" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource SiteBadgeItemStyle}" />
+            <Setter Property="ItemTemplate" Value="{StaticResource SiteBadgeTemplate}" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
     <DockPanel>
         <Border DockPanel.Dock="Top"
                 Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource CardBorderBrush}"
                 BorderThickness="0,0,0,1"
-                Padding="10,8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+                Padding="10,7">
+            <StackPanel>
+                <!-- 站点图标排：国内外分组，一行横向滚动，点图标直接切站 -->
+                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Disabled"
+                              Padding="0,0,0,2">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="国内"
+                                   VerticalAlignment="Center"
+                                   Margin="2,0,8,0"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                        <ListBox x:Name="DomesticList"
+                                 Style="{StaticResource SiteListViewStyle}"
+                                 SelectionChanged="OnSiteChanged" />
 
-                <ComboBox x:Name="SiteCombo" Grid.Column="0" Width="220" Margin="0,0,8,0"
-                          Tag="选择 AI 站点"
-                          DisplayMemberPath="Name"
-                          SelectionChanged="OnSiteChanged">
-                    <ComboBox.GroupStyle>
-                        <GroupStyle>
-                            <GroupStyle.HeaderTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Name}"
-                                               Margin="6,5,0,2"
-                                               FontSize="11"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextMutedBrush}" />
-                                </DataTemplate>
-                            </GroupStyle.HeaderTemplate>
-                        </GroupStyle>
-                    </ComboBox.GroupStyle>
-                </ComboBox>
+                        <Border Width="1" Height="22"
+                                Margin="10,0"
+                                VerticalAlignment="Center"
+                                Background="{DynamicResource CardBorderBrush}" />
 
-                <Button x:Name="NewChatButton" Grid.Column="1" Content="新对话"
-                        Padding="12,5" Margin="0,0,8,0"
-                        Click="OnNewChatClick" />
+                        <TextBlock Text="国际"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,8,0"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                        <ListBox x:Name="InternationalList"
+                                 Style="{StaticResource SiteListViewStyle}"
+                                 SelectionChanged="OnSiteChanged" />
+                    </StackPanel>
+                </ScrollViewer>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,8,0">
-                    <Button x:Name="BackButton" Content="←" ToolTip="后退"
-                            Width="34" Padding="0,5" Margin="0,0,4,0"
-                            Click="OnBackClick" />
-                    <Button x:Name="ForwardButton" Content="→" ToolTip="前进"
-                            Width="34" Padding="0,5" Margin="0,0,4,0"
-                            Click="OnForwardClick" />
-                    <Button x:Name="ReloadButton" Content="↻" ToolTip="刷新"
-                            Width="34" Padding="0,5"
-                            Click="OnReloadClick" />
-                </StackPanel>
+                <Grid Margin="0,7,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                <Button x:Name="OpenExternalButton" Grid.Column="3" Content="在浏览器打开"
-                        Padding="12,5" Margin="0,0,10,0"
-                        Click="OnOpenExternalClick" />
+                    <Button x:Name="NewChatButton" Grid.Column="0" Content="新对话"
+                            Padding="12,5" Margin="0,0,8,0"
+                            Click="OnNewChatClick" />
 
-                <TextBlock x:Name="StatusText" Grid.Column="4"
-                           VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis"
-                           Style="{DynamicResource PageHintStyle}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,8,0">
+                        <Button x:Name="BackButton" Content="←" ToolTip="后退"
+                                Width="34" Padding="0,5" Margin="0,0,4,0"
+                                Click="OnBackClick" />
+                        <Button x:Name="ForwardButton" Content="→" ToolTip="前进"
+                                Width="34" Padding="0,5" Margin="0,0,4,0"
+                                Click="OnForwardClick" />
+                        <Button x:Name="ReloadButton" Content="↻" ToolTip="刷新"
+                                Width="34" Padding="0,5"
+                                Click="OnReloadClick" />
+                    </StackPanel>
 
-                <ProgressBar x:Name="LoadingBar" Grid.Column="5"
-                             Width="64" Height="4"
-                             Margin="10,0,0,0"
-                             VerticalAlignment="Center"
-                             IsIndeterminate="True"
-                             Visibility="Collapsed" />
-            </Grid>
+                    <Button x:Name="OpenExternalButton" Grid.Column="2" Content="在浏览器打开"
+                            Padding="12,5" Margin="0,0,10,0"
+                            Click="OnOpenExternalClick" />
+
+                    <TextBlock x:Name="StatusText" Grid.Column="3"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"
+                               Style="{DynamicResource PageHintStyle}" />
+
+                    <ProgressBar x:Name="LoadingBar" Grid.Column="4"
+                                 Width="64" Height="4"
+                                 Margin="10,0,0,0"
+                                 VerticalAlignment="Center"
+                                 IsIndeterminate="True"
+                                 Visibility="Collapsed" />
+                </Grid>
+            </StackPanel>
         </Border>
 
         <!-- WpfWebView2 在代码里 new：XAML 标记编译器解析不到该类型。 -->

@@ -20,6 +20,7 @@ public static class AiChatCatalog
         {
             Id = "doubao",
             Name = "豆包",
+            Badge = "豆",
             Group = DomesticGroup,
             HomeUrl = new Uri("https://www.doubao.com/chat/"),
             HostSuffixes = ["doubao.com"],
@@ -29,6 +30,7 @@ public static class AiChatCatalog
         {
             Id = "tongyi",
             Name = "通义千问",
+            Badge = "千",
             Group = DomesticGroup,
             HomeUrl = new Uri("https://tongyi.aliyun.com/qianwen/"),
             HostSuffixes = ["tongyi.aliyun.com"],
@@ -38,6 +40,7 @@ public static class AiChatCatalog
         {
             Id = "deepseek",
             Name = "DeepSeek",
+            Badge = "DS",
             Group = DomesticGroup,
             HomeUrl = new Uri("https://chat.deepseek.com/"),
             HostSuffixes = ["deepseek.com"],
@@ -47,6 +50,7 @@ public static class AiChatCatalog
         {
             Id = "chatglm",
             Name = "智谱清言",
+            Badge = "GLM",
             Group = DomesticGroup,
             HomeUrl = new Uri("https://chatglm.cn/"),
             HostSuffixes = ["chatglm.cn"],
@@ -56,6 +60,7 @@ public static class AiChatCatalog
         {
             Id = "kimi",
             Name = "Kimi",
+            Badge = "K",
             Group = DomesticGroup,
             HomeUrl = new Uri("https://www.kimi.com/"),
             HostSuffixes = ["kimi.com", "kimi.moonshot.cn"],
@@ -65,6 +70,7 @@ public static class AiChatCatalog
         {
             Id = "yiyan",
             Name = "文心一言",
+            Badge = "文",
             Group = DomesticGroup,
             HomeUrl = new Uri("https://yiyan.baidu.com/"),
             HostSuffixes = ["yiyan.baidu.com"],
@@ -74,6 +80,7 @@ public static class AiChatCatalog
         {
             Id = "yuanbao",
             Name = "腾讯元宝",
+            Badge = "元",
             Group = DomesticGroup,
             HomeUrl = new Uri("https://yuanbao.tencent.com/"),
             HostSuffixes = ["yuanbao.tencent.com"],
@@ -83,6 +90,7 @@ public static class AiChatCatalog
         {
             Id = "xinghuo",
             Name = "讯飞星火",
+            Badge = "星",
             Group = DomesticGroup,
             HomeUrl = new Uri("https://xinghuo.xfyun.cn/"),
             HostSuffixes = ["xinghuo.xfyun.cn"],
@@ -92,6 +100,7 @@ public static class AiChatCatalog
         {
             Id = "metaso",
             Name = "秘塔 AI 搜索",
+            Badge = "秘",
             Group = DomesticGroup,
             HomeUrl = new Uri("https://metaso.cn/"),
             HostSuffixes = ["metaso.cn"],
@@ -101,6 +110,7 @@ public static class AiChatCatalog
         {
             Id = "chatgpt",
             Name = "ChatGPT",
+            Badge = "GPT",
             Group = InternationalGroup,
             HomeUrl = new Uri("https://chatgpt.com/"),
             HostSuffixes = ["chatgpt.com"],
@@ -110,6 +120,7 @@ public static class AiChatCatalog
         {
             Id = "claude",
             Name = "Claude",
+            Badge = "Cl",
             Group = InternationalGroup,
             HomeUrl = new Uri("https://claude.ai/"),
             HostSuffixes = ["claude.ai"],
@@ -119,6 +130,7 @@ public static class AiChatCatalog
         {
             Id = "gemini",
             Name = "Gemini",
+            Badge = "Gem",
             Group = InternationalGroup,
             HomeUrl = new Uri("https://gemini.google.com/app"),
             HostSuffixes = ["gemini.google.com"],
@@ -128,6 +140,7 @@ public static class AiChatCatalog
         {
             Id = "grok",
             Name = "Grok",
+            Badge = "Grok",
             Group = InternationalGroup,
             HomeUrl = new Uri("https://grok.com/"),
             HostSuffixes = ["grok.com"],
@@ -137,6 +150,7 @@ public static class AiChatCatalog
         {
             Id = "copilot",
             Name = "Microsoft Copilot",
+            Badge = "Co",
             Group = InternationalGroup,
             HomeUrl = new Uri("https://copilot.microsoft.com/"),
             HostSuffixes = ["copilot.microsoft.com"],
@@ -146,6 +160,7 @@ public static class AiChatCatalog
         {
             Id = "perplexity",
             Name = "Perplexity",
+            Badge = "Ppl",
             Group = InternationalGroup,
             HomeUrl = new Uri("https://www.perplexity.ai/"),
             HostSuffixes = ["perplexity.ai"],
@@ -155,6 +170,7 @@ public static class AiChatCatalog
         {
             Id = "mistral",
             Name = "Mistral Le Chat",
+            Badge = "M",
             Group = InternationalGroup,
             HomeUrl = new Uri("https://chat.mistral.ai/"),
             HostSuffixes = ["chat.mistral.ai"],
@@ -164,6 +180,7 @@ public static class AiChatCatalog
         {
             Id = "poe",
             Name = "Poe",
+            Badge = "Poe",
             Group = InternationalGroup,
             HomeUrl = new Uri("https://poe.com/"),
             HostSuffixes = ["poe.com"],
@@ -173,6 +190,7 @@ public static class AiChatCatalog
         {
             Id = "qwen",
             Name = "Qwen Chat",
+            Badge = "Q",
             Group = InternationalGroup,
             HomeUrl = new Uri("https://chat.qwen.ai/"),
             HostSuffixes = ["chat.qwen.ai", "qwen.ai"],

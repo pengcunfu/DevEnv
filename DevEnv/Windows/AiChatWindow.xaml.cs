@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Threading;
 using DevEnv.Core;
 using DevEnv.Core.AiChat.Models;
@@ -51,10 +50,12 @@ public partial class AiChatWindow : Window
         _browser.AllowExternalDrop = true;
         BrowserHost.Children.Add(_browser);
 
-        var view = new ListCollectionView(AiChatCatalog.All.ToList());
-        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(AiChatSite.Group)));
-        SiteCombo.ItemsSource = view;
-
+        DomesticList.ItemsSource = AiChatCatalog.All
+            .Where(site => site.Group == AiChatCatalog.DomesticGroup)
+            .ToList();
+        InternationalList.ItemsSource = AiChatCatalog.All
+            .Where(site => site.Group == AiChatCatalog.InternationalGroup)
+            .ToList();
         _saveUrlTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
         {
             Interval = TimeSpan.FromMilliseconds(600),
@@ -163,7 +164,17 @@ public partial class AiChatWindow : Window
         _suppressSiteChange = suppressEvent;
         try
         {
-            SiteCombo.SelectedItem = site;
+            ListBox target = site.Group == AiChatCatalog.DomesticGroup
+                ? DomesticList
+                : InternationalList;
+            ListBox other = ReferenceEquals(target, DomesticList)
+                ? InternationalList
+                : DomesticList;
+
+            // 两个列表共享单选语义：先清掉另一组，再选中目标组。
+            other.SelectedItem = null;
+            target.SelectedItem = site;
+            target.ScrollIntoView(site);
         }
         finally
         {
@@ -186,7 +197,9 @@ public partial class AiChatWindow : Window
 
     private void OnSiteChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_suppressSiteChange || SiteCombo.SelectedItem is not AiChatSite site)
+        if (_suppressSiteChange)
+            return;
+        if (sender is not ListBox list || list.SelectedItem is not AiChatSite site)
             return;
 
         _ = SwitchSiteAsync(site);
@@ -197,7 +210,7 @@ public partial class AiChatWindow : Window
         try
         {
             CoreServices.AiChat.SetLastSiteId(site.Id);
-            UpdateTitle(site);
+            SelectSite(site, suppressEvent: true);
             if (!_initialized)
                 return;
 
@@ -565,7 +578,7 @@ public partial class AiChatWindow : Window
 
     #region 自检探针
 
-    internal int SiteItemCount => SiteCombo.Items.Count;
+    internal int SiteItemCount => DomesticList.Items.Count + InternationalList.Items.Count;
 
     internal bool IsWebViewReady => _initialized && _browser.CoreWebView2 is not null;
 

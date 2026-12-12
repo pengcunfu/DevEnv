@@ -7,7 +7,7 @@
 ## [2.2.2] - 2026-12-12
 
 ### Added
-- 新增「AI 助手」独立窗口：`DevEnv.Core/AiChat` 提供站点目录（豆包、通义千问、DeepSeek、智谱清言、Kimi、文心一言、腾讯元宝、讯飞星火、秘塔，以及 ChatGPT、Claude、Gemini、Grok、Microsoft Copilot、Perplexity、Mistral Le Chat、Poe、Qwen Chat）、URL 规整与配置读写；`DevEnv/Windows/AiChatWindow` 使用独立 WebView2，按国内 / 国际分组切换站点，单 WebView 导航以降低内存，按站点记住上次访问地址，关闭窗口时释放浏览器控件
+- 新增「AI 助手」独立窗口：`DevEnv.Core/AiChat` 提供站点目录（豆包、通义千问、DeepSeek、智谱清言、Kimi、文心一言、腾讯元宝、讯飞星火、秘塔，以及 ChatGPT、Claude、Gemini、Grok、Microsoft Copilot、Perplexity、Mistral Le Chat、Poe、Qwen Chat）、URL 规整与配置读写；`DevEnv/Windows/AiChatWindow` 使用独立 WebView2，顶部按国内 / 国际分组显示站点图标，点图标直接切站；单 WebView 导航以降低内存，按站点记住上次访问地址，关闭窗口时释放浏览器控件
 - 全局快捷键 `Ctrl+Alt+I`（`Config.AiChatHotkey`）与菜单入口「内置工具 → 窗口入口 → AI 助手」；设置页「快捷键」增加录制项，bridge 新增 `aichat.open`
 - 新增 `--aichat-check` 自检探针与 AI 站点目录 / 配置 / URL 规整单元测试；`--webui-full-check` 增加 AI 助手菜单入口与快捷键保存往返检查
 
