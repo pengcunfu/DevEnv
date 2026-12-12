@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { rpc } from '@/bridge/rpc'
 import type { ClipboardEntry, ClipboardStats } from '@/bridge/contracts'
+import BackButton from '@/components/chrome/BackButton.vue'
 import { confirmAction } from '@/utils/tools'
 
 const entries = ref<ClipboardEntry[]>([])
@@ -102,6 +103,7 @@ onBeforeUnmount(() => {
       <div class="actions">
         <el-button @click="exportHistory">导出文本</el-button>
         <el-button @click="load">刷新</el-button>
+        <BackButton />
       </div>
     </header>
 
@@ -200,6 +202,7 @@ onBeforeUnmount(() => {
 
 .actions {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 

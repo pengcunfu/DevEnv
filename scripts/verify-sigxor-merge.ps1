@@ -74,7 +74,7 @@ $mismatch = @()
 $checked = 0
 
 # 有意删除的文件：与 DevEnv 现有基础设施重复，或与宿主入口冲突。
-# 删除原因见 AGENTS.md 的 SigXor 约定一节。
+# 删除原因见 docs/agents/sigxor.md 的基础设施与宿主接线一节。
 $expectedMissing = @(
     'UI\App.xaml',                       # 独立 Application → 并入 DevEnv.Host.App
     'UI\App.xaml.cs',                    # 同上

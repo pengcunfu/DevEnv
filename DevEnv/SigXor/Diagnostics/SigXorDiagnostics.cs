@@ -13,7 +13,7 @@ namespace DevEnv.Host.SigXor.Diagnostics;
 ///   DevEnv.exe --sigxor-theme-smoke [报告路径]    深浅主题切换是否生效
 ///   DevEnv.exe --sigxor-check [报告路径]          以上全部
 ///
-/// 为什么要探针：WPF 的页面级 XAML 异常是静默的（AGENTS.md 第 12 条），
+/// 为什么要探针：WPF 的页面级 XAML 异常是静默的（见 AGENTS.md 的 WPF 细则），
 /// 窗口不显示但没有报错。合并进来的 SigXor 有 34 个窗口 / 视图，
 /// 靠肉眼点菜单验证不现实，必须有可重复的自动检查。
 /// </summary>

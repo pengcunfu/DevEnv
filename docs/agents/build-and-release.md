@@ -1,0 +1,78 @@
+# 构建、测试与发布参考
+
+> AGENTS.md 的参考文档，覆盖日常命令、版本号校验、发布参数、测试约定与发版后同步官网。
+> 通用硬性约定见 [AGENTS.md](../../AGENTS.md)。
+
+## 常用命令
+
+```bash
+make build                        # 构建全部（Release，= dotnet build DevEnv.sln -c Release）；产物在各项目的 bin/Release
+make webui                        # 构建 Vue 单页壳（首次 npm install，之后 npm run build）
+make run                          # 以 Debug 配置编译并运行主程序（自带增量编译，改完代码直接用它，不必先 make build）
+make test                         # 跑单元测试（DevEnv.Tests，xunit，Release）
+make verify                       # 校验 VERSION / csproj / CHANGELOG 三处一致
+make publish                      # 框架依赖单文件发布到 publish/win-x64/（约 50 MB）
+make package                      # 便携 app zip + NSIS 安装程序 + 3 个组件 zip + latest.json → publish/release/
+make web                          # 官网 / 文档站本地预览（vite dev server）
+make deploy-web                   # 官网 / 文档站构建并部署到 Cloudflare Pages（仅本机执行，不走 CI）
+```
+
+调试主程序时可用环境变量直接启动到指定页：`DEVENV_START_PAGE=lava make run`（`devenv` / `lava` 显示主窗口对应工作区，`network` / `processes` / `services` / `ports` / `speed` / `net-repair` / `arp-guard` 等进入对应工具路由，`settings` / `about` 进入对应页面）。
+
+**改完代码直接 `make run`，不需要先单独 `make build`**：`make run` 会先构建 `webui`、执行 `scripts/stop-app.ps1` 停掉正在运行的实例，再以 Debug 增量编译并启动主程序，本身就带编译效果。`make build` 固定写入 Release 输出并构建整个解决方案（含测试工程），`make test` 跑单元测试；发布前的 Release 全量编译检查与测试仍用这两个目标，日常开发调试用 `make run` 即可。两个目标都会先停掉正在运行的 `DevEnv.exe`（含托盘实例），所以不会出现输出文件被占用导致 `dotnet build` 失败；脚本以 `--updater` 开头的更新器助手进程会跳过。
+
+## Makefile
+
+`Makefile` 必须保持纯 ASCII。GNU Make 在 Windows 上会转码 makefile 里的非 ASCII 文本，UTF-8 注释和字符串在 `make help` 里会变成乱码。自检：
+
+```bash
+LC_ALL=C grep -c '[^ -~\t]' Makefile
+```
+
+结果必须是 `0`。中文说明写到脚本或文档里，不要写进 Makefile。
+
+## 版本号
+
+版本号有三处单一事实来源，必须同改：
+
+- `VERSION`
+- `DevEnv/DevEnv.csproj` 的 `Version` / `AssemblyVersion` / `FileVersion` / `InformationalVersion`（后两者形如 `X.Y.Z.0`）
+- `CHANGELOG.md` 里的 `## [x.y.z] - 日期`
+
+改完跑 `make verify`；CI 会重复校验同一件事，不一致就构建失败。
+
+## 发布
+
+发布固定用 `--no-self-contained`：`.NET 10` SDK 在 `PublishSingleFile=true` 时会推断 `SelfContained=true`，而 `--self-contained false` 的空格写法不会被转发为显式 `false`，会把整个 Desktop Runtime 打进 exe（约 255 MB）。脚本、CI 与本机发布统一写 `--no-self-contained`。
+
+发布的完整流程（便携 zip、组件 zip、安装程序、GitHub Release）见 `website/guide/releases.md`；组件与更新器细节见 [components-and-updates.md](components-and-updates.md)。
+
+## 构建产物与依赖
+
+- 构建产物保留在各项目目录：使用 .NET SDK 默认的 `<项目目录>/bin/`、`<项目目录>/obj/`，不要通过 `Directory.Build.props` 或 csproj 重定向到仓库根目录。
+- 仓库不保留 `global.json`，使用本机安装且支持 .NET 10 的 SDK。
+- 根目录的 `Directory.Build.props` 只放跨项目共用的构建开关（当前只有本机 `NuGetAudit=false`，CI 仍开启审计），不要在里面重定向输出目录。
+- **构建产物不入库**。`website/` 的 `.gitignore` 已忽略 `node_modules`、`dist` 等；`DevEnv.Core/LavaEnv/Resources/tools/7zr.exe` 是**故意入库**的例外：它让 CI 全新克隆也能解压 7z / tar.gz。WxMedia 与 WiFi 密码查看器已改为 C# + Vue，不再有 `DevEnv/Resources/apps/*.exe` 或预编译 C++ 小工具。
+
+## 测试
+
+**服务层逻辑改动要配测试**。`DevEnv.Tests` 只引用 `DevEnv.Core`，测纯函数、序列化与文件 / 路径处理；测不了的东西（注册表、提权、进程、界面）不要硬写，要测就把逻辑抽成可注入的纯函数。
+
+- 涉及格式化的断言必须锁 `InvariantCulture`（见 `InvariantCultureScope`），否则换个语言环境就红。
+- 测试文件放在 `DevEnv.Tests/` 根目录，一个被测类型一个文件。
+- `make test` 执行，CI 发版前也会跑。
+
+## 发版后同步官网
+
+程序发版后必须同步官网并重新部署。GitHub Release 成功后检查 `website/`：
+
+- 必改：`guide/getting-started.md` 与 `guide/releases.md` 的当前版本号、安装程序 / 便携包直达链接（版本资产名形如 `DevEnv-<ver>-win-x64-setup.exe`）。
+- 按需改：用户可见功能、安装方式或数据目录有变化时，同步 `guide/features.md` 与对应工具页；不要留下「独立窗口」「启动器」「WPF 工具窗」等旧界面描述，所有工具、设置、关于、剪贴板与预览都是主窗口内的 SPA 路由。
+- 首页 / 页脚版本号由 `website/vite.config.ts` 读取仓库根 `VERSION` 自动注入，不需要手改。
+- 部署：`make deploy-web`（等价 `website/deploy.ps1`），项目 `devenv-docs` → https://devenv.cn/。官网不走 CI，必须本机执行；部署前可 `cd website && npm run build && npm run preview` 本地检查。详细步骤见 `website/guide/releases.md` 的「同步官网并部署」。
+
+## 文档站
+
+文档站不用 VitePress。`website/` 是 Vue 3 + Vite 官网：首页为 Vue 组件，指南正文继续维护在 `website/guide/**/*.md`，由 `src/docs/markdown.ts` 渲染。不要为了加文档重新引入 VitePress 或把正文改成 Vue 组件。
+
+模块级功能改动要同步 `website/guide/` 下对应指南与 `CHANGELOG.md`。

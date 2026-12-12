@@ -146,7 +146,7 @@ make package   # 便携 zip + NSIS 安装程序 + 组件包 + latest.json
 
 ## 参与贡献
 
-欢迎提交 [Issue](https://github.com/pengcunfu/devenv.cn/issues) 与 Pull Request。开始改动前请阅读 [AGENTS.md](AGENTS.md)，其中记录了项目结构、构建约定与各模块的实现约束。
+欢迎提交 [Issue](https://github.com/pengcunfu/devenv.cn/issues) 与 Pull Request。开始改动前请阅读 [AGENTS.md](AGENTS.md)，其中记录了项目结构、常用命令、硬性约定与 `docs/agents/` 参考文档索引。
 
 - 提交信息使用中文，格式为「`类型: 标题`」加正文说明
 - 服务层逻辑改动请补充单元测试
