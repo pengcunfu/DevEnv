@@ -160,7 +160,12 @@ make deploy-web                   # 官网 / 文档站构建并部署到 Cloudfl
 12. **页面级 XAML 异常是静默的**。视图加载失败不会弹窗，只会整页不显示；排查先看 `%LOCALAPPDATA%\DevEnv\crash.log`。
 13. **工具走 SPA 路由，不再开 WPF 工具窗**。所有工具、设置、关于、剪贴板与文件预览都在主窗口的单个 WebView2 内切换；熔岩翻译固定使用独立 `TranslatorWindow` + WebView2；`ToolWindowHost` / `ToolWindow` 与旧工具 / 剪贴板视图已删除，不要恢复。截图 / OCR / 取色 / 语音浮层保持原生。
 14. **样式不能跨兄弟类型 `BasedOn`**。WPF 只允许 `BasedOn` 自己或自己的基类；`CheckBox` 与 `RadioButton` 互不为基类，公共部分必须抽到 `ToggleButton` 基样式上。
-15. **服务层逻辑改动要配测试**。`DevEnv.Tests` 只引用 `DevEnv.Core`，测纯函数、序列化与文件/路径处理；测不了的东西（注册表、提权、进程、界面）不要硬写，要测就把逻辑抽成可注入的纯函数。涉及格式化的断言必须锁 `InvariantCulture`（见 `InvariantCultureScope`），否则换个语言环境就红。测试文件放在 `DevEnv.Tests/` 根目录，一个被测类型一个文件。**当前测试用例已整体移除，只保留测试工程与辅助设施，待统一重写；重写时仍按本约定执行**。
+15. **服务层逻辑改动要配测试**。`DevEnv.Tests` 只引用 `DevEnv.Core`，测纯函数、序列化与文件/路径处理；测不了的东西（注册表、提权、进程、界面）不要硬写，要测就把逻辑抽成可注入的纯函数。涉及格式化的断言必须锁 `InvariantCulture`（见 `InvariantCultureScope`），否则换个语言环境就红。测试文件放在 `DevEnv.Tests/` 根目录，一个被测类型一个文件。`make test` 执行，CI 发版前也会跑。
 16. **文档站不用 VitePress**。`website/` 是 Vue 3 + Vite 官网：首页为 Vue 组件，指南正文继续维护在 `website/guide/**/*.md`，由 `src/docs/markdown.ts` 渲染。不要为了加文档重新引入 VitePress 或把正文改成 Vue 组件。
 17. **用户数据与配置统一放在 `文档\FNSoftware\DevEnv\`**。宿主 `data.json`、熔岩环境配置与各模块配置都放这里，模块用子目录区分（如 `Translator/`、`Clipboard/`、`ContextMenu/`）；不要在用户主目录（如 `%USERPROFILE%\.lava_translator`）或 `文档\FNSoftware\` 下给功能模块另建独立目录。`文档\FNSoftware\SigXor`（文件预览 / 语音 / OCR 模块）与 `%LOCALAPPDATA%\DevEnv` 下的缓存、组件与更新产物是既有例外。
 18. **WPF 菜单不能当主菜单**。`Themes/Controls.xaml` 的隐式 `Menu` 样式设了 `IsMainMenu="False"`：Alt 在本程序里是全局键（右 Alt 语音键，语音键也可配置成左 Alt），保留主菜单会让单独按一下 Alt 抬起时把键盘焦点从编辑框移到菜单栏，之后输入的字符被当成访问键吞掉。`Alt + 字母` 访问键不受影响；不要改成 `True`。Vue 菜单栏不依赖 WPF 菜单样式。
+19. **程序发版后必须同步官网并重新部署**。GitHub Release 成功后检查 `website/`：
+    - 必改：`guide/getting-started.md` 与 `guide/releases.md` 的当前版本号、安装程序 / 便携包直达链接（版本资产名形如 `DevEnv-<ver>-win-x64-setup.exe`）。
+    - 按需改：用户可见功能、安装方式或数据目录有变化时，同步 `guide/features.md` 与对应工具页；不要留下「独立窗口」「启动器」「WPF 工具窗」等旧界面描述，所有工具、设置、关于、剪贴板与预览都是主窗口内的 SPA 路由。
+    - 首页 / 页脚版本号由 `website/vite.config.ts` 读取仓库根 `VERSION` 自动注入，不需要手改。
+    - 部署：`make deploy-web`（等价 `website/deploy.ps1`），项目 `devenv-docs` → https://devenv.cn/。官网不走 CI，必须本机执行；部署前可 `cd website && npm run build && npm run preview` 本地检查。详细步骤见 `website/guide/releases.md` 的「同步官网并部署」。

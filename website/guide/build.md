@@ -4,9 +4,10 @@
 
 - Windows 10+
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)（使用本机安装的 SDK，不通过 `global.json` 固定版本）
+- [Node.js 20+](https://nodejs.org/) 与 npm（构建 `webui/` Vue 单页，`make build` 会先执行它）
 - Git
 
-界面是原生 WPF，构建与运行不需要 Node.js。只有克隆文档站并本地预览时才需要 Node.js 20+。
+界面是 WPF 薄宿主（托盘、热键、原生浮层、翻译窗）加单个 WebView2 承载的 Vue 3 单页（`webui/`）。`DevEnv.csproj` 会把 `webui/dist` 以嵌入资源编译进 exe，所以构建程序前必须先构建前端；`make build` 已自动处理。只改 C# 且 `webui/dist` 已存在时，直接 `dotnet build` 也可以。
 
 ## 克隆与运行（开发）
 
@@ -16,7 +17,7 @@ cd DevEnv
 
 make build   # 构建整个解决方案，等价于 dotnet build DevEnv.sln -c Release
 
-# 编译并运行主程序（WPF），等价于 dotnet run --project DevEnv/DevEnv.csproj -c Debug
+# 编译并运行主程序（WPF 薄宿主 + Vue 单页），等价于 dotnet run --project DevEnv/DevEnv.csproj -c Debug
 make run
 ```
 
@@ -26,7 +27,7 @@ make run
 
 编译产物位于各项目自己的 `bin/`、`obj/` 目录，例如 `DevEnv/bin/Release/net10.0-windows/DevEnv.exe`、`DevEnv.Core/bin/Release/net10.0-windows/`。`make clean` 会清理各项目产物，并兼容清理旧的仓库根目录 `bin/`、`obj/` 残留。
 
-设置 `DarkMode` 为 true（或在「设置」对话框中勾选深色模式）即可切换深色主题。调试时可用环境变量直接启动到指定页：`DEVENV_START_PAGE=lava make run`。
+设置页的「常规」可以切换深色模式。调试时可用环境变量直接启动到指定页：`DEVENV_START_PAGE=lava make run`。
 
 ## 本地发布（单文件）
 

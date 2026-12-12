@@ -1,6 +1,6 @@
 # 断网修复 · 快速开始
 
-从启动器顶部「实用工具 → 系统维护 → 断网修复」打开独立窗口。工具只检查与修复本机网络设置，不上传任何数据，也不会改动第三方软件。
+从主窗口顶部「实用工具 → 系统维护 → 断网修复」打开对应页面。工具只检查与修复本机网络设置，不上传任何数据，也不会改动第三方软件。
 
 ## 一键诊断
 
@@ -59,7 +59,7 @@ Winsock 与 TCP/IP 重置需要重启电脑后完全生效。修复完成后按�
 ## 自检
 
 ```bash
-DevEnv\bin\Release\net10.0-windows\DevEnv.exe --network-repair-check %TEMP%\netrepair.txt
+DevEnv\bin\Release\net10.0-windows\DevEnv.exe --webui-full-check %TEMP%\webui-full.txt
 ```
 
-探针只做只读检测（适配器、DNS、代理、Hosts 与历史记录），打开工具窗并等待一次自动诊断完成，不会修改系统。
+完整探针只做只读检测（适配器、DNS、代理、Hosts 与历史记录），打开断网修复页面并等待一次自动诊断完成，不会修改系统。

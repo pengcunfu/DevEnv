@@ -3,11 +3,11 @@
 燧岚开发盒子通过 [GitHub Releases](https://github.com/pengcunfu/devenv.cn/releases) 以 **便携 zip + 自研自更新** 分发 Windows 64 位版本。
 
 ::: tip 最新版本下载
-当前版本 **v1.4.2**，仓库已公开。
+当前版本 **v2.1.0**，仓库已公开。
 
 - 最新版下载页：[github.com/pengcunfu/devenv.cn/releases/latest](https://github.com/pengcunfu/devenv.cn/releases/latest)
-- v1.4.2 安装程序直达：[DevEnv-1.4.2-win-x64-setup.exe](https://github.com/pengcunfu/devenv.cn/releases/download/v1.4.2/DevEnv-1.4.2-win-x64-setup.exe)
-- v1.4.2 便携包直达：[DevEnv-1.4.2-win-x64.zip](https://github.com/pengcunfu/devenv.cn/releases/download/v1.4.2/DevEnv-1.4.2-win-x64.zip)
+- v2.1.0 安装程序直达：[DevEnv-2.1.0-win-x64-setup.exe](https://github.com/pengcunfu/devenv.cn/releases/download/v2.1.0/DevEnv-2.1.0-win-x64-setup.exe)
+- v2.1.0 便携包直达：[DevEnv-2.1.0-win-x64.zip](https://github.com/pengcunfu/devenv.cn/releases/download/v2.1.0/DevEnv-2.1.0-win-x64.zip)
 :::
 
 ## 用户：如何安装与更新
@@ -57,22 +57,22 @@
 
 | 文件 | 字段 |
 |------|------|
-| `VERSION` | 纯文本，如 `1.3.0` |
+| `VERSION` | 纯文本，如 `2.2.0` |
 | `DevEnv/DevEnv.csproj` | `<Version>`、`<AssemblyVersion>`、`<FileVersion>`、`<InformationalVersion>` |
-| `CHANGELOG.md` | `## [1.3.0] - YYYY-MM-DD` |
+| `CHANGELOG.md` | `## [2.2.0] - YYYY-MM-DD` |
 
-Git 标签格式为 **`v` + 上述版本号**（例如 `v1.3.0`）。Release 工作流会校验：标签 ↔ `VERSION` ↔ `csproj` ↔ `CHANGELOG`，任一不一致则构建失败。
+Git 标签格式为 **`v` + 上述版本号**（例如 `v2.2.0`）。Release 工作流会校验：标签 ↔ `VERSION` ↔ `csproj` ↔ `CHANGELOG`，任一不一致则构建失败。
 
 ### 1. 更新版本与日志
 
-1. 将 `VERSION` 改为新版本号（如 `1.4.2`）
+1. 将 `VERSION` 改为新版本号（如 `2.2.0`）
 2. 同步 `DevEnv/DevEnv.csproj` 中所有版本属性（`AssemblyVersion` / `FileVersion` 一般为 `X.Y.Z.0`）
-3. 在 `CHANGELOG.md` 增加 `## [1.4.2] - 日期` 并写好变更说明
+3. 在 `CHANGELOG.md` 增加 `## [2.2.0] - 日期` 并写好变更说明
 
 ### 2. 本地校验（推荐）
 
 ```powershell
-.\scripts\verify-version.ps1 -Tag v1.4.2
+.\scripts\verify-version.ps1 -Tag v2.2.0
 ```
 
 ### 3. 本地打包（可选）
@@ -87,10 +87,10 @@ make package
 
 ```bash
 git add VERSION DevEnv/DevEnv.csproj CHANGELOG.md
-git commit -m "杂项: 版本号升至 1.4.2"
-git tag v1.4.2
+git commit -m "杂项: 版本号升至 2.2.0"
+git tag v2.2.0
 git push origin master
-git push origin v1.4.2
+git push origin v2.2.0
 ```
 
 推送以 `v` 开头的标签（`v*.*.*`）会触发 [release.yml](https://github.com/pengcunfu/devenv.cn/blob/master/.github/workflows/release.yml)：
@@ -103,11 +103,26 @@ git push origin v1.4.2
 
 ### 5. 手动触发（可选）
 
-Actions → **Release** → **Run workflow**，输入标签如 `v1.4.2`（须与当前 `VERSION` 文件一致）。
+Actions → **Release** → **Run workflow**，输入标签如 `v2.2.0`（须与当前 `VERSION` 文件一致）。
 
 ::: warning
 手动发版前请先提交版本号与 CHANGELOG 的修改；工作流不会自动改版本文件。
 :::
+
+### 6. 同步官网并部署
+
+GitHub Release 成功后，检查官网 `website/` 是否需要更新：
+
+1. `guide/getting-started.md`：当前版本号，以及安装程序 / 便携包的直达下载链接
+2. `guide/releases.md`：当前版本号与直达链接
+3. 用户可见功能、安装方式或数据目录有变化时，更新 `guide/features.md` 与对应工具页
+4. 首页 / 页脚的版本号由 `website/vite.config.ts` 读取仓库根 `VERSION` 自动注入，不需要手改
+
+```bash
+make deploy-web
+```
+
+该命令构建 `website/` 并部署到 Cloudflare Pages 项目 `devenv-docs`（https://devenv.cn/）。部署前可先 `cd website && npm run build && npm run preview` 本地检查。官网不经过 GitHub Actions，必须在本机执行部署。
 
 ## 产物说明
 

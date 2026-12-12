@@ -1,6 +1,6 @@
 # ARP 防护 · 快速开始
 
-从启动器顶部「实用工具 → 系统维护 → ARP 防护」打开独立窗口。工具只读取本机的 IPv4 ARP 表并在需要时写入静态 ARP 条目，不抓包、不安装驱动、不上传任何数据。
+从主窗口顶部「实用工具 → 系统维护 → ARP 防护」打开对应页面。工具只读取本机的 IPv4 ARP 表并在需要时写入静态 ARP 条目，不抓包、不安装驱动、不上传任何数据。
 
 ## 用途
 
@@ -52,7 +52,7 @@
 ## 自检
 
 ```bash
-DevEnv\bin\Release\net10.0-windows\DevEnv.exe --arp-guard-check %TEMP%\arpguard.txt
+DevEnv\bin\Release\net10.0-windows\DevEnv.exe --webui-full-check %TEMP%\webui-full.txt
 ```
 
-验证工具窗加载、ARP 表读取与地址解析、两个页签切换，以及没有数据绑定错误。
+完整探针会打开 ARP 页面，验证 ARP 表读取与地址解析、页签切换，以及没有数据绑定错误。

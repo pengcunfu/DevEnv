@@ -113,7 +113,7 @@ export const sidebarGroups: SidebarGroup[] = [
         text: '小工具',
         path: '/guide/lava/tools',
         description:
-          '熔岩环境工具栏提供环境变量、应用目录、数据目录等快捷入口；JSON、Hosts、图像转换与文件哈希等工具已归入启动器顶部「实用工具」菜单。',
+          '熔岩环境工具栏提供环境变量、应用目录、数据目录等快捷入口；JSON、Hosts、图像转换与文件哈希等工具已归入主窗口顶部「实用工具」菜单。',
       },
       {
         text: '数据目录',

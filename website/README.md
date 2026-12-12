@@ -66,3 +66,14 @@ make deploy-web      # 或在仓库根目录执行，等价
 需要已登录 wrangler（未登录会自动打开浏览器），或设置 `CLOUDFLARE_API_TOKEN`（建议同时设置 `CLOUDFLARE_ACCOUNT_ID`）。主站 Cloudflare Pages 项目名为 `devenv-docs`，自定义域为 `devenv.cn`；旧文档镜像项目为 `devbox-docs`（`docs.devenv.cn`），需要时用 `deploy.ps1 -ProjectName devbox-docs` 单独部署。
 
 文档站不经过 GitHub Actions：推送只提交源码，发布由本机手动执行上面的命令。
+
+## 程序发版后同步官网
+
+GitHub Release 成功后按顺序检查：
+
+1. `guide/getting-started.md`：当前版本号，以及安装程序 / 便携包直达链接。
+2. `guide/releases.md`：当前版本号与直达链接。
+3. 用户可见功能、安装方式或数据目录有变化时，更新 `guide/features.md` 与对应工具页。
+4. 首页与页脚版本号由 `vite.config.ts` 读取仓库根 `VERSION` 自动注入，不需要手改。
+
+然后执行 `npm run deploy`（或仓库根 `make deploy-web`）部署到 Cloudflare Pages 项目 `devenv-docs`。部署前可先 `npm run build && npm run preview` 本地检查。

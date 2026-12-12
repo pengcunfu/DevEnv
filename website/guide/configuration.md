@@ -22,12 +22,12 @@
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `TrayIcon` | bool | 启用托盘；关闭窗口时隐藏到托盘后台运行（无边框窗口右上角 ✕ 与 Alt+F4 均生效） |
+| `TrayIcon` | bool | 启用托盘；主窗口按 `Esc` / `Win` 键收起后驻留托盘后台运行 |
 | `SelfStarting` | bool | 是否开机自启（写入注册表 Run 项） |
 | `BaseEnvPath` | string | 开发环境根目录 |
 | `Language` | string | 界面语言，如 `zh-CN` |
 | `DarkMode` | bool | 深色模式 |
-| `ShowWindowHotkey` | string | 显示主窗口（启动器）的全局组合键，默认 `Ctrl+Alt+D` |
+| `ShowWindowHotkey` | string | 显示主窗口的全局组合键，默认 `Ctrl+Alt+D` |
 | `ClipboardHotkey` | string | 全局打开熔岩剪贴板的组合键，默认 `Ctrl+Space` |
 | `TranslatorHotkey` | string | 全局打开熔岩翻译的组合键，默认 `Alt+Space` |
 | `DevServiceView` | string | 开发环境页的视图模式：`table`（表格）或 `card`（卡片），由页面「视图」菜单切换并自动保存 |
@@ -62,7 +62,7 @@
 | `StopCommand` | string | 可选，停止命令；留空时直接结束进程树 |
 | `ProcessName` | string | 可选，进程名（不含 `.exe`）；留空时会从启动命令推断，并按工作目录校验；npm / node / python 等共享进程建议手动填写 |
 
-服务的标准输出与错误输出会实时写入 `文档\FNSoftware\DevEnv\logs\`，文件名形如 `<服务名>-<Id>.log`，每次启动重新写入；页面上的「日志」按钮是查看同一份内容的实时窗口。
+服务的标准输出与错误输出会实时写入 `文档\FNSoftware\DevEnv\logs\`，文件名形如 `<服务名>-<Id>.log`，每次启动重新写入；页面上的「日志」按钮打开同一份内容的实时日志视图。
 
 同目录下的 `config.json` 属于熔岩环境模块（下载路径等），与主程序 `data.json` 分开。熔岩的镜像清单另存为同目录的 `mirrors_config.json`，可直接编辑，详见 [下载与环境](./lava/download.md#自定义镜像清单)。
 
