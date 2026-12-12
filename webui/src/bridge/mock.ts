@@ -79,6 +79,23 @@ export function handleMockRequest(request: { id: number; method: string; params?
         canUpdate: false,
       }
 
+    case 'update.status':
+      return {
+        isInstalled: false,
+        canUpdate: false,
+        hasBackup: false,
+        currentVersion: '0.0.0-dev',
+        pendingVersion: null,
+        downloading: false,
+        readyToApply: false,
+        downloadProgress: 0,
+        error: null,
+      }
+
+    case 'update.download':
+    case 'update.apply':
+      return { ok: false, message: '浏览器模拟环境不支持自动更新' }
+
     case 'shell.openUrl':
     case 'shell.openLogs':
       return { ok: true, message: '已打开（浏览器模拟）' }

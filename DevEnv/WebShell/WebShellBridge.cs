@@ -1424,6 +1424,21 @@ internal sealed class WebShellBridge : IDisposable
                 };
             }
 
+            case "update.status":
+                return CoreServices.Update.GetStatus();
+
+            case "update.download":
+            {
+                OperationResult result = CoreServices.Update.StartDownload();
+                return new OperationDto { Ok = result.Ok, Message = result.DisplayMessage };
+            }
+
+            case "update.apply":
+            {
+                OperationResult result = CoreServices.Update.ApplyAndRestart();
+                return new OperationDto { Ok = result.Ok, Message = result.DisplayMessage };
+            }
+
             case "shell.openUrl":
             {
                 string url = GetString(parameters, "url") ?? "";
@@ -1590,7 +1605,7 @@ internal sealed class WebShellBridge : IDisposable
         theme = ThemeManager.IsDark ? "dark" : "light",
     };
 
-    private static CatalogDto BuildCatalog()
+    private CatalogDto BuildCatalog()
     {
         Dictionary<string, string> tools = ToolCatalog.Tools
             .ToDictionary(tool => tool.Id, tool => tool.Title, StringComparer.OrdinalIgnoreCase);
@@ -1608,7 +1623,7 @@ internal sealed class WebShellBridge : IDisposable
         };
     }
 
-    private static CatalogGroupDto BuildSystemGroup()
+    private CatalogGroupDto BuildSystemGroup()
     {
         List<ToolInfo> tools = CoreServices.Shortcuts.GetSystemTools().ToList();
         List<CatalogCategoryDto> categories = tools
@@ -1623,6 +1638,7 @@ internal sealed class WebShellBridge : IDisposable
                     Category = tool.Category,
                     Description = tool.Description,
                     Glyph = "",
+                    IconUrl = ResolveIconUrl(tool.IconPath),
                     Color = CategoryColors.GetValueOrDefault(tool.Category, "#2563EB"),
                     Action = MigratedSystemToolRoutes.TryGetValue(tool.Key, out string? route) ? "route" : "system",
                     Route = MigratedSystemToolRoutes.GetValueOrDefault(tool.Key),
@@ -1636,6 +1652,16 @@ internal sealed class WebShellBridge : IDisposable
             Title = "系统工具",
             Categories = categories,
         };
+    }
+
+    /// <summary>系统工具图标经 files.local 提供，先把文件登记到白名单再返回 URL。</summary>
+    private string? ResolveIconUrl(string? iconPath)
+    {
+        if (string.IsNullOrWhiteSpace(iconPath) || !File.Exists(iconPath))
+            return null;
+
+        _window.FileServer?.Authorize(iconPath);
+        return "https://files.local/get?path=" + Uri.EscapeDataString(iconPath);
     }
 
     private static CatalogGroupDto BuildDefinitionGroup(

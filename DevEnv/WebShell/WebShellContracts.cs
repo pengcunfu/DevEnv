@@ -38,6 +38,9 @@ internal sealed class CatalogItemDto
     public string Glyph { get; init; } = "";
     public string Color { get; init; } = "#2563EB";
 
+    /// <summary>系统工具的真实图标 URL（files.local），有值时前端优先显示图片。</summary>
+    public string? IconUrl { get; init; }
+
     /// <summary>tool / system / translator / clipboard / route / placeholder。</summary>
     public required string Action { get; init; }
 

@@ -22,6 +22,8 @@ export interface CatalogItem {
   description: string
   glyph: string
   color: string
+  /** 系统工具的真实图标（files.local），有值时优先显示图片。 */
+  iconUrl?: string | null
   action: CatalogAction
   route?: string
 }
@@ -142,6 +144,18 @@ export interface UpdateCheckResult {
   currentVersion?: string
   pendingVersion?: string | null
   canUpdate?: boolean
+}
+
+export interface UpdateStatus {
+  isInstalled: boolean
+  canUpdate: boolean
+  hasBackup: boolean
+  currentVersion: string
+  pendingVersion?: string | null
+  downloading: boolean
+  readyToApply: boolean
+  downloadProgress: number
+  error?: string | null
 }
 
 export interface JsonFormatResult {
@@ -465,6 +479,9 @@ export interface Api {
   'sigxor.model.openFolder': { params: { kind: 'speech' | 'ocr' }; result: OperationResult }
   'sigxor.models.migrate': { params: void; result: OperationResult }
   'update.check': { params: void; result: UpdateCheckResult }
+  'update.status': { params: void; result: UpdateStatus }
+  'update.download': { params: void; result: OperationResult }
+  'update.apply': { params: void; result: OperationResult }
   'shell.openUrl': { params: { url: string }; result: OperationResult }
   'shell.openLogs': { params: void; result: OperationResult }
   'json.format': { params: { text: string; minify: boolean }; result: JsonFormatResult }

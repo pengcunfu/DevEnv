@@ -132,6 +132,13 @@ public static class WebShellProbe
             Check("服务页渲染", bool.Parse(Unwrap(await window.ExecuteScriptAsync(
                 "document.querySelector('[data-testid=settings-service-tab]') !== null"))));
 
+            await window.ExecuteScriptAsync("window.__devenvSetRoute && window.__devenvSetRoute('/about');");
+            await Task.Delay(400);
+            Check("关于页路由渲染", bool.Parse(Unwrap(await window.ExecuteScriptAsync(
+                "document.querySelector('[data-testid=about-page]') !== null"))));
+            Check("关于页更新入口", bool.Parse(Unwrap(await window.ExecuteScriptAsync(
+                "document.querySelector('[data-testid=check-update]') !== null"))));
+
             await window.ExecuteScriptAsync(
                 "window.__probeSigxor = null; " +
                 "window.__devenvInvoke('sigxor.settings.get')" +
@@ -204,11 +211,16 @@ public static class WebShellProbe
                 using JsonDocument catalog = JsonDocument.Parse(catalogJson);
                 bool migratedRoute = false;
                 bool fullCoverage = false;
+                bool systemToolIcon = false;
+                string? systemIconUrl = null;
                 if (catalog.RootElement.ValueKind == JsonValueKind.Object
                     && catalog.RootElement.TryGetProperty("groups", out JsonElement groupsElement))
                 {
                     foreach (JsonElement group in groupsElement.EnumerateArray())
                     {
+                        string groupId = group.TryGetProperty("id", out JsonElement groupIdElement)
+                            ? groupIdElement.GetString() ?? ""
+                            : "";
                         foreach (JsonElement category in group.GetProperty("categories").EnumerateArray())
                         {
                             foreach (JsonElement item in category.GetProperty("items").EnumerateArray())
@@ -221,12 +233,53 @@ public static class WebShellProbe
                                     migratedRoute = true;
                                 if (id == "arp-guard" && action == "route")
                                     fullCoverage = true;
+                                if (groupId == "system"
+                                    && item.TryGetProperty("iconUrl", out JsonElement iconUrl)
+                                    && !string.IsNullOrWhiteSpace(iconUrl.GetString()))
+                                {
+                                    systemToolIcon = true;
+                                    systemIconUrl ??= iconUrl.GetString();
+                                }
                             }
                         }
                     }
                 }
                 Check("已迁移工具返回 SPA 路由", migratedRoute);
                 Check("工具路由覆盖到 ARP 防护", fullCoverage);
+                Check("系统工具返回图标地址", systemToolIcon);
+
+                if (systemIconUrl is not null)
+                {
+                    await window.ExecuteScriptAsync(
+                        "window.__probeIcon = null; " +
+                        $"fetch({JsonSerializer.Serialize(systemIconUrl)})" +
+                        ".then(r => window.__probeIcon = r.status)" +
+                        ".catch(e => window.__probeIcon = 'ERR:' + (e && e.message ? e.message : e));");
+                    string iconStatus = "";
+                    for (var attempt = 0; attempt < 10; attempt++)
+                    {
+                        await Task.Delay(200);
+                        iconStatus = Unwrap(await window.ExecuteScriptAsync(
+                            "String(window.__probeIcon ?? '')"));
+                        if (iconStatus == "200")
+                            break;
+                    }
+                    Check("系统工具图标可读取", iconStatus == "200", iconStatus);
+                }
+
+                await window.ExecuteScriptAsync(
+                    "window.__probeUpdateStatus = null; " +
+                    "window.__devenvInvoke('update.status')" +
+                    ".then(s => window.__probeUpdateStatus = s)" +
+                    ".catch(e => window.__probeUpdateStatus = { error: String(e) });");
+                await Task.Delay(400);
+                string updateStatusJson = Unwrap(await window.ExecuteScriptAsync(
+                    "JSON.stringify(window.__probeUpdateStatus || null)"));
+                using JsonDocument updateStatus = JsonDocument.Parse(updateStatusJson);
+                bool updateStatusRead = updateStatus.RootElement.ValueKind == JsonValueKind.Object
+                    && updateStatus.RootElement.TryGetProperty("currentVersion", out JsonElement currentVersionElement)
+                    && !string.IsNullOrWhiteSpace(currentVersionElement.GetString());
+                Check("更新状态可读取", updateStatusRead, updateStatusJson);
             }
 
             if (expectSigXor)

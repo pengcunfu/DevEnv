@@ -176,7 +176,13 @@ async function run(item: CatalogItem) {
                 :command="item"
                 class="menu-item"
               >
-                <span class="menu-glyph" :style="{ color: item.color }">
+                <img
+                  v-if="item.iconUrl"
+                  class="menu-icon"
+                  :src="item.iconUrl"
+                  alt=""
+                >
+                <span v-else class="menu-glyph" :style="{ color: item.color }">
                   {{ item.glyph || '•' }}
                 </span>
                 <span class="menu-text">
@@ -351,6 +357,14 @@ async function run(item: CatalogItem) {
   font-family: 'Segoe MDL2 Assets', 'Segoe Fluent Icons', sans-serif;
   font-size: 14px;
   text-align: center;
+}
+
+.menu-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  object-fit: contain;
 }
 
 .menu-text {

@@ -1,26 +1,77 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { rpc } from '@/bridge/rpc'
+import type { UpdateStatus } from '@/bridge/contracts'
 import { useAppStore } from '@/stores/app'
+import { confirmAction } from '@/utils/tools'
 
 const router = useRouter()
 const app = useAppStore()
 const checking = ref(false)
+const applyPending = ref(false)
 const updateMessage = ref('')
 const updateDetail = ref('')
+const status = ref<UpdateStatus | null>(null)
+let pollTimer: number | undefined
+
+const pendingVersion = computed(() => status.value?.pendingVersion ?? null)
+const downloading = computed(() => status.value?.downloading ?? false)
+const readyToApply = computed(() => status.value?.readyToApply ?? false)
+const canUpdate = computed(() => status.value?.canUpdate ?? true)
+const downloadProgress = computed(() => Math.min(100, Math.max(0, status.value?.downloadProgress ?? 0)))
+const updateError = computed(() => status.value?.error ?? '')
+
+function stopPolling() {
+  if (pollTimer !== undefined) {
+    window.clearInterval(pollTimer)
+    pollTimer = undefined
+  }
+}
+
+async function refreshStatus() {
+  try {
+    status.value = await rpc.invoke('update.status')
+  } catch {
+    // 旧宿主没有该方法时保持当前状态
+  }
+}
+
+function startPolling() {
+  stopPolling()
+  pollTimer = window.setInterval(async () => {
+    await refreshStatus()
+    const current = status.value
+    if (current?.downloading) {
+      updateMessage.value = `正在下载更新 ${current.downloadProgress}%`
+      return
+    }
+
+    stopPolling()
+    if (current?.readyToApply) {
+      updateDetail.value = `新版本 v${current.pendingVersion ?? ''} 已下载完成，重启后生效。`
+      updateMessage.value = '更新已下载完成'
+    } else if (current?.error) {
+      updateMessage.value = `下载更新失败：${current.error}`
+      updateDetail.value = ''
+    }
+  }, 500)
+}
 
 async function checkUpdate() {
   checking.value = true
   try {
     const result = await rpc.invoke('update.check')
+    await refreshStatus()
     updateMessage.value = result.message
     updateDetail.value = result.pendingVersion
       ? `当前 v${result.currentVersion ?? app.version}，新版本 v${result.pendingVersion}`
       : `当前 v${result.currentVersion ?? app.version}`
     if (!result.ok)
       ElMessage.warning(result.message)
+    if (downloading.value)
+      startPolling()
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     updateMessage.value = `检查更新失败：${message}`
@@ -28,6 +79,45 @@ async function checkUpdate() {
     ElMessage.error(updateMessage.value)
   } finally {
     checking.value = false
+  }
+}
+
+async function downloadUpdate() {
+  try {
+    const result = await rpc.invoke('update.download')
+    if (!result.ok) {
+      ElMessage.warning(result.message)
+      await refreshStatus()
+      return
+    }
+    updateMessage.value = '正在下载更新…'
+    updateDetail.value = ''
+    await refreshStatus()
+    startPolling()
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : String(error))
+  }
+}
+
+async function applyUpdate() {
+  const confirmed = await confirmAction(
+    '即将退出并重启应用以完成更新。未保存的编辑内容可能丢失，是否继续？',
+    '燧岚开发盒子更新',
+  )
+  if (!confirmed) return
+
+  applyPending.value = true
+  try {
+    const result = await rpc.invoke('update.apply')
+    if (!result.ok) {
+      applyPending.value = false
+      ElMessage.error(result.message)
+      return
+    }
+    updateMessage.value = result.message
+  } catch (error) {
+    applyPending.value = false
+    ElMessage.error(error instanceof Error ? error.message : String(error))
   }
 }
 
@@ -48,6 +138,22 @@ async function openLogs() {
     ElMessage.error(error instanceof Error ? error.message : String(error))
   }
 }
+
+onMounted(async () => {
+  await refreshStatus()
+  const current = status.value
+  if (current?.downloading) {
+    updateMessage.value = `正在下载更新 ${current.downloadProgress}%`
+    startPolling()
+  } else if (current?.readyToApply) {
+    updateMessage.value = '更新已下载完成'
+    updateDetail.value = `新版本 v${current.pendingVersion ?? ''} 已就绪，重启后生效。`
+  } else if (current?.pendingVersion) {
+    updateDetail.value = `发现新版本 v${current.pendingVersion}`
+  }
+})
+
+onBeforeUnmount(stopPolling)
 </script>
 
 <template>
@@ -77,22 +183,76 @@ async function openLogs() {
     <el-card shadow="never" class="about-card">
       <template #header><span>更新与诊断</span></template>
       <div class="about-actions">
-        <el-button type="primary" :loading="checking" data-testid="check-update" @click="checkUpdate">
+        <el-button
+          type="primary"
+          :loading="checking"
+          :disabled="downloading"
+          data-testid="check-update"
+          @click="checkUpdate"
+        >
           检查更新
+        </el-button>
+        <el-button
+          v-if="pendingVersion && !readyToApply"
+          type="success"
+          :loading="downloading"
+          :disabled="!canUpdate"
+          data-testid="download-update"
+          @click="downloadUpdate"
+        >
+          {{ downloading ? `下载中 ${downloadProgress}%` : '下载更新' }}
+        </el-button>
+        <el-button
+          v-else-if="readyToApply"
+          type="success"
+          :loading="applyPending"
+          data-testid="apply-update"
+          @click="applyUpdate"
+        >
+          重启并应用 v{{ pendingVersion }}
         </el-button>
         <el-button @click="openUrl('https://devenv.cn/')">打开官网</el-button>
         <el-button @click="openUrl('https://devenv.cn/guide/')">在线文档</el-button>
         <el-button @click="openLogs">打开日志目录</el-button>
       </div>
+
+      <el-progress
+        v-if="downloading"
+        class="update-progress"
+        :percentage="downloadProgress"
+        :stroke-width="10"
+        :text-inside="true"
+      />
+
       <el-alert
-        v-if="updateMessage"
+        v-if="updateError && !downloading"
         class="update-result"
-        :type="updateMessage.includes('新版本') ? 'success' : 'info'"
+        type="error"
+        :title="`更新失败：${updateError}`"
+        show-icon
+        :closable="false"
+      />
+      <el-alert
+        v-else-if="updateMessage"
+        class="update-result"
+        :type="downloading ? 'info' : readyToApply || pendingVersion ? 'success' : 'info'"
         :title="updateMessage"
         :description="updateDetail"
         show-icon
         :closable="false"
       />
+
+      <el-alert
+        v-if="pendingVersion && !canUpdate"
+        class="update-result"
+        type="warning"
+        title="当前安装不支持自动更新"
+        description="开发构建、只读目录或旧版安装无法原地替换程序，请手动下载新版安装包。"
+        show-icon
+        :closable="false"
+      >
+        <el-button size="small" @click="openUrl('https://devenv.cn/downloads')">前往下载页</el-button>
+      </el-alert>
     </el-card>
   </section>
 </template>
@@ -151,6 +311,10 @@ async function openLogs() {
 }
 
 .update-result {
+  margin-top: 14px;
+}
+
+.update-progress {
   margin-top: 14px;
 }
 </style>
