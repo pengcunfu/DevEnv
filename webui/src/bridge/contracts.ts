@@ -229,6 +229,138 @@ export interface SysInfoGroup {
   items: SysInfoItem[]
 }
 
+/** 首页系统监控设置，对应 DevEnv.Core.SystemMonitor.Models.SystemMonitorSettings。 */
+export interface SystemMonitorSettings {
+  showCpu: boolean
+  showMemory: boolean
+  showDisk: boolean
+  showGpu: boolean
+  showPartitions: boolean
+  showPerCore: boolean
+  showNetwork: boolean
+  showTopProcess: boolean
+  showCounters: boolean
+  showSystemDetail: boolean
+  showRuntime: boolean
+  refreshIntervalMs: number
+}
+
+export interface MonitorCpuSnapshot {
+  usagePercent: number
+  userPercent: number
+  systemPercent: number
+  name: string
+  physicalCores: number
+  logicalCores: number
+  frequencyMhz: number
+  contextSwitchesPerSecond: number
+  interruptsPerSecond: number
+  perCorePercent: number[]
+  maxCorePercent: number
+}
+
+export interface MonitorMemorySnapshot {
+  totalBytes: number
+  usedBytes: number
+  availableBytes: number
+  usagePercent: number
+  commitUsedBytes: number
+  commitLimitBytes: number
+  cacheBytes: number
+  swapUsedBytes: number
+  swapTotalBytes: number
+}
+
+export interface MonitorPartition {
+  name: string
+  label: string
+  usagePercent: number
+  totalBytes: number
+  usedBytes: number
+  freeBytes: number
+}
+
+export interface MonitorDiskSnapshot {
+  systemDrive: string
+  label: string
+  ioAvailable: boolean
+  usagePercent: number
+  totalBytes: number
+  usedBytes: number
+  freeBytes: number
+  readBytesPerSecond: number
+  writeBytesPerSecond: number
+  activityPercent: number
+  readLatencyMs: number | null
+  writeLatencyMs: number | null
+  otherPartitions: MonitorPartition[]
+}
+
+export interface MonitorGpuSnapshot {
+  name: string
+  usagePercent: number
+  memoryUsedMb: number | null
+  memoryTotalMb: number | null
+  temperatureC: number | null
+  powerWatts: number | null
+  powerLimitWatts: number | null
+  fanPercent: number | null
+  clockMhz: number | null
+}
+
+export interface MonitorNetworkSnapshot {
+  downloadBytesPerSecond: number
+  uploadBytesPerSecond: number
+  packetsReceivedPerSecond: number
+  packetsSentPerSecond: number
+  totalReceivedBytes: number
+  totalSentBytes: number
+  errorCount: number
+  dropCount: number
+  interfaceName: string
+  ipv4: string
+}
+
+export interface MonitorTopProcessEntry {
+  name: string
+  processId: number
+  cpuPercent: number
+  memoryBytes: number
+}
+
+export interface MonitorTopProcessSnapshot {
+  cpu: MonitorTopProcessEntry | null
+  memory: MonitorTopProcessEntry | null
+}
+
+export interface MonitorCountersSnapshot {
+  processCount: number
+  threadCount: number
+  handleCount: number
+}
+
+export interface MonitorRuntimeSnapshot {
+  uptimeSeconds: number
+  bootTime: string
+  batteryPercent: number | null
+  batteryCharging: boolean | null
+  batterySecondsLeft: number | null
+}
+
+export interface SystemMonitorSnapshot {
+  timestamp: string
+  hostname: string
+  cpu: MonitorCpuSnapshot
+  memory: MonitorMemorySnapshot
+  disk: MonitorDiskSnapshot
+  gpu: MonitorGpuSnapshot | null
+  network: MonitorNetworkSnapshot
+  topProcess: MonitorTopProcessSnapshot
+  counters: MonitorCountersSnapshot
+  runtime: MonitorRuntimeSnapshot
+  statusHint: string | null
+}
+
 export interface StartupEntry {
   id: string
   name: string
@@ -527,6 +659,17 @@ export interface Api {
     result: ColorResult
   }
   'sysinfo.get': { params: void; result: SysInfoGroup[] }
+  'monitor.snapshot': { params: void; result: SystemMonitorSnapshot }
+  'monitor.stream.start': {
+    params: { intervalMs: number }
+    result: OperationResult
+  }
+  'monitor.stream.stop': { params: void; result: OperationResult }
+  'monitor.settings.get': { params: void; result: SystemMonitorSettings }
+  'monitor.settings.save': {
+    params: SystemMonitorSettings
+    result: OperationResult
+  }
   'startup.get': { params: void; result: StartupEntry[] }
   'startup.add': { params: { name: string; command: string }; result: OperationResult }
   'startup.delete': { params: { id: string }; result: OperationResult }
@@ -724,6 +867,8 @@ export type Result<M extends Method> = Api[M]['result']
 
 export interface EventMap {
   'theme.changed': { dark: boolean; theme: ThemeName }
+  /** 宿主主动推送的系统监控快照，由 monitor.stream.start 开启。 */
+  'monitor.snapshot': SystemMonitorSnapshot
   toast: { message: string; level?: 'info' | 'success' | 'warning' | 'error' }
   'hotkeys.captured': { hotkey: string }
   'hotkeys.cancelled': Record<string, never>

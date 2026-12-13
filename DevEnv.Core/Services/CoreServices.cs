@@ -7,6 +7,7 @@ using DevEnv.Core.LavaEnv;
 using DevEnv.Core.LavaEnv.Services;
 using DevEnv.Core.NetworkRepair.Services;
 using DevEnv.Core.ServiceWatch.Services;
+using DevEnv.Core.SystemMonitor.Services;
 
 namespace DevEnv.Core.Services;
 
@@ -31,6 +32,7 @@ public static class CoreServices
     public static ProcessService Processes { get; } = new();
     public static ServiceManagerService WindowsServices { get; } = new();
     public static NetworkService Network { get; } = new();
+    public static SystemMonitorService SystemMonitor { get; } = new();
     public static NetworkRepairService NetworkRepair { get; } = new();
     public static ArpGuardService ArpGuard { get; } = new();
     public static ClipboardService Clipboard { get; } = new();

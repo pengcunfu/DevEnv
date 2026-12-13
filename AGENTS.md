@@ -24,6 +24,7 @@
 | `docs/agents/sigxor.md` | 文件预览 / 语音 / 截图 OCR 取色、SigXor 热键与浮层 |
 | `docs/agents/webui-shell.md` | 主窗口壳、菜单、工具目录、SPA 路由、bridge、文件预览 |
 | `docs/agents/main-window.md` | 主窗口显示 / 托盘 / 开始菜单、AI 助手、性能诊断、WPF 约定 |
+| `docs/agents/system-monitor.md` | 首页系统监控、原生采样、GPU / PDH 与设置持久化 |
 | `docs/agents/system-tools.md` | 工具路由、右键菜单、断网修复、ARP 防护 |
 | `docs/agents/components-and-updates.md` | 可选组件、自更新、NSIS 安装程序、发布瘦身 |
 | `docs/agents/build-and-release.md` | 命令详解、版本号、测试、发布、发版后同步官网 |

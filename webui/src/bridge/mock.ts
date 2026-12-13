@@ -138,6 +138,23 @@ export function handleMockRequest(request: { id: number; method: string; params?
         { title: '计算机', items: [{ name: '计算机名', value: 'MOCK-PC' }] },
       ]
 
+    case 'monitor.snapshot':
+      return mockMonitorSnapshot()
+
+    case 'monitor.stream.start':
+      startMockMonitorStream(Number(params.intervalMs) || 1000)
+      return { ok: true, message: '已开始推送系统监控（浏览器模拟）' }
+
+    case 'monitor.stream.stop':
+      stopMockMonitorStream()
+      return { ok: true, message: '已停止推送系统监控（浏览器模拟）' }
+
+    case 'monitor.settings.get':
+      return mockMonitorSettings()
+
+    case 'monitor.settings.save':
+      return { ok: true, message: '监控显示项已保存（浏览器模拟）' }
+
     case 'startup.get':
       return [
         {
@@ -677,6 +694,29 @@ function emitMockEvent(event: string, payload: unknown) {
   }, 250)
 }
 
+let mockMonitorTimer: number | undefined
+
+/** 浏览器里模拟宿主的推送：按间隔发 monitor.snapshot 事件，界面不需要轮询。 */
+function startMockMonitorStream(intervalMs: number) {
+  stopMockMonitorStream()
+  const tick = () => {
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { event: 'monitor.snapshot', payload: mockMonitorSnapshot() },
+      }),
+    )
+    mockMonitorTimer = window.setTimeout(tick, intervalMs)
+  }
+  tick()
+}
+
+function stopMockMonitorStream() {
+  if (mockMonitorTimer !== undefined) {
+    window.clearTimeout(mockMonitorTimer)
+    mockMonitorTimer = undefined
+  }
+}
+
 function mockSigXorSettings() {
   return {
     textFontFamily: 'Consolas',
@@ -810,5 +850,138 @@ function mockCatalog() {
         ],
       },
     ],
+  }
+}
+
+function mockMonitorSettings() {
+  return {
+    showCpu: true,
+    showMemory: true,
+    showDisk: true,
+    showGpu: true,
+    showPartitions: true,
+    showPerCore: true,
+    showNetwork: true,
+    showTopProcess: true,
+    showCounters: true,
+    showSystemDetail: true,
+    showRuntime: true,
+    refreshIntervalMs: 1000,
+  }
+}
+
+function mockMonitorSnapshot() {
+  const seconds = Date.now() / 1000
+  const wave = (base: number, amplitude: number, phase: number) =>
+    Math.max(0, Math.min(100, base + Math.sin(seconds / 7 + phase) * amplitude))
+  const cpuUsage = wave(34, 18, 0)
+  const memoryUsage = wave(61, 4, 1.8)
+  const diskUsage = 72.4
+  const gpuUsage = wave(28, 22, 3.1)
+  const download = Math.max(0, 1_350_000 + Math.sin(seconds / 3) * 900_000)
+  const upload = Math.max(0, 240_000 + Math.cos(seconds / 4) * 150_000)
+  const perCore = Array.from({ length: 16 }, (_, index) =>
+    wave(18 + (index % 5) * 7, 26, index * 0.7),
+  )
+  const memoryTotal = 32 * 1024 ** 3
+  const memoryUsed = memoryTotal * memoryUsage / 100
+  const diskTotal = 1.8 * 1024 ** 4
+  const diskUsed = diskTotal * diskUsage / 100
+
+  return {
+    timestamp: new Date().toISOString(),
+    hostname: 'MOCK-PC',
+    cpu: {
+      usagePercent: cpuUsage,
+      userPercent: cpuUsage * 0.72,
+      systemPercent: cpuUsage * 0.28,
+      name: '13th Gen Intel(R) Core(TM) i7-13700K（浏览器模拟）',
+      physicalCores: 8,
+      logicalCores: 16,
+      frequencyMhz: 3400,
+      contextSwitchesPerSecond: 18_600 + Math.sin(seconds / 5) * 3200,
+      interruptsPerSecond: 5400 + Math.cos(seconds / 6) * 900,
+      perCorePercent: perCore,
+      maxCorePercent: Math.max(...perCore),
+    },
+    memory: {
+      totalBytes: memoryTotal,
+      usedBytes: memoryUsed,
+      availableBytes: memoryTotal - memoryUsed,
+      usagePercent: memoryUsage,
+      commitUsedBytes: 18.2 * 1024 ** 3,
+      commitLimitBytes: 38 * 1024 ** 3,
+      cacheBytes: 4.8 * 1024 ** 3,
+      swapUsedBytes: 1.4 * 1024 ** 3,
+      swapTotalBytes: 6 * 1024 ** 3,
+    },
+    disk: {
+      systemDrive: 'C:',
+      label: '系统',
+      ioAvailable: true,
+      usagePercent: diskUsage,
+      totalBytes: diskTotal,
+      usedBytes: diskUsed,
+      freeBytes: diskTotal - diskUsed,
+      readBytesPerSecond: 8_400_000 + Math.sin(seconds / 2.4) * 5_200_000,
+      writeBytesPerSecond: 3_100_000 + Math.cos(seconds / 2.8) * 2_000_000,
+      activityPercent: wave(28, 20, 2.2),
+      readLatencyMs: 0.32,
+      writeLatencyMs: 0.48,
+      otherPartitions: [
+        { name: 'D:', label: '数据', usagePercent: 58.2, totalBytes: 2 * 1024 ** 4, usedBytes: 1.16 * 1024 ** 4, freeBytes: 0.84 * 1024 ** 4 },
+        { name: 'E:', label: '备份', usagePercent: 31.6, totalBytes: 1024 ** 4, usedBytes: 0.316 * 1024 ** 4, freeBytes: 0.684 * 1024 ** 4 },
+      ],
+    },
+    gpu: {
+      name: 'NVIDIA GeForce RTX 4070 Ti（浏览器模拟）',
+      usagePercent: gpuUsage,
+      memoryUsedMb: 4210,
+      memoryTotalMb: 12288,
+      temperatureC: 52 + Math.sin(seconds / 8) * 3,
+      powerWatts: 96 + Math.sin(seconds / 5) * 24,
+      powerLimitWatts: 285,
+      fanPercent: 38,
+      clockMhz: 2610,
+    },
+    network: {
+      downloadBytesPerSecond: download,
+      uploadBytesPerSecond: upload,
+      packetsReceivedPerSecond: 2460 + Math.sin(seconds / 2) * 600,
+      packetsSentPerSecond: 720 + Math.cos(seconds / 3) * 180,
+      totalReceivedBytes: 428 * 1024 ** 3,
+      totalSentBytes: 36 * 1024 ** 3,
+      errorCount: 0,
+      dropCount: 3,
+      interfaceName: '以太网',
+      ipv4: '192.168.1.42',
+    },
+    topProcess: {
+      cpu: {
+        name: 'WebView2',
+        processId: 8420,
+        cpuPercent: 4.8,
+        memoryBytes: 512 * 1024 ** 2,
+      },
+      memory: {
+        name: 'Code.exe',
+        processId: 6312,
+        cpuPercent: 1.2,
+        memoryBytes: 1.8 * 1024 ** 3,
+      },
+    },
+    counters: {
+      processCount: 312,
+      threadCount: 3864,
+      handleCount: 112_840,
+    },
+    runtime: {
+      uptimeSeconds: 3 * 86400 + 7 * 3600 + 21 * 60,
+      bootTime: new Date(Date.now() - (3 * 86400 + 7 * 3600 + 21 * 60) * 1000).toISOString(),
+      batteryPercent: null,
+      batteryCharging: null,
+      batterySecondsLeft: null,
+    },
+    statusHint: null,
   }
 }

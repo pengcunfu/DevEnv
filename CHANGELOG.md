@@ -4,9 +4,17 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [未发布]
+## [2.3.0] - 2026-12-13
+
+### Added
+- 首页改为系统监控仪表盘：CPU、内存、系统盘、GPU、网络、每核负载、其他分区、最忙进程、系统计数、系统细节与运行信息共 11 个区块，并按「概览 / 处理器 / 内存 / 网络 / 磁盘 / 显卡 / 进程与系统」拆成页签，避免纵向滚动；四张指标卡带环形占用与最近 60 次采样趋势线，网络显示上下行速率、累计流量、包速率、错误 / 丢包与网卡地址，进程亮点每 2 秒采样，GPU 每 3 秒刷新
+- 新增 `DevEnv.Core/SystemMonitor`：`GetSystemTimes` / `NtQuerySystemInformation` / `GlobalMemoryStatusEx` / `GetPerformanceInfo` / PDH 磁盘计数器 / `GetSystemPowerStatus` 与 `nvidia-smi` 采样；每核负载、CPU 用户 / 系统占比、中断速率、上下文切换、磁盘读写速率与延迟、提交内存、缓存、进程 / 线程 / 句柄和电池状态均来自 Windows 原生接口
+- 首页右上角「显示项」抽屉可勾选 11 个展示区块并切换 0.5 / 1 / 2 / 3 / 5 秒刷新频率，配置写入 `文档\FNSoftware\DevEnv\SystemMonitor\settings.json`；离开首页自动暂停轮询
+- Bridge 新增 `monitor.snapshot` / `monitor.settings.get` / `monitor.settings.save`；新增 `SystemMonitorMathTests`、`SystemMonitorSettingsTests`、`SystemMonitorServiceTests`，`--webui-check` 与 `--webui-full-check` 增加首页渲染、指标卡、显示项抽屉、快照与设置往返断言
+- `--webui-check` 增加「系统监控宿主推送」检查：按 500ms 间隔开流并订阅 `monitor.snapshot`，确认推送事件真的到达界面
 
 ### Changed
+- 首页系统监控由界面轮询改为宿主推送：界面只用 `monitor.stream.start` / `monitor.stream.stop` 开关一次，`DevEnv/WebShell/SystemMonitorStream.cs` 在后台按设置间隔采样并用 `monitor.snapshot` 事件把快照推给 WebView，不再每秒调用一次 bridge；去掉概览底部的「数据来自 Windows 原生性能接口 / GPU 数据由 nvidia-smi 提供 / 切换到其他页面后自动暂停采样」说明条，改间隔、离开首页、窗口隐藏都会立即重启或停止推送
 - AI 助手窗口去掉原生标题栏：品牌标记、当前站点标题、「国内 / 国际」站点图标排与最小化 / 最大化 / 关闭按钮合并到同一行，双击标题栏空白处切换最大化；无边框框体与标题栏交互抽取为 `FramelessWindowFrame` / `WindowChromeController`，熔岩翻译与 AI 助手共用，品牌标记与窗口按钮样式统一放到 `Themes/Controls.xaml`
 - 熔岩翻译窗口去掉原生标题栏：品牌标记、当前站点标题、「国内 / 国际」站点图标排与最小化 / 最大化 / 关闭按钮合并到同一行，双击标题栏空白处切换最大化；无边框框体抽取为 `DevEnv/Infrastructure/FramelessWindowFrame.cs`，主窗口与翻译窗共用，边缘缩放、贴边分屏、最大化对齐工作区与 Windows 11 圆角行为不变
 - 熔岩翻译窗口顶部去掉「填充剪贴板」按钮与常驻状态提示，顶栏只保留站点图标排；剪贴板文本仍会在 `Alt+Space` 唤出时自动填入，再次按 `Alt+Space` 可重新填入，状态行只在加载 / 填充失败时以警告色出现

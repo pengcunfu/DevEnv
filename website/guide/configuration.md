@@ -71,6 +71,8 @@
 
 AI 助手的站点偏好单独存放：`文档\FNSoftware\DevEnv\AiChat\config.json`，记录上次使用的站点与各站点上次访问地址，与主程序 `data.json` 分开。
 
+首页系统监控的显示项与推送间隔存放在 `文档\FNSoftware\DevEnv\SystemMonitor\settings.json`；删除该文件或改坏后，首页会回到默认的 11 项全开与 1 秒推送。
+
 迁移到新机器时：
 
 1. 复制 `文档\FNSoftware\DevEnv\` 下的 `data.json`、`config.json`、`mirrors_config.json` 以及 `icons`（及熔岩的 `apps` / `cache` 如需保留）

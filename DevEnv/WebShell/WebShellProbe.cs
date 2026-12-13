@@ -59,16 +59,6 @@ public static class WebShellProbe
             // 诊断用：让窗口真正可见并抓一张 WebView2 画面，排除“进程正常但页面白屏”。
             window.ShowAndActivate();
             await Task.Delay(800);
-            string screenshotPath = Path.Combine(Path.GetTempPath(), "webui-probe.png");
-            try
-            {
-                await window.CapturePreviewAsync(screenshotPath);
-                lines.Add($"      screenshot: {screenshotPath}");
-            }
-            catch (Exception ex)
-            {
-                lines.Add($"      screenshot failed: {ex.Message}");
-            }
 
             string infoJson = Unwrap(await window.ExecuteScriptAsync(
                 "JSON.stringify({ ready: window.__devenvReady === true, hash: location.hash, theme: document.documentElement.dataset.theme, title: document.title })"));
@@ -104,6 +94,104 @@ public static class WebShellProbe
             string homeMenuText = Unwrap(await window.ExecuteScriptAsync(
                 "((document.querySelector('[data-testid=menu-home]') || {}).textContent || '').trim()"));
             Check("主页菜单存在", homeMenuText == "主页", homeMenuText);
+
+            await window.ExecuteScriptAsync("window.__devenvSetRoute && window.__devenvSetRoute('/');");
+            await Task.Delay(1200);
+            string monitorPageJson = Unwrap(await window.ExecuteScriptAsync(
+                "JSON.stringify({"
+                + "page: document.querySelector('[data-testid=system-monitor-page]') !== null,"
+                + "cpu: (document.querySelector('[data-testid=monitor-cpu-value]')?.textContent || '').trim(),"
+                + "memory: (document.querySelector('[data-testid=monitor-memory-value]')?.textContent || '').trim(),"
+                + "cards: document.querySelectorAll('[data-testid$=\"-card\"]').length"
+                + "})"));
+            using (JsonDocument monitorPage = JsonDocument.Parse(monitorPageJson))
+            {
+                JsonElement root = monitorPage.RootElement;
+                Check("系统监控主页渲染", root.GetProperty("page").GetBoolean());
+                Check("系统监控 CPU 数据", root.GetProperty("cpu").GetString()?.Contains('%') == true,
+                    root.GetProperty("cpu").GetString() ?? "");
+                Check("系统监控内存数据", root.GetProperty("memory").GetString()?.Contains('%') == true,
+                    root.GetProperty("memory").GetString() ?? "");
+                Check("系统监控指标卡", root.GetProperty("cards").GetInt32() >= 4,
+                    root.GetProperty("cards").GetInt32().ToString());
+            }
+
+            // 首页数据靠宿主推送：显式用 500ms 间隔开一次流，确认事件真的到了界面。
+            await window.ExecuteScriptAsync(
+                "window.__probeMonitorPushes = [];"
+                + "window.__devenvInvoke('monitor.stream.start', { intervalMs: 500 });"
+                + "window.__devenvSubscribe('monitor.snapshot', p => window.__probeMonitorPushes.push(p));");
+            await Task.Delay(1600);
+            string pushJson = Unwrap(await window.ExecuteScriptAsync(
+                "JSON.stringify({"
+                + "count: (window.__probeMonitorPushes || []).length,"
+                + "cpu: (window.__probeMonitorPushes || []).map(p => p && p.cpu ? p.cpu.usagePercent : -1)[0] ?? -1"
+                + "})"));
+            using (JsonDocument push = JsonDocument.Parse(pushJson))
+            {
+                JsonElement root = push.RootElement;
+                int count = root.GetProperty("count").GetInt32();
+                double cpu = root.GetProperty("cpu").GetDouble();
+                Check("系统监控宿主推送", count >= 1 && cpu >= 0, $"{count} 次 / CPU {cpu:0.0}%");
+            }
+
+            string monitorTabsJson = Unwrap(await window.ExecuteScriptAsync(
+                "JSON.stringify(Array.from(document.querySelectorAll('.windows-tabs .el-tabs__item'))"
+                + ".map(item => (item.textContent || '').trim()))"));
+            using (JsonDocument monitorTabs = JsonDocument.Parse(monitorTabsJson))
+            {
+                List<string> labels = monitorTabs.RootElement.EnumerateArray()
+                    .Select(item => item.GetString() ?? "")
+                    .ToList();
+                Check("系统监控页签", labels.Count >= 5
+                    && labels.Contains("概览")
+                    && labels.Contains("处理器")
+                    && labels.Contains("内存")
+                    && labels.Contains("进程与系统"),
+                    string.Join(" / ", labels));
+            }
+
+            await window.ExecuteScriptAsync(
+                "Array.from(document.querySelectorAll('.windows-tabs .el-tabs__item'))"
+                + ".find(item => (item.textContent || '').trim() === '处理器')?.click();");
+            await Task.Delay(400);
+            Check("系统监控处理器页签", bool.Parse(Unwrap(await window.ExecuteScriptAsync(
+                "document.querySelector('[data-testid=monitor-percore]') !== null"))));
+            await window.ExecuteScriptAsync(
+                "Array.from(document.querySelectorAll('.windows-tabs .el-tabs__item'))"
+                + ".find(item => (item.textContent || '').trim() === '概览')?.click();");
+            await Task.Delay(300);
+
+            await window.ExecuteScriptAsync(
+                "document.querySelector('[data-testid=monitor-settings-button]')?.click();");
+            await Task.Delay(500);
+            string monitorSettingsJson = Unwrap(await window.ExecuteScriptAsync(
+                "JSON.stringify({"
+                + "panel: document.querySelector('[data-testid=monitor-settings-drawer]') !== null,"
+                + "switches: document.querySelectorAll('[data-testid=monitor-settings-drawer] .el-switch').length"
+                + "})"));
+            using (JsonDocument monitorSettings = JsonDocument.Parse(monitorSettingsJson))
+            {
+                JsonElement root = monitorSettings.RootElement;
+                Check("系统监控显示项面板", root.GetProperty("panel").GetBoolean());
+                Check("系统监控显示项开关", root.GetProperty("switches").GetInt32() >= 11,
+                    root.GetProperty("switches").GetInt32().ToString());
+            }
+            await window.ExecuteScriptAsync(
+                "document.querySelector('.el-drawer__close-btn')?.click();");
+            await Task.Delay(400);
+
+            await Task.Delay(1800);
+            string screenshotPath = Path.Combine(Path.GetTempPath(), "webui-probe.png");
+            try
+            {
+                await window.CapturePreviewAsync(screenshotPath);
+                lines.Add($"      screenshot: {screenshotPath}");
+            }
+            catch (Exception ex)
+            {
+                lines.Add($"      screenshot failed: {ex.Message}");
+            }
 
             await window.ExecuteScriptAsync("window.__devenvSetRoute && window.__devenvSetRoute('/catalog/system');");
             await Task.Delay(400);
@@ -472,6 +560,9 @@ public static class WebShellProbe
                       r.process = await window.__devenvInvoke('process.snapshot', { sort: 'cpu' });
                       r.services = await window.__devenvInvoke('service.snapshot');
                       r.network = await window.__devenvInvoke('network.snapshot', { sortByTraffic: true });
+                      r.monitor = await window.__devenvInvoke('monitor.snapshot');
+                      r.monitorSettings = await window.__devenvInvoke('monitor.settings.get');
+                      r.monitorSave = await window.__devenvInvoke('monitor.settings.save', r.monitorSettings);
                       r.ports = await window.__devenvInvoke('network.ports');
                       r.speed = await window.__devenvInvoke('network.speedStatus');
                       r.devenv = await window.__devenvInvoke('devenv.list');
@@ -534,6 +625,14 @@ public static class WebShellProbe
                 Check("系统信息", root.TryGetProperty("sysinfo", out JsonElement sysinfo)
                     && sysinfo.ValueKind == JsonValueKind.Array
                     && sysinfo.GetArrayLength() > 0);
+                Check("系统监控快照", root.TryGetProperty("monitor", out JsonElement monitor)
+                    && monitor.ValueKind == JsonValueKind.Object
+                    && monitor.GetProperty("memory").GetProperty("totalBytes").GetInt64() > 0
+                    && monitor.GetProperty("counters").GetProperty("processCount").GetInt32() > 0
+                    && monitor.GetProperty("cpu").GetProperty("perCorePercent").GetArrayLength() > 0);
+                Check("系统监控设置往返", root.TryGetProperty("monitorSave", out JsonElement monitorSave)
+                    && monitorSave.ValueKind == JsonValueKind.Object
+                    && monitorSave.GetProperty("ok").GetBoolean());
                 Check("启动项读取", root.TryGetProperty("startup", out JsonElement startup)
                     && startup.ValueKind == JsonValueKind.Array);
                 Check("Hosts 读取", root.TryGetProperty("hosts", out JsonElement hosts)

@@ -13,6 +13,7 @@
 
 ## 顶部菜单与工具目录
 
+- 首页 `#/` 是系统监控仪表盘（`webui/src/pages/HomePage.vue`）：CPU / 内存 / 系统盘 / 网络四张指标卡、每核负载、提交内存、磁盘读写、GPU、进程亮点、系统计数与运行信息；60 次采样趋势线，显示项与刷新间隔可在右侧抽屉调整。采样走 `DevEnv.Core/SystemMonitor`，界面只用 `monitor.stream.start` / `monitor.stream.stop` 开关宿主推送并监听 `monitor.snapshot` 事件，不再逐秒轮询 bridge；离开首页或窗口隐藏立即停止推送，详见 [system-monitor.md](system-monitor.md)。
 - 顶部菜单在 `webui/src/components/chrome/MenuBar.vue`：「实用工具」「系统工具」两个按钮分别进入 `#/catalog/utility` / `#/catalog/system` 页面级工具目录（`pages/ToolCatalogPage.vue`），实用工具排在系统工具前面，原「内置工具」的监控与窗口入口分类已并入实用工具；点击卡片执行工具动作，页面内页签可切换分组；**不再使用下拉浮层**。
 - 其后是「开发环境」「熔岩环境」两个一级菜单（点击直接进入对应工作区路由），右侧是「设置」「帮助」。内容区、26 个工具、设置、关于、剪贴板页与文件预览都是 SPA 路由。
 - 工具目录：C# 侧 `DevEnv/Infrastructure/ToolCatalog.cs` 供 bridge 的 `catalog.get` 使用；前端菜单与懒加载路由在 `webui/src`。开发环境 / 熔岩环境固定为 `#/devenv` / `#/lava`。

@@ -24,6 +24,7 @@ using DevEnv.Core.ServiceWatch.Models;
 using DevEnv.Core.Services;
 using DevEnv.Core.SigXor;
 using DevEnv.Core.SigXor.Markdown;
+using DevEnv.Core.SystemMonitor.Models;
 using DevEnv.Core.SystemInfo.Services;
 using DevEnv.Core.TextTools.Models;
 using DevEnv.Core.TextTools.Services;
@@ -112,6 +113,7 @@ internal sealed class WebShellBridge : IDisposable
     private readonly TaskCompletionSource<bool> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private HotkeyCaptureService? _hotkeyCapture;
     private CancellationTokenSource? _shredCts;
+    private SystemMonitorStream? _monitorStream;
     private bool _disposed;
 
     public WebShellBridge(CoreWebView2 core, WebShellWindow window)
@@ -515,6 +517,38 @@ internal sealed class WebShellBridge : IDisposable
                 IReadOnlyList<DevEnv.Core.SystemInfo.Models.SystemInfoGroup> groups =
                     await Task.Run(() => new SystemInfoService().Collect());
                 return groups;
+            }
+
+            case "monitor.snapshot":
+                return await Task.Run(() => CoreServices.SystemMonitor.Collect());
+
+            case "monitor.stream.start":
+            {
+                // 界面只发一次开始指令，之后的快照都由宿主按间隔主动推送。
+                _monitorStream ??= new SystemMonitorStream(
+                    CoreServices.SystemMonitor, PostEventSafe);
+                _monitorStream.Start((int)GetLong(parameters, "intervalMs"));
+                return new OperationDto { Ok = true, Message = "已开始推送系统监控" };
+            }
+
+            case "monitor.stream.stop":
+                _monitorStream?.Stop();
+                return new OperationDto { Ok = true, Message = "已停止推送系统监控" };
+
+            case "monitor.settings.get":
+                return CoreServices.SystemMonitor.GetSettings();
+
+            case "monitor.settings.save":
+            {
+                SystemMonitorSettings? settings = parameters is { } element
+                    ? JsonSerializer.Deserialize<SystemMonitorSettings>(
+                        element.GetRawText(), JsonOptions)
+                    : null;
+                if (settings is null)
+                    return new OperationDto { Ok = false, Message = "缺少监控显示项" };
+
+                OperationResult result = CoreServices.SystemMonitor.SaveSettings(settings);
+                return new OperationDto { Ok = result.Ok, Message = result.DisplayMessage };
             }
 
             case "startup.get":
@@ -2660,6 +2694,8 @@ internal sealed class WebShellBridge : IDisposable
         _disposed = true;
         _hotkeyCapture?.Dispose();
         _hotkeyCapture = null;
+        _monitorStream?.Dispose();
+        _monitorStream = null;
         try { _shredCts?.Cancel(); _shredCts?.Dispose(); } catch { /* 退出路径 */ }
         _shredCts = null;
         ThemeManager.ThemeChanged -= OnThemeChanged;

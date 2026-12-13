@@ -39,7 +39,7 @@ const WxNoteToolPage = () => import('@/tools/WxNoteToolPage.vue')
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: '/', name: 'home', component: HomePage, meta: { title: '首页' } },
+    { path: '/', name: 'home', component: HomePage, meta: { title: '系统监控' } },
     { path: '/settings', name: 'settings', component: SettingsPage, meta: { title: '设置' } },
     { path: '/about', name: 'about', component: AboutPage, meta: { title: '关于与帮助' } },
     { path: '/devenv', name: 'devenv', component: DevEnvWorkspace, meta: { title: '开发环境' } },
