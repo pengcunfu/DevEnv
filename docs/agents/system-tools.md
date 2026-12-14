@@ -5,7 +5,7 @@
 
 ## 工具路由
 
-- 26 个工具全部是 SPA 路由（`#/tools/<id>`），按路由懒加载；设置、关于、剪贴板、预览同样是路由。顶部菜单只保留「实用工具」入口，进入 `#/catalog/utility` 页面级目录，页签切换「实用工具」（21）/「系统维护」（8）/「系统工具」（Windows 管理程序），原「内置工具」的监控与窗口入口分类也并入实用工具。
+- 26 个工具全部是 SPA 路由（`#/tools/<id>`），按路由懒加载；设置、关于、剪贴板、预览同样是路由。顶部菜单只保留「实用工具」入口，进入 `#/catalog/utility` 页面级目录，页签切换「实用工具」（16）/「系统维护」（13）/「系统工具」（Windows 管理程序），「监控」分类（网络 / 进程 / 服务监控、端口管理、网络测速）与系统小工具都在「系统维护」下，窗口入口分类留在「实用工具」。
 - **不要再恢复 `ToolWindowHost`、独立工具窗或 WPF 内容区**。工具页与 bridge 的映射见 `webui/src/tools/` 与 `WebShellBridge.MigratedToolRoutes`。
 - 新增工具：在 `ToolCatalog`（菜单目录）、`WebShellBridge.MigratedToolRoutes`（id → 路由）与 `webui/src/router` 增加条目，并新建 Vue 页面；`--webui-full-check` 会自动检查所有已迁移工具页。
 - `HostCallbacks.OnShowDevelopmentWindow` / `OnShowMonitorWindow` 仅作兼容：分别打开 `#/devenv` 与 `#/tools/network`。

@@ -19,15 +19,10 @@ public sealed record ToolGroupDefinition(
 /// </summary>
 public static class ToolCatalog
 {
-    /// <summary>「实用工具」页签：监控、窗口入口、文本编码、文件图像与媒体文档。</summary>
+    /// <summary>「实用工具」页签：窗口入口、文本编码、文件图像与媒体文档。</summary>
     public static IReadOnlyList<(string Key, string Name, string Category, string Description, string Glyph, string Color)>
         UtilityDefinitions { get; } =
     [
-        ("network", "网络监控", "监控", "按进程查看连接与速率", "", "#2563EB"),
-        ("processes", "进程监控", "监控", "CPU / 内存与结束进程", "", "#7C3AED"),
-        ("services", "服务监控", "监控", "Windows 服务启停与启动类型", "", "#0891B2"),
-        ("ports", "端口管理", "监控", "查看占用并结束进程", "", "#0369A1"),
-        ("speed", "网络测速", "监控", "延迟、下载与上传测速", "", "#CA8A04"),
         ("translator", "熔岩翻译", "窗口入口", "翻译剪贴板文本", "", "#EA580C"),
         ("clipboard", "熔岩剪贴板", "窗口入口", "剪贴板历史与图片", "", "#7C3AED"),
         ("ai-chat", "AI 助手", "窗口入口", "聚合常用 AI 对话站点", "", "#0EA5E9"),
@@ -46,10 +41,15 @@ public static class ToolCatalog
         ("wx-video", "WxVideo 视频播放器", "媒体与文档", "本地视频播放与全屏", "", "#DC2626"),
     ];
 
-    /// <summary>「系统维护」页签：Hosts、清理、启动项、右键菜单、断网、ARP、WiFi 与系统信息。</summary>
+    /// <summary>「系统维护」页签：监控、Hosts、清理、启动项、右键菜单、断网、ARP、WiFi 与系统信息。</summary>
     public static IReadOnlyList<(string Key, string Name, string Category, string Description, string Glyph, string Color)>
         MaintenanceDefinitions { get; } =
     [
+        ("network", "网络监控", "监控", "按进程查看连接与速率", "", "#2563EB"),
+        ("processes", "进程监控", "监控", "CPU / 内存与结束进程", "", "#7C3AED"),
+        ("services", "服务监控", "监控", "Windows 服务启停与启动类型", "", "#0891B2"),
+        ("ports", "端口管理", "监控", "查看占用并结束进程", "", "#0369A1"),
+        ("speed", "网络测速", "监控", "延迟、下载与上传测速", "", "#CA8A04"),
         ("hosts", "Hosts 文件编辑器", "系统维护", "编辑系统 hosts 解析记录", "", "#DC2626"),
         ("disk-cleaner", "C 盘清理", "系统维护", "清理临时文件与系统缓存", "", "#65A30D"),
         ("startup", "启动项管理", "系统维护", "查看与管理开机启动项", "", "#CA8A04"),

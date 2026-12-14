@@ -14,7 +14,7 @@
 ## 顶部菜单与工具目录
 
 - 首页 `#/` 是系统监控仪表盘（`webui/src/pages/HomePage.vue`）：CPU / 内存 / 系统盘 / 网络四张指标卡、每核负载、提交内存、磁盘读写、GPU、进程亮点、系统计数与运行信息；60 次采样趋势线，显示项与刷新间隔可在右侧抽屉调整。采样走 `DevEnv.Core/SystemMonitor`，界面只用 `monitor.stream.start` / `monitor.stream.stop` 开关宿主推送并监听 `monitor.snapshot` 事件，不再逐秒轮询 bridge；离开首页或窗口隐藏立即停止推送，详见 [system-monitor.md](system-monitor.md)。
-- 顶部菜单在 `webui/src/components/chrome/MenuBar.vue`：只保留「实用工具」一个工具入口，点击进入 `#/catalog/utility` 页面级工具目录（`pages/ToolCatalogPage.vue`）。目录页页签按 `catalog.get` 返回的分组渲染「实用工具」（21）「系统维护」（8）「系统工具」（Windows 管理程序）；原「内置工具」的监控与窗口入口分类、以及从实用工具拆出的系统小工具都在目录页内。点击卡片执行工具动作；**不再使用下拉浮层**。
+- 顶部菜单在 `webui/src/components/chrome/MenuBar.vue`：只保留「实用工具」一个工具入口，点击进入 `#/catalog/utility` 页面级工具目录（`pages/ToolCatalogPage.vue`）。目录页页签按 `catalog.get` 返回的分组渲染「实用工具」（16）「系统维护」（13）「系统工具」（Windows 管理程序）；「监控」分类（网络 / 进程 / 服务监控、端口管理、网络测速）与从实用工具拆出的系统小工具都归入「系统维护」，窗口入口分类留在「实用工具」。点击卡片执行工具动作；**不再使用下拉浮层**。
 - 其后是「开发环境」「熔岩环境」两个一级菜单（点击直接进入对应工作区路由），右侧是「设置」「帮助」。内容区、26 个工具、设置、关于、剪贴板页与文件预览都是 SPA 路由。
 - 工具目录：C# 侧 `DevEnv/Infrastructure/ToolCatalog.cs` 的 `Groups`（`utility` / `maintenance`，`ShowInMenu` 决定是否在顶部菜单出按钮）供 bridge 的 `catalog.get` 使用，「系统工具」分组由 `WebShellBridge.BuildSystemGroup` 追加；前端菜单与懒加载路由在 `webui/src`。开发环境 / 熔岩环境固定为 `#/devenv` / `#/lava`。
 - **新增工具**要同时更新：`ToolCatalog.Groups`（目录页签与菜单）、`WebShellBridge.MigratedToolRoutes`（id → 路由）、Vue 路由与页面，并在 `--webui-full-check` 里补一条工具页检查。`catalog.get` 对已迁移项返回 `action="route"` + `route`，`MenuBar` 直接 `router.push`。

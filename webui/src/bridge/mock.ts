@@ -793,14 +793,6 @@ function mockCatalog() {
         inMenu: true,
         categories: [
           {
-            name: '监控',
-            items: [
-              item('network', '网络监控', '监控', '按进程查看连接与速率', '#2563EB', 'tool'),
-              item('processes', '进程监控', '监控', 'CPU / 内存与结束进程', '#7C3AED', 'tool'),
-              item('services', '服务监控', '监控', 'Windows 服务启停与启动类型', '#0891B2', 'tool'),
-            ],
-          },
-          {
             name: '窗口入口',
             items: [
               item('translator', '熔岩翻译', '窗口入口', '翻译剪贴板文本', '#EA580C', 'translator'),
@@ -829,6 +821,14 @@ function mockCatalog() {
         title: '系统维护',
         inMenu: false,
         categories: [
+          {
+            name: '监控',
+            items: [
+              item('network', '网络监控', '监控', '按进程查看连接与速率', '#2563EB', 'tool'),
+              item('processes', '进程监控', '监控', 'CPU / 内存与结束进程', '#7C3AED', 'tool'),
+              item('services', '服务监控', '监控', 'Windows 服务启停与启动类型', '#0891B2', 'tool'),
+            ],
+          },
           {
             name: '系统维护',
             items: [
