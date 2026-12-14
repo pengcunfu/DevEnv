@@ -14,10 +14,10 @@
 ## 顶部菜单与工具目录
 
 - 首页 `#/` 是系统监控仪表盘（`webui/src/pages/HomePage.vue`）：CPU / 内存 / 系统盘 / 网络四张指标卡、每核负载、提交内存、磁盘读写、GPU、进程亮点、系统计数与运行信息；60 次采样趋势线，显示项与刷新间隔可在右侧抽屉调整。采样走 `DevEnv.Core/SystemMonitor`，界面只用 `monitor.stream.start` / `monitor.stream.stop` 开关宿主推送并监听 `monitor.snapshot` 事件，不再逐秒轮询 bridge；离开首页或窗口隐藏立即停止推送，详见 [system-monitor.md](system-monitor.md)。
-- 顶部菜单在 `webui/src/components/chrome/MenuBar.vue`：「实用工具」「系统工具」两个按钮分别进入 `#/catalog/utility` / `#/catalog/system` 页面级工具目录（`pages/ToolCatalogPage.vue`），实用工具排在系统工具前面，原「内置工具」的监控与窗口入口分类已并入实用工具；点击卡片执行工具动作，页面内页签可切换分组；**不再使用下拉浮层**。
+- 顶部菜单在 `webui/src/components/chrome/MenuBar.vue`：只保留「实用工具」一个工具入口，点击进入 `#/catalog/utility` 页面级工具目录（`pages/ToolCatalogPage.vue`）。目录页页签按 `catalog.get` 返回的分组渲染「实用工具」（21）「系统维护」（8）「系统工具」（Windows 管理程序）；原「内置工具」的监控与窗口入口分类、以及从实用工具拆出的系统小工具都在目录页内。点击卡片执行工具动作；**不再使用下拉浮层**。
 - 其后是「开发环境」「熔岩环境」两个一级菜单（点击直接进入对应工作区路由），右侧是「设置」「帮助」。内容区、26 个工具、设置、关于、剪贴板页与文件预览都是 SPA 路由。
-- 工具目录：C# 侧 `DevEnv/Infrastructure/ToolCatalog.cs` 供 bridge 的 `catalog.get` 使用；前端菜单与懒加载路由在 `webui/src`。开发环境 / 熔岩环境固定为 `#/devenv` / `#/lava`。
-- **新增工具**要同时更新：`ToolCatalog`（菜单目录）、`WebShellBridge.MigratedToolRoutes`（id → 路由）、Vue 路由与页面，并在 `--webui-full-check` 里补一条工具页检查。`catalog.get` 对已迁移项返回 `action="route"` + `route`，`MenuBar` 直接 `router.push`。
+- 工具目录：C# 侧 `DevEnv/Infrastructure/ToolCatalog.cs` 的 `Groups`（`utility` / `maintenance`，`ShowInMenu` 决定是否在顶部菜单出按钮）供 bridge 的 `catalog.get` 使用，「系统工具」分组由 `WebShellBridge.BuildSystemGroup` 追加；前端菜单与懒加载路由在 `webui/src`。开发环境 / 熔岩环境固定为 `#/devenv` / `#/lava`。
+- **新增工具**要同时更新：`ToolCatalog.Groups`（目录页签与菜单）、`WebShellBridge.MigratedToolRoutes`（id → 路由）、Vue 路由与页面，并在 `--webui-full-check` 里补一条工具页检查。`catalog.get` 对已迁移项返回 `action="route"` + `route`，`MenuBar` 直接 `router.push`。
 - **不要再恢复 `ToolWindowHost`、`ToolWindow`、独立工具窗或 WPF 内容区**。工具页与 bridge 的映射见 `webui/src/tools/` 与 `WebShellBridge.MigratedToolRoutes`。
 
 ## WxMedia 与 WiFi 密码查看器
@@ -44,7 +44,7 @@ WxImage / WxMusic / WxVideo / WxNote / WiFi 密码查看器都是 SPA 路由（`
 - `devenv` / `lava` 进入工作区；
 - `network|processes|services|ports|speed|net-repair|arp-guard|json|hosts|hash|codec|file-tools|disk-cleaner|image|startup|context-menu|regex|text-diff|batch-rename|color|sysinfo` 进入对应工具路由；
 - `settings` / `about` 进入对应页面；
-- `tools|system` 进入 `#/catalog/system`，`builtin|utility` 进入 `#/catalog/utility` 工具目录页（旧 `builtin` 参数保留兼容，前端路由也重定向到 `#/catalog/utility`）。
+- `tools|builtin|utility` 进入 `#/catalog/utility` 工具目录页，`maintenance` / `system` 分别进入对应页签（旧 `builtin` 参数保留兼容，前端路由也重定向到 `#/catalog/utility`）。
 
 旧壳探针 `--shortcuts-check` / `--windows-check` / `--settings-check` 已删除；参数仍被识别但只写一条“请使用 --webui-full-check”的报告并退出。
 

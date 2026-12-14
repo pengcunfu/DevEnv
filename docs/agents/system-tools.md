@@ -5,7 +5,7 @@
 
 ## 工具路由
 
-- 26 个工具全部是 SPA 路由（`#/tools/<id>`），按路由懒加载；设置、关于、剪贴板、预览同样是路由，顶部两个工具分组进入 `#/catalog/<utility|system>` 页面级目录（实用工具在前，内含原「内置工具」的监控与窗口入口分类）。
+- 26 个工具全部是 SPA 路由（`#/tools/<id>`），按路由懒加载；设置、关于、剪贴板、预览同样是路由。顶部菜单只保留「实用工具」入口，进入 `#/catalog/utility` 页面级目录，页签切换「实用工具」（21）/「系统维护」（8）/「系统工具」（Windows 管理程序），原「内置工具」的监控与窗口入口分类也并入实用工具。
 - **不要再恢复 `ToolWindowHost`、独立工具窗或 WPF 内容区**。工具页与 bridge 的映射见 `webui/src/tools/` 与 `WebShellBridge.MigratedToolRoutes`。
 - 新增工具：在 `ToolCatalog`（菜单目录）、`WebShellBridge.MigratedToolRoutes`（id → 路由）与 `webui/src/router` 增加条目，并新建 Vue 页面；`--webui-full-check` 会自动检查所有已迁移工具页。
 - `HostCallbacks.OnShowDevelopmentWindow` / `OnShowMonitorWindow` 仅作兼容：分别打开 `#/devenv` 与 `#/tools/network`。
@@ -21,7 +21,7 @@
 
 ## 断网修复（`net-repair`）
 
-- 入口在「实用工具 → 系统维护」。
+- 入口在工具目录的「系统维护」页签。
 - 诊断（网卡 / 网关 / 外网 / DNS / 代理 / Hosts / 劫持）只读；修复按需提权：普通权限下由 `DevEnv.exe --network-repair-apply <请求文件>` 子进程执行 `netsh` / `powershell` / `sc.exe` 并回写 JSON 结果，主程序不整体提权。
 - Hosts 清理先备份到 `文档\FNSoftware\DevEnv\NetworkRepair\hosts\`，历史在 `history.json`。
 - Winsock / TCP-IP 重置需要在结果里标记「重启后生效」。
@@ -29,7 +29,7 @@
 
 ## ARP 防护（`arp-guard`）
 
-- 入口在「实用工具 → 系统维护」，是自研的 ARP 欺骗检测与静态绑定防护。
+- 入口在工具目录的「系统维护」页签，是自研的 ARP 欺骗检测与静态绑定防护。
 - `DevEnv.Core/ArpGuard/{Models,Native,Services}` 用 `GetIpNetTable` 读取 IPv4 ARP 表，用 `CreateIpNetEntry` / `SetIpNetEntry` / `DeleteIpNetEntry` 写静态条目（需要管理员），用 `SendARP` 做网关探测与 /24 扫描。
 - `ArpTableAnalyzer` 是纯逻辑，比对网关基线（`settings.json` 的 `Gateways`）与静态绑定，识别网关 MAC 变化、绑定被改写、同一 MAC 多 IP、组播 / 空 MAC 等。
 - 监控由 `ArpGuardService` 的后台循环执行（随程序启动按 `AutoStart` 开启，只读不写）；写静态条目在普通权限下走 `DevEnv.exe --arp-guard-apply <请求文件>` 提权子进程，不做整程序提权。

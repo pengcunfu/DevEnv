@@ -14,6 +14,7 @@
 - `--webui-check` 增加「系统监控宿主推送」检查：按 500ms 间隔开流并订阅 `monitor.snapshot`，确认推送事件真的到达界面
 
 ### Changed
+- 工具目录拆分页签并精简顶部菜单：「实用工具」29 个条目拆成「实用工具」21 个与「系统维护」8 个（Hosts、C 盘清理、启动项、右键菜单、断网修复、ARP 防护、WiFi 密码与系统信息），「系统工具」仍作为独立页签保留；顶部菜单只保留「实用工具」入口，移除「系统工具」按钮。`catalog.get` 的分组新增 `inMenu` 标记，`ToolCatalog` 改为 `Groups` + `UtilityDefinitions` / `MaintenanceDefinitions` 数据，`DEVENV_START_PAGE` 的 `tools` 改为进入 `#/catalog/utility` 并新增 `maintenance`，自检改为校验三个分组页签、菜单隐藏与分组标记
 - 首页系统监控由界面轮询改为宿主推送：界面只用 `monitor.stream.start` / `monitor.stream.stop` 开关一次，`DevEnv/WebShell/SystemMonitorStream.cs` 在后台按设置间隔采样并用 `monitor.snapshot` 事件把快照推给 WebView，不再每秒调用一次 bridge；去掉概览底部的「数据来自 Windows 原生性能接口 / GPU 数据由 nvidia-smi 提供 / 切换到其他页面后自动暂停采样」说明条，改间隔、离开首页、窗口隐藏都会立即重启或停止推送
 - AI 助手窗口去掉原生标题栏：品牌标记、当前站点标题、「国内 / 国际」站点图标排与最小化 / 最大化 / 关闭按钮合并到同一行，双击标题栏空白处切换最大化；无边框框体与标题栏交互抽取为 `FramelessWindowFrame` / `WindowChromeController`，熔岩翻译与 AI 助手共用，品牌标记与窗口按钮样式统一放到 `Themes/Controls.xaml`
 - 熔岩翻译窗口去掉原生标题栏：品牌标记、当前站点标题、「国内 / 国际」站点图标排与最小化 / 最大化 / 关闭按钮合并到同一行，双击标题栏空白处切换最大化；无边框框体抽取为 `DevEnv/Infrastructure/FramelessWindowFrame.cs`，主窗口与翻译窗共用，边缘缩放、贴边分屏、最大化对齐工作区与 Windows 11 圆角行为不变

@@ -790,6 +790,7 @@ function mockCatalog() {
       {
         id: 'utility',
         title: '实用工具',
+        inMenu: true,
         categories: [
           {
             name: '监控',
@@ -821,6 +822,13 @@ function mockCatalog() {
               item('color', '颜色工具', '文件与图像', 'HEX / RGB / HSL 互转', '#DB2777', 'tool'),
             ],
           },
+        ],
+      },
+      {
+        id: 'maintenance',
+        title: '系统维护',
+        inMenu: false,
+        categories: [
           {
             name: '系统维护',
             items: [
@@ -833,6 +841,7 @@ function mockCatalog() {
       {
         id: 'system',
         title: '系统工具',
+        inMenu: false,
         categories: [
           {
             name: '系统管理',

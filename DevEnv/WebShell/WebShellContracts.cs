@@ -20,6 +20,10 @@ internal sealed class CatalogGroupDto
 {
     public required string Id { get; init; }
     public required string Title { get; init; }
+
+    /// <summary>是否在顶部菜单显示入口；工具目录页签始终显示全部分组。</summary>
+    public bool InMenu { get; init; }
+
     public List<CatalogCategoryDto> Categories { get; init; } = [];
 }
 

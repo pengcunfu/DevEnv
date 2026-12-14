@@ -44,7 +44,7 @@ const router = createRouter({
     { path: '/about', name: 'about', component: AboutPage, meta: { title: '关于与帮助' } },
     { path: '/devenv', name: 'devenv', component: DevEnvWorkspace, meta: { title: '开发环境' } },
     { path: '/lava', name: 'lava', component: LavaWorkspace, meta: { title: '熔岩环境' } },
-    { path: '/catalog', redirect: '/catalog/system' },
+    { path: '/catalog', redirect: '/catalog/utility' },
     { path: '/catalog/builtin', redirect: '/catalog/utility' },
     {
       path: '/catalog/:group',

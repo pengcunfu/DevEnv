@@ -1663,7 +1663,7 @@ internal sealed class WebShellBridge : IDisposable
         {
             Groups =
             [
-                BuildDefinitionGroup("utility", "实用工具", ToolCatalog.UtilityDefinitions, tools),
+                .. ToolCatalog.Groups.Select(group => BuildDefinitionGroup(group, tools)),
                 BuildSystemGroup(),
             ],
             ToolCount = tools.Count,
@@ -1698,6 +1698,7 @@ internal sealed class WebShellBridge : IDisposable
         {
             Id = "system",
             Title = "系统工具",
+            InMenu = false,
             Categories = categories,
         };
     }
@@ -1713,12 +1714,10 @@ internal sealed class WebShellBridge : IDisposable
     }
 
     private static CatalogGroupDto BuildDefinitionGroup(
-        string id,
-        string title,
-        IReadOnlyList<(string Key, string Name, string Category, string Description, string Glyph, string Color)> definitions,
+        ToolGroupDefinition definitionGroup,
         IReadOnlyDictionary<string, string> tools)
     {
-        List<CatalogCategoryDto> categories = definitions
+        List<CatalogCategoryDto> categories = definitionGroup.Items
             .GroupBy(definition => definition.Category, StringComparer.OrdinalIgnoreCase)
             .Select(group => new CatalogCategoryDto
             {
@@ -1747,8 +1746,9 @@ internal sealed class WebShellBridge : IDisposable
 
         return new CatalogGroupDto
         {
-            Id = id,
-            Title = title,
+            Id = definitionGroup.Id,
+            Title = definitionGroup.Title,
+            InMenu = definitionGroup.ShowInMenu,
             Categories = categories,
         };
     }

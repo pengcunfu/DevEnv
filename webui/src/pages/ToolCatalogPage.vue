@@ -17,7 +17,8 @@ const activeGroup = computed<CatalogGroup | undefined>(() =>
 
 const descriptions: Record<string, string> = {
   system: '常用 Windows 管理程序，点击卡片直接运行。',
-  utility: '监控、窗口入口、文本、文件、图像与系统维护小工具，按用途分组。',
+  utility: '监控、窗口入口、文本、文件、图像与媒体小工具，按用途分组。',
+  maintenance: '系统清理、网络修复与安全防护工具，按需调用。',
 }
 
 const description = computed(() =>

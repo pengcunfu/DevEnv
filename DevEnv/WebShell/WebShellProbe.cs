@@ -80,14 +80,9 @@ public static class WebShellProbe
                 List<string> titles = menu.RootElement.EnumerateArray()
                     .Select(item => item.GetString() ?? "")
                     .ToList();
-                Check("顶部菜单分组 >= 2", titles.Count >= 2, string.Join(" / ", titles));
+                Check("顶部菜单分组 >= 1", titles.Count >= 1, string.Join(" / ", titles));
                 Check("实用工具菜单存在", titles.Contains("实用工具"));
-                Check("系统工具菜单存在", titles.Contains("系统工具"));
-                Check("实用工具排在系统工具前",
-                    titles.IndexOf("实用工具") >= 0
-                    && titles.IndexOf("系统工具") >= 0
-                    && titles.IndexOf("实用工具") < titles.IndexOf("系统工具"),
-                    string.Join(" / ", titles));
+                Check("系统工具菜单已隐藏", !titles.Contains("系统工具"), string.Join(" / ", titles));
                 Check("内置工具菜单已并入实用工具", !titles.Contains("内置工具"));
             }
 
@@ -193,20 +188,25 @@ public static class WebShellProbe
                 lines.Add($"      screenshot failed: {ex.Message}");
             }
 
-            await window.ExecuteScriptAsync("window.__devenvSetRoute && window.__devenvSetRoute('/catalog/system');");
+            await window.ExecuteScriptAsync("window.__devenvSetRoute && window.__devenvSetRoute('/catalog/utility');");
             await Task.Delay(400);
             string catalogPageJson = Unwrap(await window.ExecuteScriptAsync(
                 "JSON.stringify({"
                 + "page: document.querySelector('[data-testid=tool-catalog-page]') !== null,"
-                + "tabs: document.querySelectorAll('[data-testid^=catalog-tab-]').length,"
+                + "tabs: Array.from(document.querySelectorAll('[data-testid^=catalog-tab-]'))"
+                + ".map(e => (e.textContent || '').trim()),"
                 + "items: document.querySelectorAll('[data-testid^=catalog-item-]').length"
                 + "})"));
             using (JsonDocument catalogProbe = JsonDocument.Parse(catalogPageJson))
             {
                 JsonElement root = catalogProbe.RootElement;
+                List<string> tabs = root.GetProperty("tabs").EnumerateArray()
+                    .Select(item => item.GetString() ?? "")
+                    .ToList();
                 Check("工具目录页渲染", root.GetProperty("page").GetBoolean());
-                Check("工具目录分组页签", root.GetProperty("tabs").GetInt32() >= 2,
-                    root.GetProperty("tabs").GetInt32().ToString());
+                Check("工具目录分组页签", tabs.Count >= 3, string.Join(" / ", tabs));
+                Check("系统维护页签独立", tabs.Any(tab => tab.Contains("系统维护")),
+                    string.Join(" / ", tabs));
                 Check("工具目录条目", root.GetProperty("items").GetInt32() > 0,
                     root.GetProperty("items").GetInt32().ToString());
             }
@@ -328,6 +328,10 @@ public static class WebShellProbe
                 bool fullCoverage = false;
                 bool systemToolIcon = false;
                 bool aiChatEntry = false;
+                bool maintenanceGroup = false;
+                bool utilityInMenu = false;
+                bool maintenanceInMenu = false;
+                bool systemInMenu = false;
                 string? systemIconUrl = null;
                 if (catalog.RootElement.ValueKind == JsonValueKind.Object
                     && catalog.RootElement.TryGetProperty("groups", out JsonElement groupsElement))
@@ -337,6 +341,17 @@ public static class WebShellProbe
                         string groupId = group.TryGetProperty("id", out JsonElement groupIdElement)
                             ? groupIdElement.GetString() ?? ""
                             : "";
+                        bool inMenu = group.TryGetProperty("inMenu", out JsonElement inMenuElement)
+                            && inMenuElement.ValueKind == JsonValueKind.True;
+                        if (groupId == "utility" && inMenu)
+                            utilityInMenu = true;
+                        if (groupId == "maintenance")
+                        {
+                            maintenanceGroup = true;
+                            maintenanceInMenu = inMenu;
+                        }
+                        if (groupId == "system")
+                            systemInMenu = inMenu;
                         foreach (JsonElement category in group.GetProperty("categories").EnumerateArray())
                         {
                             foreach (JsonElement item in category.GetProperty("items").EnumerateArray())
@@ -365,6 +380,9 @@ public static class WebShellProbe
                 Check("已迁移工具返回 SPA 路由", migratedRoute);
                 Check("工具路由覆盖到 ARP 防护", fullCoverage);
                 Check("AI 助手菜单入口", aiChatEntry);
+                Check("系统维护分组返回", maintenanceGroup);
+                Check("顶部菜单只保留实用工具分组",
+                    utilityInMenu && !maintenanceInMenu && !systemInMenu);
                 Check("系统工具返回图标地址", systemToolIcon);
 
                 if (systemIconUrl is not null)

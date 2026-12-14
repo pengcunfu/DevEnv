@@ -160,12 +160,12 @@ onBeforeUnmount(stopPolling)
     <header class="page-header">
       <div class="page-heading">
         <h1>关于与帮助</h1>
-        <p>燧岚开发盒子</p>
+        <p>版本信息、运行环境与更新入口。</p>
       </div>
       <BackButton />
     </header>
 
-    <el-card shadow="never" class="about-card">
+    <div class="about-intro">
       <div class="brand">燧岚开发盒子</div>
       <p class="version">v{{ app.version }}</p>
       <p class="description">
@@ -175,12 +175,22 @@ onBeforeUnmount(stopPolling)
       <el-descriptions :column="2" border>
         <el-descriptions-item label="运行时">{{ app.info?.runtime ?? '未知' }}</el-descriptions-item>
         <el-descriptions-item label="当前主题">{{ app.theme === 'dark' ? '深色' : '浅色' }}</el-descriptions-item>
-        <el-descriptions-item label="官网" :span="2">devenv.cn</el-descriptions-item>
+        <el-descriptions-item label="官网" :span="2">
+          <a
+            class="site-link"
+            href="https://devenv.cn/"
+            title="在默认浏览器中打开 devenv.cn"
+            data-testid="open-site"
+            @click.prevent="openUrl('https://devenv.cn/')"
+          >
+            devenv.cn
+          </a>
+        </el-descriptions-item>
       </el-descriptions>
-    </el-card>
+    </div>
 
-    <el-card shadow="never" class="about-card">
-      <template #header><span>更新与诊断</span></template>
+    <section class="about-section">
+      <h2 class="section-title">更新与诊断</h2>
       <div class="about-actions">
         <el-button
           type="primary"
@@ -252,7 +262,7 @@ onBeforeUnmount(stopPolling)
       >
         <el-button size="small" @click="openUrl('https://devenv.cn/downloads')">前往下载页</el-button>
       </el-alert>
-    </el-card>
+    </section>
   </section>
 </template>
 
@@ -260,7 +270,7 @@ onBeforeUnmount(stopPolling)
 .about-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   max-width: 860px;
   margin: 0 auto;
 }
@@ -288,8 +298,9 @@ onBeforeUnmount(stopPolling)
   color: var(--text-secondary);
 }
 
-.about-card {
-  border-radius: var(--radius);
+.about-intro {
+  display: flex;
+  flex-direction: column;
 }
 
 .brand {
@@ -298,15 +309,30 @@ onBeforeUnmount(stopPolling)
 }
 
 .version {
-  margin: 4px 0 16px;
+  margin: 4px 0 14px;
   color: var(--accent);
   font-weight: 600;
 }
 
 .description {
+  margin: 0 0 16px;
   max-width: 680px;
   color: var(--text-secondary);
   line-height: 1.75;
+}
+
+.about-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.section-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
 }
 
 .about-actions {
@@ -316,10 +342,10 @@ onBeforeUnmount(stopPolling)
 }
 
 .update-result {
-  margin-top: 14px;
+  margin-top: 0;
 }
 
 .update-progress {
-  margin-top: 14px;
+  margin-top: 0;
 }
 </style>

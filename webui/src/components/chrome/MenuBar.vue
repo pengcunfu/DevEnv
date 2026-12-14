@@ -11,8 +11,18 @@ const catalog = useCatalogStore()
 /** 主页放在工具菜单之前，当前路由高亮。 */
 const activeHome = computed(() => route.path === '/')
 
-/** 实用工具 / 系统工具作为页面级目录，点击进入 #/catalog/<分组>。 */
-const activeGroup = computed(() => (route.path.startsWith('/catalog/') ? route.params.group : ''))
+/** 实用工具是工具目录的唯一菜单入口，其余分组从目录页页签进入。 */
+const menuGroups = computed(() => catalog.groups.filter(group => group.inMenu))
+
+/** 进入工具目录的任意页签都保持入口高亮，包括切到系统维护 / 系统工具时。 */
+const activeGroup = computed(() => {
+  if (!route.path.startsWith('/catalog/'))
+    return ''
+  const current = String(route.params.group ?? '')
+  return menuGroups.value.some(group => group.id === current)
+    ? current
+    : menuGroups.value[0]?.id ?? ''
+})
 
 /** 开发环境 / 熔岩环境作为一级菜单放在工具菜单之后，当前路由高亮。 */
 const activeWorkspace = computed(() => (route.path === '/devenv' || route.path === '/lava' ? route.path : ''))
@@ -135,7 +145,7 @@ onBeforeUnmount(() => {
       </button>
 
       <button
-        v-for="group in catalog.groups"
+        v-for="group in menuGroups"
         :key="group.id"
         class="menu-title"
         :class="{ active: activeGroup === group.id }"

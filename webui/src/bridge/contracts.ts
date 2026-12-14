@@ -36,6 +36,8 @@ export interface CatalogCategory {
 export interface CatalogGroup {
   id: string
   title: string
+  /** 是否在顶部菜单显示入口；工具目录页签始终显示全部分组。 */
+  inMenu: boolean
   categories: CatalogCategory[]
 }
 

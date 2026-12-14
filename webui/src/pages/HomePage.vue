@@ -131,19 +131,6 @@ const cpuFrequencyLabel = computed(() => {
   return mhz > 0 ? `${(mhz / 1000).toFixed(2)} GHz` : '频率未知'
 })
 
-const maxCoreIndex = computed(() => {
-  const values = cpu.value?.perCorePercent ?? []
-  let index = -1
-  let max = 0
-  values.forEach((value, position) => {
-    if (value > max) {
-      max = value
-      index = position
-    }
-  })
-  return index
-})
-
 const partitions = computed(() =>
   settings.value.showPartitions ? disk.value?.otherPartitions ?? [] : [],
 )
@@ -697,7 +684,7 @@ onBeforeUnmount(() => {
                 v-for="(value, index) in cpu.perCorePercent"
                 :key="index"
                 class="core-bar"
-                :class="[coreBarClass(value), { 'is-max': index === maxCoreIndex }]"
+                :class="coreBarClass(value)"
                 :title="`核心 ${index + 1} · ${formatPercent(value)}%`"
               >
                 <span :style="{ height: coreHeight(value) }" />
@@ -1611,11 +1598,6 @@ onBeforeUnmount(() => {
 
 .core-bar.is-danger > span {
   background: var(--monitor-danger);
-}
-
-.core-bar.is-max {
-  outline: 1px solid color-mix(in srgb, var(--monitor-cpu) 45%, transparent);
-  outline-offset: 1px;
 }
 
 .panel-foot {
