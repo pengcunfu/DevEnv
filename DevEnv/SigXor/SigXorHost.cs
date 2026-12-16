@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using DevEnv.Core;
 using DevEnv.Core.SigXor;
 using DevEnv.Core.SigXor.Toolkit;
+using DevEnv.Host.Infrastructure;
 using DevEnv.Host.SigXor.Services;
 using DevEnv.Host.SigXor.Toolkit.Capture;
 using DevEnv.Host.SigXor.Toolkit.Voice;
@@ -133,7 +134,7 @@ public sealed class SigXorHost : IDisposable
 
         _settings.Save();
         Services.PreviewTextZoom.Reset();
-        _hotkeys?.Reinstall();
+        ReinstallHotkeyHook();
     }
 
     private static void RequireRange(double value, double min, double max, string name)
@@ -143,7 +144,11 @@ public sealed class SigXorHost : IDisposable
     }
 
     /// <summary>保存快捷键后重新挂一次低级钩子，确保新的单键绑定立即生效。</summary>
-    public void ReinstallHotkeyHook() => _hotkeys?.Reinstall();
+    public void ReinstallHotkeyHook()
+    {
+        if (!DevMode.IsEnabled)
+            _hotkeys?.Reinstall();
+    }
 
     /// <summary>模块产生的通知（气泡提示），由宿主转发到托盘。</summary>
     public event Action<string, string>? NotificationRequested;
@@ -185,8 +190,12 @@ public sealed class SigXorHost : IDisposable
         _screenshotService = new ScreenshotService(_settings, _hotkeyRouter, _screens, _dispatcher);
         _screenshotService.NotificationRequested += (title, message) => NotificationRequested?.Invoke(title, message);
 
-        _hotkeys.Install();
-        StartHotkeyWatchdog();
+        // 开发模式不注册全局热键（低级键盘钩子），避免与正式版抢空格预览 / 截图 / 语音键
+        if (!DevMode.IsEnabled)
+        {
+            _hotkeys.Install();
+            StartHotkeyWatchdog();
+        }
 
         // 后台预热 WebView2 环境与各预览宿主，缩短 md / pdf / office 首次预览等待
         WebViewHostPool.StartWarmup(_dispatcher);

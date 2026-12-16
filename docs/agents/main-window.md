@@ -11,6 +11,7 @@
 - 主窗口**不设 Owner**：从托盘（主窗隐藏）唤起时只允许出现主窗口本身，不把别的窗口一起拉出来。
 - 启动行为：`App.OnStartup` 在 `ApplicationIdle` 预热后**直接显示主界面**；带 `DEVENV_START_PAGE` 调试路由时只打开目标路由。托盘单击 /「显示主窗口」/ `Ctrl+Alt+D` / 二次启动仍可唤出。
 - 给窗口挂 Owner 前必须确认宿主窗口 `IsVisible`——owner 隐藏时 owned 窗口不会显示（模态框按此处理）。
+- **单实例与开发模式**：正式实例（Release）由 `DevEnv/Infrastructure/SingleInstance.cs` 的互斥锁保证单实例，二次启动把命令行文件经命名管道转给主实例并唤醒主窗口；开发模式（`make run` / Debug / `DEVENV_DEV=1`，见 `DevEnv/Infrastructure/DevMode.cs`）跳过单实例，也不注册 `RegisterHotKey` 与 SigXor 低级键盘钩子，可与正式版并存。新增全局热键入口时要同样判断 `DevMode.IsEnabled`。
 - 托盘入口：**单击托盘图标 = 显示主窗口**，与右键「显示主窗口」、`Ctrl+Alt+D`、二次启动一致；**熔岩翻译 / 熔岩剪贴板 / 文件快速预览 / 区域截图**仍在托盘右键；**不要**再加「启动器…」「启动语音服务」「停止语音服务」「语音与截屏设置…」（设置只在 SPA 设置页）。
 - 与 SigXor 的 `GlobalHotkeyService` 是两个独立钩子，互不影响。
 

@@ -128,9 +128,12 @@ build: webui stop-app
 # Pinned to Debug: Release is reserved for `make build` / `make test` /
 # packaging. Only a previous Debug instance is stopped first, so a running
 # Release build is left untouched and Debug never locks bin/Release.
+# DEVENV_DEV=1 marks the launch as development mode: the host skips the
+# single-instance mutex (so it can run beside an installed release) and does
+# not register global hotkeys.
 run: STOP_CONFIG := Debug
 run: webui stop-app
-	@dotnet run --project $(CSPROJ) -c Debug
+	@DEVENV_DEV=1 dotnet run --project $(CSPROJ) -c Debug
 
 # Unit tests for the service layer. Kept as its own project (not a `dotnet test`
 # over the whole solution) so the WPF host never has to be launched for a

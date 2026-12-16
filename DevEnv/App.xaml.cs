@@ -214,12 +214,22 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        // 命令行里带文件路径：直接在本实例弹预览（文件关联 / 右键「打开方式」都走这里）
+        // 命令行里带文件路径：转给主实例弹预览（文件关联 / 右键「打开方式」都走这里）
         var fileArgs = e.Args
             .Where(a => !a.StartsWith("--", StringComparison.Ordinal))
             .Where(a => !string.IsNullOrWhiteSpace(a))
             .Where(File.Exists)
             .ToArray();
+
+        // 单实例只约束正式实例；开发模式（make run）不抢互斥锁，可与正式版并存
+        if (!DevMode.IsEnabled && !SingleInstance.TryStartAsPrimary())
+        {
+            // 二次启动：把文件路径转给主实例后退出
+            if (fileArgs.Length > 0)
+                SingleInstance.ForwardFilesToPrimary(fileArgs);
+            Shutdown();
+            return;
+        }
 
         CoreServices.Initialize();
         StartupTrace.Mark("CoreServices.Initialize");
@@ -238,8 +248,14 @@ public partial class App : System.Windows.Application
 
         // 启动时不显示任何窗口，只驻留托盘。主窗口 = 启动器（预热后挂到
         // Application.MainWindow）；热键挂在专用隐藏 HWND 上，功能页一律走工具窗。
-        EnsureHotkeyHost();
-        StartupTrace.Mark("hotkey host");
+        // 开发模式不注册全局热键（不建热键宿主，剪贴板监视自建消息窗口）。
+        if (!DevMode.IsEnabled)
+        {
+            EnsureHotkeyHost();
+            StartupTrace.Mark("hotkey host");
+            SingleInstance.StartActivateListener(Dispatcher, ShowMainWindow);
+            SingleInstance.StartFileListener(Dispatcher, paths => _sigXor?.ShowPreviewForPaths(paths));
+        }
 
         _tray = new TrayIconHost("燧岚开发盒子", LoadAppIcon());
         StartupTrace.Mark("tray icon");
