@@ -225,10 +225,18 @@ public partial class WebShellWindow : Window
 
         _prewarmed = true;
         bool showActivated = ShowActivated;
+        bool showInTaskbar = ShowInTaskbar;
+        double left = Left;
+        double top = Top;
         try
         {
+            // 标准标题栏窗口不支持 Opacity 透明（只有 AllowsTransparency 才生效），
+            // 之前靠 Opacity = 0 预热会先闪一下窗口。改为移到虚拟屏外、不进任务栏再 Show，
+            // 布局、Loaded 与首帧渲染照常完成，屏幕上不可见。
             ShowActivated = false;
-            Opacity = 0;
+            ShowInTaskbar = false;
+            Left = SystemParameters.VirtualScreenLeft - Width - 200;
+            Top = SystemParameters.VirtualScreenTop - Height - 200;
             Show();
             UpdateLayout();
             Dispatcher.Invoke(new Action(() => { }), System.Windows.Threading.DispatcherPriority.Render);
@@ -240,8 +248,10 @@ public partial class WebShellWindow : Window
         finally
         {
             Hide();
-            Opacity = 1;
             ShowActivated = showActivated;
+            ShowInTaskbar = showInTaskbar;
+            Left = left;
+            Top = top;
         }
     }
 
@@ -252,8 +262,6 @@ public partial class WebShellWindow : Window
         if (WindowState == WindowState.Minimized)
             WindowState = WindowState.Normal;
 
-        // 预热路径会把 Opacity 临时设为 0；显式复位，避免极端情况下窗口以透明状态显示。
-        Opacity = 1;
         Show();
         Activate();
         try

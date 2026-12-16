@@ -29,7 +29,7 @@ WxImage / WxMusic / WxVideo 三个媒体工具已移除（2.3.x），图片、�
 ## 窗口与启动行为
 
 - **多屏跟鼠标**：主窗口、旧预览回退窗等在**首次显示**时经 `CursorScreen` 居中到鼠标所在显示器工作区，不要用 `SystemParameters.WorkArea`（只描述主屏）或 `CenterScreen`。已可见的窗口不要强行挪位置；有可见 Owner 的模态框继续 `CenterOwner`。
-- **启动时预热**：`App.OnStartup` 在 `DispatcherPriority.ApplicationIdle` 调 `WebShellHost.PrewarmAsync()`，以最终几何、`Window.Opacity=0`、`ShowActivated=false` 显示一次再隐藏；`ShowAndActivate` 负责 `Opacity=1`、`Show()` / `Activate()` 与一次重绘。**不要**给主窗口加 `Deactivated` 或窗口外点击钩子来自动隐藏。
+- **启动时预热**：`App.OnStartup` 在 `DispatcherPriority.ApplicationIdle` 调 `WebShellHost.PrewarmAsync()`，临时把窗口移到虚拟屏外并设 `ShowInTaskbar=false`、`ShowActivated=false` 显示一次再隐藏（标准标题栏窗口不支持 `Window.Opacity` 透明，不能用透明来隐藏预热窗口，否则会闪一下）；`ShowAndActivate` 负责 `Show()` / `Activate()` 与一次重绘。**不要**给主窗口加 `Deactivated` 或窗口外点击钩子来自动隐藏。
 
 ## 快捷方式数据与开始菜单同步
 

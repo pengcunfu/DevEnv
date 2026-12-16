@@ -13,6 +13,7 @@
 - 空格预览媒体能力增强：图片新增左右旋转 90°、1:1 实际大小、双击切换适应 / 实际大小与全屏，工具条改为底部居中胶囊（缩放百分比、适应 / 1:1、旋转、全屏）；音频改为自绘播放卡（进度与音量拖动、播放 / 暂停、预览队列上一首 / 下一首、播放完自动切下一个文件、自动读取同名 `.lrc` 歌词并高亮当前行、点击歌词行跳转）；视频新增双击画面与右下角按钮全屏；空格键可播放 / 暂停音频与视频
 
 ### Fixed
+- 修复启动时先闪一下窗口再显示主窗口：主窗口恢复标准标题栏后 `Window.Opacity` 不再生效，预热仍靠 `Opacity=0` 隐藏窗口导致预热窗口可见；现在预热时把窗口临时移到虚拟屏外并取消任务栏占位、显示一次完成布局后隐藏，`ShowAndActivate` 再居中显示
 - 修复空格预览关闭后无法再打开、主窗口也无法打开：预览模式下点系统关闭按钮时 `WebShellWindow.OnClosing` 只调用 `ExitPreviewMode()` 却没取消关闭，窗口被真正销毁但 `WebShellHost` 仍持有已关闭实例，后续 `Show()` 抛异常被静默吞掉；现在关闭时 `e.Cancel = true` 只退出预览，窗口真关闭时也会清掉缓存引用以便重建
 - 修复预览「小窗」不生效：主窗口 `MinWidth` / `MinHeight` 为 760 × 520，小窗设置的 560 × 420 被 WPF 夹回；进入小窗时临时放宽最小尺寸约束，还原时恢复（含最大化状态）
 - 修复本地发布 / 打包脚本在 `publish/` 留下大量中间文件：`scripts/package-release.ps1` 默认只生成 NSIS 安装程序 `publish/release/DevEnv-<ver>-win-x64-setup.exe`，瘦身单文件发布、完整发布、组件与安装程序暂存目录全部放到系统临时目录并在结束时删除；`scripts/publish.ps1` 单独运行时委托同一流程，不再生成 `publish/win-x64`；`scripts/package-components.ps1` 也改用临时暂存目录；`scripts/upgrade.ps1` 改为校验安装后 exe 的 `ProductVersion`；GitHub Release 工作流改传 `-AllAssets` 继续生成便携 zip、组件 zip 与更新清单
