@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using WpfClipboard = System.Windows.Clipboard;
@@ -234,8 +235,9 @@ internal sealed class ClipboardWatcher : IDisposable
             return null;
         try
         {
+            BitmapSource frameSource = MakeOpaqueIfFullyTransparent(source);
             var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(source));
+            encoder.Frames.Add(BitmapFrame.Create(frameSource));
             using var ms = new MemoryStream();
             encoder.Save(ms);
             return ms.ToArray();
@@ -243,6 +245,54 @@ internal sealed class ClipboardWatcher : IDisposable
         catch
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// 外部程序（浏览器、部分截图工具）写入剪贴板的 32 位位图常带着全 0 的 alpha 通道，
+    /// 直接从剪贴板读出来会得到“完全透明”的图片，预览时一片空白。这里检测到全透明时
+    /// 丢掉 alpha 通道按不透明图片编码；本身带有效透明度的图片保持原样。
+    /// </summary>
+    private static BitmapSource MakeOpaqueIfFullyTransparent(BitmapSource source)
+    {
+        PixelFormat format = source.Format;
+        bool hasAlpha = format == PixelFormats.Bgra32
+            || format == PixelFormats.Pbgra32
+            || format == PixelFormats.Rgba64
+            || format == PixelFormats.Prgba64
+            || format == PixelFormats.Rgba128Float
+            || format == PixelFormats.Prgba128Float;
+        if (!hasAlpha)
+            return source;
+
+        try
+        {
+            BitmapSource bgra = format == PixelFormats.Bgra32
+                ? source
+                : new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+            int stride = bgra.PixelWidth * 4;
+            byte[] pixels = new byte[stride * bgra.PixelHeight];
+            bgra.CopyPixels(pixels, stride, 0);
+
+            bool anyAlpha = false;
+            for (int i = 3; i < pixels.Length; i += 4)
+            {
+                if (pixels[i] != 0)
+                {
+                    anyAlpha = true;
+                    break;
+                }
+            }
+            if (anyAlpha)
+                return source;
+
+            var opaque = new FormatConvertedBitmap(source, PixelFormats.Bgr24, null, 0);
+            opaque.Freeze();
+            return opaque;
+        }
+        catch
+        {
+            return source;
         }
     }
 

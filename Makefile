@@ -76,8 +76,8 @@ help:
 	@echo "  make run          Build and run the WPF host (Debug)"
 	@echo "  make webui        Build the Vue single-page shell (webui/dist)"
 	@echo "  make test         Run the xunit suite (DevEnv.Tests)"
-	@echo "  make publish      Single-file publish -> $(PUBLISH_DIR)/"
-	@echo "  make package      App zip + NSIS setup + component zips -> $(RELEASE_DIR)/"
+	@echo "  make publish      Build NSIS setup -> $(RELEASE_DIR)/"
+	@echo "  make package      Build NSIS setup -> $(RELEASE_DIR)/"
 	@echo "  make upgrade      Bump patch version (no CHANGELOG), package, then silently install the NSIS setup"
 	@echo "  make bump-version Bump version only (VERSION + csproj + CHANGELOG)"
 	@echo "  make verify       Check VERSION / DevEnv.csproj / CHANGELOG agree"
@@ -86,7 +86,7 @@ help:
 	@echo "  make deploy-web   Build and deploy website/ to Cloudflare Pages"
 	@echo "  make clean        Remove project bin/ obj/, legacy root output and publish artifacts"
 	@echo ""
-	@echo "  make publish ARGS=-Zip    also emit DevEnv-<ver>-$(RUNTIME).zip"
+	@echo "  make package ARGS=-AllAssets   also emit portable zip, component zips and manifests (CI set)"
 	@echo "  make upgrade UPGRADE_ARGS=-DryRun    show what upgrade would do (version not bumped)"
 	@echo "  make upgrade BUMP_ARGS=\"-Part minor\"   choose version bump (default: patch)"
 	@echo "  make bump-version BUMP_ARGS=\"-Note \\\"...\\\"\"   changelog bullet when unreleased is empty"
@@ -141,26 +141,26 @@ run: webui stop-app
 test:
 	@dotnet test DevEnv.Tests/DevEnv.Tests.csproj -c $(CONFIG) --nologo
 
-# scripts/publish.ps1 already does clean + publish + strip pdb + size report.
-# This target exists to make it callable from bash/cmd as well as PowerShell,
-# and to give the long flag set (`ARGS=-Zip`) one documented entry point.
+# scripts/publish.ps1 delegates to package-release.ps1 and keeps only the NSIS
+# setup exe in $(RELEASE_DIR); intermediate publish folders live in %TEMP%.
 publish: webui
 	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/publish.ps1 $(ARGS)
-	@echo "[ok] published -> $(PUBLISH_DIR)"
+	@echo "[ok] installer -> $(RELEASE_DIR)"
 
-# Portable release: slim single-file app zip + NSIS installer + optional component
-# zips + latest.json. The same script is called by .github/workflows/release.yml;
-# keep the two in sync. NSIS 3.x is required (pass NSIS_DIR or -NsisDir if needed).
+# NSIS installer only by default. CI passes -AllAssets for the portable zip,
+# component zips, latest.json and components.json. The same script is called by
+# .github/workflows/release.yml; keep the two in sync. NSIS 3.x is required
+# (pass NSIS_DIR or -NsisDir if needed).
 package: webui
-	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/package-release.ps1 -OutputDir $(RELEASE_DIR)
-	@echo "[ok] release -> $(RELEASE_DIR)"
+	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/package-release.ps1 -OutputDir $(RELEASE_DIR) $(ARGS)
+	@echo "[ok] installer -> $(RELEASE_DIR)"
 
 # Bump VERSION / csproj / CHANGELOG only.
 bump-version:
 	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/bump-version.ps1 $(BUMP_ARGS)
 
 # Bump the patch version (unless UPGRADE_ARGS contains -DryRun), package the
-# release (zip + NSIS setup + components + latest.json), then silently install
+# release (NSIS setup), then silently install
 # the setup (/S) and start the new version. Rolls back the old exe on failure.
 upgrade:
 	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/bump-version.ps1 -SkipChangelog $(BUMP_ARGS) $(if $(findstring DryRun,$(UPGRADE_ARGS)),-DryRun,)

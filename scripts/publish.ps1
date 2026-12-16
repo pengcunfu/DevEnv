@@ -1,7 +1,9 @@
 # Framework-dependent publish (does not bundle .NET runtime). Target needs matching Desktop Runtime.
+# Standalone use builds the NSIS installer into publish\release (only the setup exe is kept);
+# package-release.ps1 calls this script with -OutputDir to build the slim exe in a temp dir.
 # Usage: .\scripts\publish.ps1
-#        .\scripts\publish.ps1 -Zip
 #        .\scripts\publish.ps1 -Runtime win-x64 -Configuration Release
+#        .\scripts\publish.ps1 -OutputDir <temp-dir>   (slim exe only, used by package-release.ps1)
 
 param(
     [ValidateSet('Debug', 'Release')]
@@ -36,7 +38,13 @@ if (-not $assemblyName) {
 }
 
 if (-not $OutputDir) {
-    $OutputDir = Join-Path $root "publish\$Runtime"
+    if ($Zip -or $NoSingleFile) {
+        Write-Error "-Zip / -NoSingleFile are only available with package-release.ps1 -AllAssets."
+        exit 1
+    }
+    & (Join-Path $PSScriptRoot 'package-release.ps1') -Configuration $Configuration -Runtime $Runtime
+    if (-not $?) { exit 1 }
+    exit 0
 }
 
 $semver = '0.0.0'

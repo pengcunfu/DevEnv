@@ -83,9 +83,20 @@ if (-not (Test-Path -LiteralPath $Setup -PathType Leaf)) {
     Fail "setup exe not found: $Setup"
 }
 
-# The published exe is kept next to the setup by package-release.ps1; use it to
-# verify the installed copy and for rollback.
-$appExe = Join-Path $ReleaseDir "app-publish\$assemblyName.exe"
+# Expected version comes from the installer's ProductVersion (fallback: VERSION).
+$expectedVersion = ''
+try {
+    $setupInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($Setup)
+    if ($setupInfo.ProductVersion) { $expectedVersion = $setupInfo.ProductVersion.Trim() }
+} catch {
+    # Fall back to VERSION below.
+}
+if (-not $expectedVersion) {
+    $versionPath = Join-Path $root 'VERSION'
+    if (Test-Path -LiteralPath $versionPath) {
+        $expectedVersion = (Get-Content -LiteralPath $versionPath -Raw).Trim()
+    }
+}
 
 function Get-InstallDir {
     $regPath = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\DevEnv'
@@ -196,14 +207,13 @@ if (-not (Test-Path -LiteralPath $targetExe -PathType Leaf)) {
     }
     Fail "installed exe not found: $targetExe"
 }
-if (Test-Path -LiteralPath $appExe -PathType Leaf) {
-    $expectedHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $appExe).Hash
-    $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $targetExe).Hash
-    if ($expectedHash -ne $actualHash) {
+if ($expectedVersion) {
+    $installedInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($targetExe)
+    if ($installedInfo.ProductVersion -notlike "$expectedVersion*") {
         if (Restore-Backup) {
-            Step "restored old exe after hash mismatch"
+            Step "restored old exe after version mismatch"
         }
-        Fail "installed exe does not match the published build: $targetExe"
+        Fail "installed exe ProductVersion is '$($installedInfo.ProductVersion)', expected '$expectedVersion': $targetExe"
     }
 }
 Step "installed: $targetExe"

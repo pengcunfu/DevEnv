@@ -29,44 +29,31 @@ make run
 
 设置页的「常规」可以切换深色模式。调试时可用环境变量直接启动到指定页：`DEVENV_START_PAGE=lava make run`。
 
-## 本地发布（单文件）
+## 本地发布（NSIS 安装程序）
 
-仓库提供了发布脚本：框架依赖单文件发布（目标机需装对应 .NET Desktop Runtime）：
-
-```powershell
-.\scripts\publish.ps1          # 默认 Release / win-x64
-.\scripts\publish.ps1 -Zip     # 额外生成 DevEnv-<ver>-win-x64.zip
-```
-
-等价的手动流程：
-
-```bash
-dotnet publish DevEnv/DevEnv.csproj ^
-  -c Release ^
-  -r win-x64 ^
-  --no-self-contained ^
-  -p:PublishSingleFile=true ^
-  -p:IncludeNativeLibrariesForSelfExtract=true ^
-  -o ./publish/win-x64
-```
-
-在 `publish/win-x64` 目录运行 `DevEnv.exe`。发布目录只有 **exe + NOTICE**：图标、熔岩配置模板、`7zr.exe` 与 LICENSE 都嵌在 exe 里，首次使用时解压到 `文档\FNSoftware\DevEnv\AppData\BundledResources\`，不需要旁边的 `Resources/` 或 WebView2 XML 文档。
-
-### 本地打包便携发布（可选）
-
-发布由 GitHub Actions 全自动完成；本地联调时可直接跑：
+仓库提供了打包脚本：先以框架依赖方式单文件发布瘦身 exe（目标机需装对应 .NET Desktop Runtime），再生成 NSIS 安装程序：
 
 ```powershell
 make package
 # 或
-.\scripts\package-release.ps1 -OutputDir .\publish\release
+.\scripts\package-release.ps1
+```
+
+产物只有 `publish\release\DevEnv-<ver>-win-x64-setup.exe`（中间发布与暂存目录放在系统临时目录并在结束时清理）。同样可以直接运行 `.\scripts\publish.ps1`，它也会只生成这份安装程序。CI 另用 `-AllAssets` 额外生成便携包、组件包与更新清单。
+
+### 本地打包完整发布资产（可选）
+
+发布由 GitHub Actions 全自动完成；本地联调时如需便携包、组件包与更新清单，可加 `-AllAssets`：
+
+```powershell
+.\scripts\package-release.ps1 -OutputDir .\publish\release -AllAssets
 ```
 
 脚本会：
 
 1. 用 `--no-self-contained` 发布瘦身单文件 exe（基础包约 50 MB）
 2. 用 `-p:DevEnvIncludeOptionalComponents=true -p:PublishSingleFile=false` 再做一次完整发布，提取 Office / OCR / 语音组件文件
-3. 生成 3 个组件 zip、便携 app zip、`latest.json` 与 `components.json`
+3. 生成 3 个组件 zip、便携 app zip、`latest.json`、`components.json` 与 NSIS 安装程序；中间目录在临时目录中，结束后自动删除
 
 本地联调更新时：
 

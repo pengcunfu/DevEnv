@@ -6,7 +6,7 @@
 ## 入口与窗口
 
 - 入口：托盘单击、「显示主窗口」、二次启动或 `Ctrl+Alt+D` → `WebShellHost.Open()` → `DevEnv/WebShell/WebShellWindow.xaml(.cs)`。
-- 主界面是单个 WebView2 承载的 Vue SPA，使用 **WPF 默认窗口标题栏**（`WindowStyle="SingleBorderWindow"`）：程序图标、标题、最小化 / 最大化 / 关闭、拖动与边缘缩放全部由系统标题栏承担，预览模式（`#/preview`）同样保持系统标题栏。`MenuBar.vue` 只负责顶部菜单（菜单项与设置 / 帮助，不绘制品牌标识），**不要**再往菜单栏加窗口按钮或恢复无边框自绘标题栏（`FramelessWindowFrame` 已删除）；预览页头部只保留文件操作工具条，系统关闭按钮在预览模式下等价于「关闭预览」（`OnClosing` 里退出预览并恢复主界面）。
+- 主界面是单个 WebView2 承载的 Vue SPA，使用 **WPF 默认窗口标题栏**（`WindowStyle="SingleBorderWindow"`）：程序图标、标题、最小化 / 最大化 / 关闭、拖动与边缘缩放全部由系统标题栏承担，预览模式（`#/preview`）同样保持系统标题栏。`MenuBar.vue` 只负责顶部菜单（菜单项与设置 / 帮助，不绘制品牌标识），**不要**再往菜单栏加窗口按钮或恢复无边框自绘标题栏（`FramelessWindowFrame` 已删除）；预览页头部只保留文件操作工具条（返回、上一个 / 下一个、小窗，不提供「旧预览窗」「关闭预览」按钮），按 `Esc` 或系统关闭按钮退出预览（`OnClosing` 里取消真正关闭并 `ExitPreviewMode()`，窗口保留复用）。
 - 默认 960 × 680 DIP，首次显示经 `CursorScreen` 居中到鼠标所在显示器工作区，主界面非置顶，失焦不自动收起，`Esc` / Win 键 / 托盘退出才收起。
 - 独立窗口只有两个例外：熔岩翻译 `Windows/TranslatorWindow`（`Alt+Space`）与 AI 助手 `Windows/AiChatWindow`（`Ctrl+Alt+I`）。熔岩剪贴板（`Ctrl+Space`）显示主窗口并切到 `#/clipboard`。
 - **不要再恢复任何 WPF 启动器、工具窗、设置窗、关于窗或剪贴板窗**。
@@ -61,7 +61,7 @@ WxImage / WxMusic / WxVideo 三个媒体工具已移除（2.3.x），图片、�
 - P2–P3 已迁移全部 23 个工具（14 个表单 / 文件工具 + 进程 / 服务 / 网络 / 端口 / 测速 / 断网修复 / ARP + WxNote 与 WiFi 密码查看器），页面在 `webui/src/tools/`，按路由懒加载。原 WxMedia 三件套（图片 / 音乐 / 视频）已并入文件预览并删除独立工具页。
 - P3 已迁移开发环境（`#/devenv`，`DevEnvWorkspace.vue`）与熔岩环境（`#/lava`，`LavaWorkspace.vue`）；P4 已迁移剪贴板（`#/clipboard`），`Ctrl+Space`、托盘「熔岩剪贴板」与 bridge `clipboard.open` 都显示主窗口并切到该路由，**不要恢复 WPF `ClipboardWindow`**。
 - P5 已迁移文件预览：空格预览 / 文件关联经 `ShellPreviewService` → `WebShellHost.ShowPreview` 复用主窗口进入 `#/preview`；Bridge 为 `preview.current/close/load/markdown/saveText/saveHex/toggleSmall/openLegacy`。
-- 文本（可编辑保存）、图片（缩放拖动、旋转、1:1 实际大小、双击切换、全屏）、SVG、PDF、音视频、字体、CSV、Markdown（源码 / Markdig 渲染）、网页、压缩包、二进制（可编辑）、文件夹与 Office（`@vue-office/docx` / `excel` / `pptx`，字节走 `files.local`）都在 SPA 内完成；「小窗」由宿主保存几何后置顶缩到鼠标屏右上角。音频是自绘播放卡（进度 / 音量、上一首 / 下一首走预览队列、播放完自动切下一个、读同名 `.lrc` 高亮当前行、空格播放暂停）；视频支持双击与按钮全屏、空格播放暂停；图片工具条提供缩放百分比、适应 / 1:1、左右旋 90° 与全屏，滚轮缩放、拖动、双击切换实际大小。
+- 文本（可编辑保存）、图片（缩放拖动、旋转、1:1 实际大小、双击切换、全屏）、SVG、PDF、音视频、字体、CSV、Markdown（源码 / Markdig 渲染）、网页、压缩包、二进制（可编辑）、文件夹与 Office（`@vue-office/docx` / `excel` / `pptx`，字节走 `files.local`）都在 SPA 内完成；「小窗」由宿主保存几何后置顶缩到鼠标屏右上角，进入小窗前会临时放宽 `MinWidth` / `MinHeight` 并在还原时恢复（否则会被主窗口最小尺寸夹回）。音频是自绘播放卡（进度 / 音量、上一首 / 下一首走预览队列、播放完自动切下一个、读同名 `.lrc` 高亮当前行、空格播放暂停）；视频支持双击与按钮全屏、空格播放暂停；图片工具条提供缩放百分比、适应 / 1:1、左右旋 90° 与全屏，滚轮缩放、拖动、双击切换实际大小。
 - 文件夹预览是 VS Code 风格的双栏布局：左侧 `webui/src/components/preview/FileTreeNode.vue` 递归文件树按需展开（每次展开用 `preview.load` 读取子目录，单目录最多渲染 500 项），右侧复用原有预览视图显示选中文件；树顶部提供上级 / 刷新 / 在资源管理器中打开（`shell.openFolder`）。旧 `office-preview.html/js` 仅供旧 WPF 回退。
 - `files.local` 的 206 响应必须用限长流（`RangeReadStream`），WebView2 会读完整个传入的 Stream，不认 `Content-Length`。
 

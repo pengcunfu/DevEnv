@@ -11,8 +11,8 @@ make webui                        # 构建 Vue 单页壳（首次 npm install，
 make run                          # 以 Debug 配置编译并运行主程序（自带增量编译，改完代码直接用它，不必先 make build）
 make test                         # 跑单元测试（DevEnv.Tests，xunit，Release）
 make verify                       # 校验 VERSION / csproj / CHANGELOG 三处一致
-make publish                      # 框架依赖单文件发布到 publish/win-x64/（约 50 MB）
-make package                      # 便携 app zip + NSIS 安装程序 + 3 个组件 zip + latest.json → publish/release/
+make publish                      # 构建 NSIS 安装程序 → publish/release/（只保留 setup.exe）
+make package                      # 同上；CI 用 -AllAssets 才额外生成便携 zip / 组件 zip / 清单
 make upgrade                      # 递增补丁版本（不写 CHANGELOG）、打包并静默安装 NSIS 安装程序（更新本机生产版）
 make bump-version                 # 只递增版本号并同步 VERSION / csproj / CHANGELOG
 make web                          # 官网 / 文档站本地预览（vite dev server）
@@ -50,8 +50,8 @@ LC_ALL=C grep -c '[^ -~\t]' Makefile
 `make upgrade` 用一条命令更新本机已安装的生产版（`%LOCALAPPDATA%\Programs\DevEnv`，或卸载注册表记录的 `InstallLocation`）：
 
 1. `scripts/bump-version.ps1 -SkipChangelog` 递增补丁版本（`BUMP_ARGS="-Part minor"` 可改次版本 / 主版本），只同步 `VERSION` 与 `DevEnv/DevEnv.csproj` 四个版本属性，不读写 `CHANGELOG.md`（CHANGELOG 由人 / AI 另外补充，单独用 `make bump-version` 时仍按「未发布」段或 `-Note` 同步）。
-2. `make package` 生成便携 zip、NSIS 安装程序、组件 zip 与 `latest.json`。
-3. `scripts/upgrade.ps1` 备份旧 `DevEnv.exe` 为 `.bak`，静默运行安装程序 `/S`（安装程序关闭运行中的实例、覆盖程序文件并重新启动新版），校验安装后的 exe 与 `publish/release/app-publish/DevEnv.exe` 的 SHA256 一致；新版启动失败或校验失败时恢复 `.bak` 并重启旧版。
+2. `make package` 生成 NSIS 安装程序到 `publish/release/`（中间 publish / 暂存目录放在 `%TEMP%` 并在结束时删除，目录里只留 setup.exe）。
+3. `scripts/upgrade.ps1` 备份旧 `DevEnv.exe` 为 `.bak`，静默运行安装程序 `/S`（安装程序关闭运行中的实例、覆盖程序文件并重新启动新版），校验安装后的 exe 的 `ProductVersion` 与安装程序版本一致；新版启动失败或校验失败时恢复 `.bak` 并重启旧版。
 
 `make upgrade UPGRADE_ARGS=-DryRun` 只打印将要做什么，不改版本号。安装程序在静默安装成功后会启动新版（`.onInstSuccess`），关闭运行中实例的动作移到了安装阶段（`SecMain`），仅打开安装程序不会结束正在运行的 DevEnv。
 
@@ -59,7 +59,7 @@ LC_ALL=C grep -c '[^ -~\t]' Makefile
 
 发布固定用 `--no-self-contained`：`.NET 10` SDK 在 `PublishSingleFile=true` 时会推断 `SelfContained=true`，而 `--self-contained false` 的空格写法不会被转发为显式 `false`，会把整个 Desktop Runtime 打进 exe（约 255 MB）。脚本、CI 与本机发布统一写 `--no-self-contained`。
 
-发布的完整流程（便携 zip、组件 zip、安装程序、GitHub Release）见 `website/guide/releases.md`；组件与更新器细节见 [components-and-updates.md](components-and-updates.md)。
+发布的完整流程（CI 的便携 zip、组件 zip、安装程序与 GitHub Release）见 `website/guide/releases.md`；组件与更新器细节见 [components-and-updates.md](components-and-updates.md)。本地 `make publish` / `make package` 默认只产出 NSIS 安装包，CI 通过 `scripts/package-release.ps1 -AllAssets` 生成 GitHub Release 所需的全部资产。
 
 ## 构建产物与依赖
 

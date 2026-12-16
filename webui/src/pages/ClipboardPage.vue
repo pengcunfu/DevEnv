@@ -228,6 +228,10 @@ onBeforeUnmount(() => {
   gap: 12px;
 }
 
+.clipboard-grid > * {
+  min-width: 0;
+}
+
 .list-card,
 .detail-card {
   min-height: 520px;
@@ -308,7 +312,7 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 720px) {
   .clipboard-grid {
     grid-template-columns: 1fr;
   }

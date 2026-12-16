@@ -23,10 +23,10 @@
 
 ## Windows 安装程序（NSIS）
 
-- `scripts/installer.nsi` 生成 `DevEnv-<ver>-win-x64-setup.exe`，与便携 zip 一起发布。
+- `scripts/installer.nsi` 生成 `DevEnv-<ver>-win-x64-setup.exe`；CI 发布时与便携 zip、组件 zip 和清单一起上传，本地打包默认只保留安装程序。
 - 固定安装到 `%LOCALAPPDATA%\Programs\DevEnv`（`RequestExecutionLevel user`，无需管理员，内置自更新可直接替换文件），创建开始菜单快捷方式与可选桌面快捷方式，写入 HKCU 卸载信息。
 - 安装 / 卸载前用 taskkill 关闭运行实例；安装入口检测 x64 与 .NET 10 Desktop Runtime（缺失时可打开下载页）；卸载默认保留 `文档\FNSoftware\DevEnv` 与 `文档\FNSoftware\SigXor`，用户选择时才删除。
-- `scripts/package-release.ps1` 默认构建安装程序（自动查找 `NSIS_DIR`、`D:\App\Package\NSIS3.11`、Program Files 下的 makensis，也可传 `-NsisDir`，`-SkipInstaller` 跳过）；CI 缺 NSIS 时用 Chocolatey 安装。
+- `scripts/package-release.ps1` 默认只构建安装程序（自动查找 `NSIS_DIR`、`D:\App\Package\NSIS3.11`、Program Files 下的 makensis，也可传 `-NsisDir`）；中间发布 / 暂存目录位于 `%TEMP%` 并自动清理，输出目录只留最终产物。CI 传 `-AllAssets` 时额外生成便携 zip、组件 zip、`latest.json`、`components.json` 与 SHA256；缺 NSIS 时用 Chocolatey 安装。
 - `.nsi` 含中文，必须以 UTF-8 BOM 保存。
 
 ## 发布瘦身

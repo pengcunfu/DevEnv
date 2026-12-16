@@ -81,7 +81,7 @@ Git 标签格式为 **`v` + 上述版本号**（例如 `v2.2.0`）。Release 工
 make package
 ```
 
-产物在 `publish/release/`：便携 zip、NSIS 安装程序、3 个组件 zip、`latest.json`、`components.json` 与各自 SHA256。需要 NSIS 3.x（脚本会自动查找 `NSIS_DIR`、`D:\App\Package\NSIS3.11`、Program Files 下的 makensis；也可传 `-NsisDir` 或 `-SkipInstaller`）。发布脚本内部先做瘦身单文件发布，再做一次完整发布提取组件运行时文件。
+产物在 `publish/release/`，**默认只有 NSIS 安装程序** `DevEnv-<ver>-win-x64-setup.exe`；中间发布与暂存目录在系统临时目录中自动清理。需要 NSIS 3.x（脚本会自动查找 `NSIS_DIR`、`D:\App\Package\NSIS3.11`、Program Files 下的 makensis；也可传 `-NsisDir`）。GitHub Actions 发版时使用 `-AllAssets` 额外生成便携 zip、3 个组件 zip、`latest.json`、`components.json` 与 SHA256。
 
 ### 3.1 本机生产版原地升级
 
@@ -109,7 +109,7 @@ git push origin v2.2.0
 
 1. 校验 `VERSION` / `csproj` / `CHANGELOG` 与标签一致
 2. 跑单元测试
-3. `scripts/package-release.ps1`：`--no-self-contained` 单文件发布 + 完整发布 + 组件打包 + 便携 zip + `latest.json`
+3. `scripts/package-release.ps1 -AllAssets`：`--no-self-contained` 单文件发布 + 完整发布 + 组件打包 + 便携 zip + `latest.json` + 安装程序
 4. 校验产物（exe < 70 MB、3 个组件 zip、清单字段齐全）
 5. `gh release create` 上传到 GitHub Release（tag 触发）；`workflow_dispatch` 手动触发仅上传 artifact，不发布
 
@@ -138,7 +138,7 @@ make deploy-web
 
 ## 产物说明
 
-每次 Release 包含：
+每次 Release 包含（本地 `make package` 默认只生成其中安装程序）：
 
 | 文件 | 说明 |
 |------|------|

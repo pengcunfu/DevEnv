@@ -160,6 +160,9 @@ public static class WebShellHost
         var window = new WebShellWindow();
         window.Closed += (_, _) =>
         {
+            // 窗口真被关闭后不能复用：清掉引用，下次 Show / ShowPreview 会重建窗口。
+            if (ReferenceEquals(_window, window))
+                _window = null;
             var app = Application.Current;
             if (app is not null && ReferenceEquals(app.MainWindow, window))
                 app.MainWindow = null;

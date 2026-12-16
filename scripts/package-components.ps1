@@ -41,9 +41,8 @@ if (-not (Test-Path (Join-Path $source "$assemblyName.exe"))) {
 
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 
-# 只清理本脚本生成的产物；输出目录可能同时存放 app-publish / full 暂存目录。
-$stagingRoot = Join-Path $OutputDir 'staging'
-if (Test-Path $stagingRoot) { Remove-Item -Path $stagingRoot -Recurse -Force }
+# 只清理本脚本生成的产物；暂存目录放在系统临时目录，用完即删。
+$stagingRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("DevEnv-components-" + [guid]::NewGuid().ToString('N'))
 Get-ChildItem -Path $OutputDir -Filter 'DevEnv-component-*.zip' -File -ErrorAction SilentlyContinue |
     Remove-Item -Force
 $oldManifest = Join-Path $OutputDir 'components.json'
@@ -100,47 +99,53 @@ function Copy-ComponentFile {
 }
 
 $manifestComponents = @()
-foreach ($component in $components) {
-    $id = $component.Id
-    $stage = Join-Path $OutputDir "staging\$id"
-    New-Item -ItemType Directory -Force -Path $stage | Out-Null
+try {
+    foreach ($component in $components) {
+        $id = $component.Id
+        $stage = Join-Path $stagingRoot $id
+        New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
-    foreach ($file in $component.Files) {
-        Copy-ComponentFile -RelativePath $file -DestinationRoot $stage
+        foreach ($file in $component.Files) {
+            Copy-ComponentFile -RelativePath $file -DestinationRoot $stage
+        }
+        foreach ($model in $component.Models) {
+            Copy-ComponentFile -RelativePath $model -DestinationRoot $stage
+        }
+
+        $assetName = "DevEnv-component-$id-$Version.zip"
+        $zipPath = Join-Path $OutputDir $assetName
+        Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zipPath -Force
+
+        $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zipPath).Hash.ToLower()
+        $size = (Get-Item -LiteralPath $zipPath).Length
+        $urls = @("https://github.com/$Repository/releases/download/v$Version/$assetName")
+        if ($MirrorBase) {
+            $urls += ($MirrorBase.TrimEnd('/') + "/$assetName")
+        }
+
+        $manifestComponents += [ordered]@{
+            id    = $id
+            name  = $component.Name
+            version = $Version
+            size  = $size
+            sha256 = $hash
+            urls  = $urls
+        }
     }
-    foreach ($model in $component.Models) {
-        Copy-ComponentFile -RelativePath $model -DestinationRoot $stage
+
+    # OCR 与语音必须使用同一份 onnxruntime；从同一份完整发布复制后哈希应完全一致。
+    foreach ($file in $ortFiles) {
+        $ocrCopy = Join-Path $stagingRoot "ocr\$file"
+        $voiceCopy = Join-Path $stagingRoot "voice\$file"
+        $ocrHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $ocrCopy).Hash
+        $voiceHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $voiceCopy).Hash
+        if ($ocrHash -ne $voiceHash) {
+            throw "onnxruntime 文件哈希不一致: $file"
+        }
     }
-
-    $assetName = "DevEnv-component-$id-$Version.zip"
-    $zipPath = Join-Path $OutputDir $assetName
-    Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zipPath -Force
-
-    $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zipPath).Hash.ToLower()
-    $size = (Get-Item -LiteralPath $zipPath).Length
-    $urls = @("https://github.com/$Repository/releases/download/v$Version/$assetName")
-    if ($MirrorBase) {
-        $urls += ($MirrorBase.TrimEnd('/') + "/$assetName")
-    }
-
-    $manifestComponents += [ordered]@{
-        id    = $id
-        name  = $component.Name
-        version = $Version
-        size  = $size
-        sha256 = $hash
-        urls  = $urls
-    }
-}
-
-# OCR 与语音必须使用同一份 onnxruntime；从同一份完整发布复制后哈希应完全一致。
-foreach ($file in $ortFiles) {
-    $ocrCopy = Join-Path $OutputDir "staging\ocr\$file"
-    $voiceCopy = Join-Path $OutputDir "staging\voice\$file"
-    $ocrHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $ocrCopy).Hash
-    $voiceHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $voiceCopy).Hash
-    if ($ocrHash -ne $voiceHash) {
-        throw "onnxruntime 文件哈希不一致: $file"
+} finally {
+    if (Test-Path -LiteralPath $stagingRoot) {
+        Remove-Item -LiteralPath $stagingRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
 

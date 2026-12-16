@@ -45,6 +45,9 @@ public partial class WebShellWindow : Window
     private bool _previewSmall;
     private Rect _previewSavedBounds;
     private Rect _previewSmallSavedBounds;
+    private WindowState _previewSmallSavedState;
+    private double _previewSmallSavedMinWidth;
+    private double _previewSmallSavedMinHeight;
 
     public WebShellWindow()
     {
@@ -132,10 +135,19 @@ public partial class WebShellWindow : Window
             return false;
         }
 
+        _previewSmallSavedState = WindowState;
+        _previewSmallSavedBounds = new Rect(Left, Top, Width, Height);
+        _previewSmallSavedMinWidth = MinWidth;
+        _previewSmallSavedMinHeight = MinHeight;
+
         if (WindowState != WindowState.Normal)
             WindowState = WindowState.Normal;
+
         _previewSmall = true;
-        _previewSmallSavedBounds = new Rect(Left, Top, Width, Height);
+        // 小窗尺寸小于主窗口的最小尺寸限制（MinWidth / MinHeight），
+        // 必须先放宽，否则 WPF 会把窗口夹回最小尺寸，小窗和右上角定位都不生效。
+        MinWidth = 0;
+        MinHeight = 0;
         var area = CursorScreen.GetWorkAreaDip();
         double width = Math.Min(560, Math.Max(360, area.Width - 32));
         double height = Math.Min(420, Math.Max(260, area.Height - 32));
@@ -153,6 +165,8 @@ public partial class WebShellWindow : Window
             return;
 
         _previewSmall = false;
+        if (WindowState != WindowState.Normal)
+            WindowState = WindowState.Normal;
         if (!_previewSmallSavedBounds.IsEmpty)
         {
             Left = _previewSmallSavedBounds.Left;
@@ -160,6 +174,11 @@ public partial class WebShellWindow : Window
             Width = _previewSmallSavedBounds.Width;
             Height = _previewSmallSavedBounds.Height;
         }
+
+        MinWidth = _previewSmallSavedMinWidth;
+        MinHeight = _previewSmallSavedMinHeight;
+        if (_previewSmallSavedState != WindowState.Normal)
+            WindowState = _previewSmallSavedState;
     }
 
     /// <summary>退出预览模式：恢复原几何、置顶状态与可见性，并通知 SPA 返回。</summary>
@@ -479,8 +498,10 @@ public partial class WebShellWindow : Window
         if (_allowClose)
             return;
         // 预览模式下系统标题栏的关闭按钮等价于「关闭预览」：退出预览并恢复主界面。
+        // 只是退出预览，窗口本身必须保留（隐藏到托盘 / 恢复主界面），所以取消这次真正关闭。
         if (_previewMode)
         {
+            e.Cancel = true;
             ExitPreviewMode();
             return;
         }

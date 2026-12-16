@@ -775,8 +775,6 @@ onBeforeUnmount(() => {
         <el-button size="small" text :disabled="!canPrev" @click="go(-1)">← 上一个</el-button>
         <el-button size="small" text :disabled="!canNext" @click="go(1)">下一个 →</el-button>
         <el-button size="small" text @click="toggleSmall">{{ smallMode ? '还原' : '小窗' }}</el-button>
-        <el-button size="small" text @click="openLegacy">旧预览窗</el-button>
-        <el-button size="small" text @click="close">关闭预览</el-button>
       </div>
     </header>
 

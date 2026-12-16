@@ -154,16 +154,17 @@ jobs:
           choco install nsis -y --no-progress
           if ($LASTEXITCODE -ne 0) { throw "choco install nsis failed" }
 
-      # 便携发布：瘦身单文件 exe（含嵌入图标 / 配置 / 7zr）+ 3 个组件 zip + 安装程序 + latest.json/components.json。
-      # package-release.ps1 内部会再跑一次完整发布到 staging，用于提取组件运行时资产。
-      - name: Package portable release
+      # 完整发布资产：NSIS 安装包 + 便携 zip + 3 个组件 zip + latest.json/components.json。
+      # package-release.ps1 内部会再跑一次完整发布到临时目录，用于提取组件运行时资产。
+      - name: Package release
         shell: pwsh
         run: |
           ./scripts/package-release.ps1 `
             -Configuration Release `
             -Runtime ${{ env.RUNTIME }} `
             -OutputDir ./artifacts/release `
-            -Repository ${{ github.repository }}
+            -Repository ${{ github.repository }} `
+            -AllAssets
           if ($LASTEXITCODE -ne 0) { throw "package-release.ps1 failed" }
 
       - name: Verify release artifacts
@@ -185,17 +186,6 @@ jobs:
           foreach ($path in $expected) {
             if (-not (Test-Path $path)) { throw "发布产物缺失: $path" }
           }
-
-          $assemblyName = ([xml]([System.IO.File]::ReadAllText('DevEnv/DevEnv.csproj', [System.Text.Encoding]::UTF8))).Project.PropertyGroup.AssemblyName
-          $exe = Join-Path $releaseDir "app-publish\$assemblyName.exe"
-          if (-not (Test-Path $exe)) { throw "瘦身 exe 缺失: $exe" }
-          $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
-          if ($info.ProductVersion -notlike "$version*") {
-            throw "Built exe ProductVersion is '$($info.ProductVersion)', expected '$version'"
-          }
-          $exeMb = [math]::Round((Get-Item $exe).Length / 1MB, 2)
-          if ($exeMb -ge 70) { throw "瘦身 exe 仍然过大: $exeMb MB（目标 < 60 MB）" }
-          Write-Host "✓ $assemblyName.exe ProductVersion: $($info.ProductVersion), $exeMb MB"
 
           $setup = Join-Path $releaseDir "DevEnv-$version-${{ env.RUNTIME }}-setup.exe"
           $setupInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($setup)
@@ -260,7 +250,7 @@ jobs:
           & gh @ghArgs
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
 
-      # workflow_dispatch 手动触发时保留最终产物供下载（不包含 full/app-publish 暂存目录）。
+      # workflow_dispatch 手动触发时保留最终产物供下载（暂存目录已在脚本内清理）。
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:

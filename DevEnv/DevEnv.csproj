@@ -13,10 +13,10 @@
     <!-- 程序集名 / 进程名 / 产物名为 DevEnv（产出 DevEnv.exe），产品显示名仍是「燧岚开发盒子」。
          用户数据目录仍是 文档\FNSoftware\DevEnv（见 DevEnv.Core.AppPaths），不要跟着改。 -->
     <AssemblyName>DevEnv</AssemblyName>
-    <Version>2.3.10</Version>
-    <AssemblyVersion>2.3.10.0</AssemblyVersion>
-    <FileVersion>2.3.10.0</FileVersion>
-    <InformationalVersion>2.3.10</InformationalVersion>
+    <Version>2.3.14</Version>
+    <AssemblyVersion>2.3.14.0</AssemblyVersion>
+    <FileVersion>2.3.14.0</FileVersion>
+    <InformationalVersion>2.3.14</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>燧岚开发盒子</Product>
     <Company>燧岚</Company>
