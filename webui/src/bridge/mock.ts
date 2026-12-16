@@ -443,7 +443,7 @@ export function handleMockRequest(request: { id: number; method: string; params?
     case 'clipboard.list':
       return {
         items: [
-          { id: 1, timestamp: '2026-12-11 10:00:00', type: 'text', text: '浏览器模拟剪贴板文本', imagePath: null, imageFullPath: null, displayText: '2026-12-11 10:00:00\n浏览器模拟剪贴板文本', isImage: false, imageUrl: null },
+          { id: 1, timestamp: '2026-12-11 10:00:00', type: 'text', text: '浏览器模拟剪贴板文本', imagePath: null, imageFullPath: null, imageBytes: null, imageWidth: null, imageHeight: null, displayText: '2026-12-11 10:00:00\n浏览器模拟剪贴板文本', isImage: false, imageUrl: null },
         ],
         stats: { total: 1, text: 1, image: 0, retentionDays: 3 },
       }

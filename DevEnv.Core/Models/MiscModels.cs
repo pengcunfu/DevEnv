@@ -171,6 +171,12 @@ public sealed class ClipboardEntryView
     public string? ImagePath { get; init; }
     /// <summary>图片在磁盘上的绝对路径（宿主直接绑定图片控件），非图片为 null。</summary>
     public string? ImageFullPath { get; init; }
+    /// <summary>图片文件大小（字节），非图片或文件缺失为 null。</summary>
+    public long? ImageBytes { get; init; }
+    /// <summary>图片像素宽度，读取失败为 null。</summary>
+    public int? ImageWidth { get; init; }
+    /// <summary>图片像素高度，读取失败为 null。</summary>
+    public int? ImageHeight { get; init; }
     public string DisplayText { get; init; } = string.Empty;
     public bool IsImage { get; init; }
 }

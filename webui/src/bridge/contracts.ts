@@ -1281,6 +1281,9 @@ export interface ClipboardEntry {
   text: string | null
   imagePath: string | null
   imageFullPath: string | null
+  imageBytes: number | null
+  imageWidth: number | null
+  imageHeight: number | null
   displayText: string
   isImage: boolean
   imageUrl: string | null

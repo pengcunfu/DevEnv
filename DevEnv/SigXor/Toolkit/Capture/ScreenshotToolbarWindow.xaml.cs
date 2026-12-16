@@ -15,11 +15,15 @@ public partial class ScreenshotToolbarWindow : Window
     private readonly WpfScreenService _screens;
     private readonly DispatcherTimer _toastTimer;
     private PixelRect _anchor;
+    private double _cachedDipWidth;
+    private double _cachedDipHeight;
+    private bool _sizeDirty = true;
 
     public ScreenshotToolbarWindow(WpfScreenService screens)
     {
         _screens = screens;
         InitializeComponent();
+        SizeChanged += (_, _) => _sizeDirty = true;
         _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.8) };
         _toastTimer.Tick += (_, _) =>
         {
@@ -50,19 +54,18 @@ public partial class ScreenshotToolbarWindow : Window
     public void SetOcrEnabled(bool enabled)
     {
         OcrButton.IsEnabled = enabled;
-        OcrButton.ToolTip = enabled ? null : "OCR 将在后续批次接入";
     }
 
     public void SetColorPickEnabled(bool enabled)
     {
         ColorPickButton.IsEnabled = enabled;
-        ColorPickButton.ToolTip = enabled ? null : "取色将在后续批次接入";
     }
 
     public void ShowToast(string message)
     {
         StatusText.Text = message;
         StatusText.Visibility = Visibility.Visible;
+        _sizeDirty = true;
         _toastTimer.Stop();
         _toastTimer.Start();
     }
@@ -71,6 +74,7 @@ public partial class ScreenshotToolbarWindow : Window
     {
         StatusText.Text = "";
         StatusText.Visibility = Visibility.Collapsed;
+        _sizeDirty = true;
     }
 
     public void SetBusy(string message)
@@ -97,22 +101,29 @@ public partial class ScreenshotToolbarWindow : Window
     {
         if (!IsVisible) return;
 
-        // 窗口按内容自适应大小（SizeToContent），这里取实测尺寸换算成物理像素，
-        // 避免外壳比按钮内容大出一圈。
-        UpdateLayout();
-        double dipWidth = ActualWidth > 0 ? ActualWidth : DesiredSize.Width;
-        double dipHeight = ActualHeight > 0 ? ActualHeight : DesiredSize.Height;
-        if (dipWidth <= 0) dipWidth = 340;
-        if (dipHeight <= 0) dipHeight = 48;
+        // 窗口按内容自适应大小（SizeToContent）。拖动截图预览时每帧都会调用这里，
+        // 尺寸没变就不必再 UpdateLayout，只在首次显示或提示文案改变后重新测量。
+        if (_sizeDirty || _cachedDipWidth <= 0 || _cachedDipHeight <= 0)
+        {
+            UpdateLayout();
+            double dipWidth = ActualWidth > 0 ? ActualWidth : DesiredSize.Width;
+            double dipHeight = ActualHeight > 0 ? ActualHeight : DesiredSize.Height;
+            if (dipWidth <= 0) dipWidth = 360;
+            if (dipHeight <= 0) dipHeight = 56;
+            _cachedDipWidth = Math.Ceiling(dipWidth);
+            _cachedDipHeight = Math.Ceiling(dipHeight);
+            _sizeDirty = false;
+        }
 
         double scale = _screens.GetScaleForPoint(_anchor.X + _anchor.Width / 2, _anchor.Y + _anchor.Height / 2);
-        int width = PixelRect.DipToPhysical((int)Math.Ceiling(dipWidth), scale);
-        int height = PixelRect.DipToPhysical((int)Math.Ceiling(dipHeight), scale);
+        int width = PixelRect.DipToPhysical((int)_cachedDipWidth, scale);
+        int height = PixelRect.DipToPhysical((int)_cachedDipHeight, scale);
         Forms.Screen? screen = _screens.GetScreenForRect(_anchor);
         PixelRect area = screen is null
             ? new PixelRect(0, 0, 1920, 1080)
             : _screens.GetWorkingArea(screen);
-        PixelRect placed = PixelRect.PlaceNear(_anchor, area, width, height, gap: 8);
+        // 窗口四周留了 14 DIP 给阴影，gap 用 4 让视觉间距落在 18px 左右
+        PixelRect placed = PixelRect.PlaceNear(_anchor, area, width, height, gap: 4);
         WindowPlacement.SetPhysicalBounds(this, placed);
     }
 

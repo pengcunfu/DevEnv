@@ -6,7 +6,7 @@
 ## 入口与窗口
 
 - 入口：托盘单击、「显示主窗口」、二次启动或 `Ctrl+Alt+D` → `WebShellHost.Open()` → `DevEnv/WebShell/WebShellWindow.xaml(.cs)`。
-- 主界面是单个 WebView2 承载的 Vue SPA，使用 **WPF 默认窗口标题栏**（`WindowStyle="SingleBorderWindow"`）：程序图标、标题、最小化 / 最大化 / 关闭、拖动与边缘缩放全部由系统标题栏承担，预览模式（`#/preview`）同样保持系统标题栏。`MenuBar.vue` 只负责顶部菜单（菜单项与设置 / 帮助，不绘制品牌标识），**不要**再往菜单栏加窗口按钮或恢复无边框自绘标题栏（`FramelessWindowFrame` 已删除）；预览页头部只保留文件操作工具条（返回、上一个 / 下一个、小窗，不提供「旧预览窗」「关闭预览」按钮），按 `Esc` 或系统关闭按钮退出预览（`OnClosing` 里取消真正关闭并 `ExitPreviewMode()`，窗口保留复用）。
+- 主界面是单个 WebView2 承载的 Vue SPA，使用 **WPF 默认窗口标题栏**（`WindowStyle="SingleBorderWindow"`）：程序图标、标题、最小化 / 最大化 / 关闭、拖动与边缘缩放全部由系统标题栏承担，预览模式（`#/preview`）同样保持系统标题栏。系统标题栏文字由 SPA 写入 `document.title`（格式 `燧岚开发盒子 · 页面标题`，路由 `afterEach` 更新），`WebShellWindow` 监听 `DocumentTitleChanged` 同步到 `Title`。`MenuBar.vue` 只负责顶部菜单（菜单项与设置 / 帮助，不绘制品牌标识），**不要**再往菜单栏加窗口按钮或恢复无边框自绘标题栏（`FramelessWindowFrame` 已删除）；预览页头部只保留文件操作工具条（返回、上一个 / 下一个、小窗，不提供「旧预览窗」「关闭预览」按钮），按 `Esc` 或系统关闭按钮退出预览（`OnClosing` 里取消真正关闭并 `ExitPreviewMode()`，窗口保留复用）。
 - 默认 960 × 680 DIP，首次显示经 `CursorScreen` 居中到鼠标所在显示器工作区，主界面非置顶，失焦不自动收起，`Esc` / Win 键 / 托盘退出才收起。
 - 独立窗口只有两个例外：熔岩翻译 `Windows/TranslatorWindow`（`Alt+Space`）与 AI 助手 `Windows/AiChatWindow`（`Ctrl+Alt+I`）。熔岩剪贴板（`Ctrl+Space`）显示主窗口并切到 `#/clipboard`。
 - **不要再恢复任何 WPF 启动器、工具窗、设置窗、关于窗或剪贴板窗**。
@@ -29,7 +29,7 @@ WxImage / WxMusic / WxVideo 三个媒体工具已移除（2.3.x），图片、�
 ## 窗口与启动行为
 
 - **多屏跟鼠标**：主窗口、旧预览回退窗等在**首次显示**时经 `CursorScreen` 居中到鼠标所在显示器工作区，不要用 `SystemParameters.WorkArea`（只描述主屏）或 `CenterScreen`。已可见的窗口不要强行挪位置；有可见 Owner 的模态框继续 `CenterOwner`。
-- **启动时预热**：`App.OnStartup` 在 `DispatcherPriority.ApplicationIdle` 调 `WebShellHost.PrewarmAsync()`，临时把窗口移到虚拟屏外并设 `ShowInTaskbar=false`、`ShowActivated=false` 显示一次再隐藏（标准标题栏窗口不支持 `Window.Opacity` 透明，不能用透明来隐藏预热窗口，否则会闪一下）；`ShowAndActivate` 负责 `Show()` / `Activate()` 与一次重绘。**不要**给主窗口加 `Deactivated` 或窗口外点击钩子来自动隐藏。
+- **启动时预热**：`App.OnStartup` 在 `DispatcherPriority.ApplicationIdle` 调 `WebShellHost.PrewarmAsync()`，临时把窗口移到虚拟屏外并设 `ShowInTaskbar=false`、`ShowActivated=false`，**保持可见**直到 SPA 握手完成；`ShowAndActivate` 再把窗口挪回光标所在屏居中、恢复任务栏 / 激活属性并 `Activate()`。标准标题栏窗口不支持 `Window.Opacity` 透明，也不能预热后 `Hide()` 再 `Show()`（DWM / WebView2 会先露出旧帧或白屏，表现为启动闪一下）。**不要**给主窗口加 `Deactivated` 或窗口外点击钩子来自动隐藏。
 
 ## 快捷方式数据与开始菜单同步
 

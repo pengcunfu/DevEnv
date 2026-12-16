@@ -26,6 +26,13 @@ async function toggleTheme(value: string | number | boolean) {
       <span>{{ app.ready ? '已就绪' : '正在启动…' }}</span>
       <span class="status-separator">·</span>
       <span>{{ pageTitle }}</span>
+      <template v-if="route.path === '/clipboard' && app.clipboardStats">
+        <span class="status-separator">·</span>
+        <span>
+          保留最近 {{ app.clipboardStats.retentionDays }} 天 · 共 {{ app.clipboardStats.total }} 条 ·
+          文本 {{ app.clipboardStats.text }} · 图片 {{ app.clipboardStats.image }}
+        </span>
+      </template>
       <span class="status-separator">·</span>
       <span>{{ catalog.toolCount }} 个工具</span>
     </div>

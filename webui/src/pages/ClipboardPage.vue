@@ -2,12 +2,13 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { rpc } from '@/bridge/rpc'
-import type { ClipboardEntry, ClipboardStats } from '@/bridge/contracts'
+import type { ClipboardEntry } from '@/bridge/contracts'
 import BackButton from '@/components/chrome/BackButton.vue'
-import { confirmAction } from '@/utils/tools'
+import { useAppStore } from '@/stores/app'
+import { confirmAction, formatBytes } from '@/utils/tools'
 
+const app = useAppStore()
 const entries = ref<ClipboardEntry[]>([])
-const stats = ref<ClipboardStats | null>(null)
 const search = ref('')
 const typeFilter = ref('')
 const selected = ref<ClipboardEntry | null>(null)
@@ -21,7 +22,7 @@ async function load() {
       type: typeFilter.value || undefined,
     })
     entries.value = result.items
-    stats.value = result.stats
+    app.setClipboardStats(result.stats)
     if (selected.value) {
       selected.value = entries.value.find((entry) => entry.id === selected.value?.id) ?? null
     }
@@ -78,6 +79,22 @@ async function exportHistory() {
   }
 }
 
+function imageDimensionText(entry: ClipboardEntry) {
+  return entry.imageWidth && entry.imageHeight
+    ? `${entry.imageWidth} × ${entry.imageHeight}`
+    : '尺寸未知'
+}
+
+function imageSizeText(entry: ClipboardEntry) {
+  return entry.imageBytes ? formatBytes(entry.imageBytes) : '大小未知'
+}
+
+function imageFileName(entry: ClipboardEntry) {
+  if (!entry.imagePath) return '未知'
+  const parts = entry.imagePath.split(/[\\/]/)
+  return parts[parts.length - 1] || entry.imagePath
+}
+
 watch([search, typeFilter], () => void load())
 
 onMounted(() => {
@@ -92,21 +109,6 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="clipboard-page" data-testid="clipboard-page">
-    <header class="page-header">
-      <div>
-        <h1>熔岩剪贴板</h1>
-        <p>
-          保留最近 {{ stats?.retentionDays ?? 3 }} 天的剪贴板历史 · 共 {{ stats?.total ?? 0 }} 条 ·
-          文本 {{ stats?.text ?? 0 }} · 图片 {{ stats?.image ?? 0 }}
-        </p>
-      </div>
-      <div class="actions">
-        <el-button @click="exportHistory">导出文本</el-button>
-        <el-button @click="load">刷新</el-button>
-        <BackButton />
-      </div>
-    </header>
-
     <el-card shadow="never" class="tool-card">
       <div class="toolbar">
         <el-input v-model="search" placeholder="搜索剪贴板内容" style="width: 260px" clearable />
@@ -120,7 +122,12 @@ onBeforeUnmount(() => {
         <el-button size="small" @click="clear('yesterday')">昨天</el-button>
         <el-button size="small" @click="clear('daybefore')">前天</el-button>
         <el-button size="small" type="danger" @click="clear('all')">全部</el-button>
-        <span class="field-hint">{{ message }}</span>
+        <span v-if="message" class="field-hint">{{ message }}</span>
+        <div class="toolbar-actions">
+          <el-button @click="exportHistory">导出文本</el-button>
+          <el-button @click="load">刷新</el-button>
+          <BackButton />
+        </div>
       </div>
     </el-card>
 
@@ -136,9 +143,11 @@ onBeforeUnmount(() => {
             @click="selected = entry"
           >
             <div class="entry-time">{{ entry.timestamp }}</div>
-            <div v-if="entry.isImage" class="entry-image">
-              <img v-if="entry.imageUrl" :src="entry.imageUrl" alt="剪贴板图片" loading="lazy" />
-              <span v-else class="field-hint">[图片] {{ entry.imagePath }}</span>
+            <div v-if="entry.isImage" class="entry-image-meta">
+              <span class="entry-image-tag">图片</span>
+              <span>{{ imageDimensionText(entry) }}</span>
+              <span>{{ imageSizeText(entry) }}</span>
+              <span class="entry-image-hint">点击查看详情</span>
             </div>
             <div v-else class="entry-text">{{ entry.text }}</div>
             <div class="entry-actions">
@@ -156,6 +165,11 @@ onBeforeUnmount(() => {
           <el-descriptions :column="1" border size="small">
             <el-descriptions-item label="时间">{{ selected.timestamp }}</el-descriptions-item>
             <el-descriptions-item label="类型">{{ selected.isImage ? '图片' : '文本' }}</el-descriptions-item>
+            <template v-if="selected.isImage">
+              <el-descriptions-item label="尺寸">{{ imageDimensionText(selected) }}</el-descriptions-item>
+              <el-descriptions-item label="大小">{{ imageSizeText(selected) }}</el-descriptions-item>
+              <el-descriptions-item label="文件名">{{ imageFileName(selected) }}</el-descriptions-item>
+            </template>
           </el-descriptions>
           <div v-if="selected.isImage" class="detail-image">
             <img v-if="selected.imageUrl" :src="selected.imageUrl" alt="剪贴板图片" />
@@ -182,30 +196,6 @@ onBeforeUnmount(() => {
   margin: 0 auto;
 }
 
-.page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.page-header h1 {
-  margin: 0 0 6px;
-  font-size: 22px;
-  font-weight: 650;
-}
-
-.page-header p {
-  margin: 0;
-  color: var(--text-secondary);
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .tool-card {
   border-radius: var(--radius);
 }
@@ -213,6 +203,25 @@ onBeforeUnmount(() => {
 .toolbar {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.toolbar .el-button + .el-button,
+.toolbar-actions .el-button + .el-button,
+.actions .el-button + .el-button {
+  margin-left: 0;
+}
+
+.actions {
+  display: flex;
   align-items: center;
   gap: 8px;
 }
@@ -272,11 +281,28 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
 }
 
-.entry-image img {
-  max-width: 100%;
-  max-height: 120px;
-  margin-top: 6px;
+.entry-image-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.entry-image-tag {
+  padding: 1px 6px;
   border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+}
+
+.entry-image-hint {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 11px;
 }
 
 .entry-actions {

@@ -159,6 +159,7 @@ public sealed class ScreenshotService : IDisposable
             _selector.SelectionCancelled += OnSelectionCancelled;
             _selector.Show();
             _selector.Activate();
+            PrewarmSelectionResultWindows();
         }
         catch (Exception ex)
         {
@@ -188,14 +189,27 @@ public sealed class ScreenshotService : IDisposable
                 localRect.Width,
                 localRect.Height);
 
-            CloseSelector();
+            // 先显示预览与工具条，再关掉选区窗，中间不露出未遮罩的桌面，避免松手后闪一下。
             OpenPreviewAndToolbar();
+            CloseSelector();
         }
         catch (Exception ex)
         {
             Notify("截屏失败", ex.Message);
             FinishCapture();
         }
+    }
+
+    private void PrewarmSelectionResultWindows()
+    {
+        // 选区窗显示后利用空闲时间只构造（不显示）预览窗和工具条，
+        // 等确认选区时省掉 XAML 构建耗时，避免松手瞬间顿一下。
+        _dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            if (_disposed || !_isCapturing || _selector is null) return;
+            _preview ??= new ScreenshotPreviewWindow();
+            _toolbar ??= new ScreenshotToolbarWindow(_screens);
+        }));
     }
 
     private void OnSelectionCancelled(object? sender, EventArgs e) => FinishCapture();
@@ -208,14 +222,14 @@ public sealed class ScreenshotService : IDisposable
             _selectionScreenRect.X + _selectionScreenRect.Width / 2,
             _selectionScreenRect.Y + _selectionScreenRect.Height / 2);
 
-        _preview = new ScreenshotPreviewWindow();
+        _preview ??= new ScreenshotPreviewWindow();
         _preview.DragPositionChanged += OnPreviewPositionChanged;
         _preview.Closed += OnPreviewClosed;
         _preview.ColorCopied += OnColorCopied;
         _preview.ColorPickEnded += OnColorPickEnded;
         _preview.ShowAt(_regionImage, _selectionScreenRect, scale);
 
-        _toolbar = new ScreenshotToolbarWindow(_screens);
+        _toolbar ??= new ScreenshotToolbarWindow(_screens);
         _toolbar.OcrRequested += OnOcrRequested;
         _toolbar.ColorPickRequested += OnColorPickRequested;
         _toolbar.CopyRequested += OnCopyRequested;
@@ -430,7 +444,7 @@ public sealed class ScreenshotService : IDisposable
         _selector = null;
         selector.SelectionConfirmed -= OnSelectionConfirmed;
         selector.SelectionCancelled -= OnSelectionCancelled;
-        try { selector.Close(); } catch { }
+        CloseWindowSafely(selector);
     }
 
     private void ClosePreview()
@@ -442,7 +456,23 @@ public sealed class ScreenshotService : IDisposable
         preview.Closed -= OnPreviewClosed;
         preview.ColorCopied -= OnColorCopied;
         preview.ColorPickEnded -= OnColorPickEnded;
-        try { preview.Close(); } catch { }
+        CloseWindowSafely(preview);
+    }
+
+    /// <summary>
+    /// 预建但尚未 Show 的窗口没有 HWND，WPF 不允许直接 Close，跳过即可；
+    /// 已经显示过的照常关闭。
+    /// </summary>
+    private static void CloseWindowSafely(System.Windows.Window window)
+    {
+        try
+        {
+            if (new System.Windows.Interop.WindowInteropHelper(window).Handle != IntPtr.Zero)
+                window.Close();
+        }
+        catch
+        {
+        }
     }
 
     private void CloseToolbar()
@@ -455,7 +485,7 @@ public sealed class ScreenshotService : IDisposable
         toolbar.CopyRequested -= OnCopyRequested;
         toolbar.SaveRequested -= OnSaveRequested;
         toolbar.DoneRequested -= OnDoneRequested;
-        try { toolbar.Close(); } catch { }
+        CloseWindowSafely(toolbar);
     }
 
     private void CloseOcrWindow()
@@ -464,7 +494,7 @@ public sealed class ScreenshotService : IDisposable
         OcrResultWindow window = _ocrWindow;
         _ocrWindow = null;
         window.Closed -= OnOcrWindowClosed;
-        try { window.Close(); } catch { }
+        CloseWindowSafely(window);
     }
 
     private void Notify(string title, string message)

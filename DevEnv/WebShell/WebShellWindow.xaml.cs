@@ -36,6 +36,9 @@ public partial class WebShellWindow : Window
     private bool _environmentHeld;
     private bool _allowClose;
     private bool _prewarmed;
+    private bool _prewarmOffscreen;
+    private bool _prewarmShowActivated = true;
+    private bool _prewarmShowInTaskbar = true;
     private string? _pendingRoute;
     private string? _lastFailure;
     private IReadOnlyList<string> _previewPaths = [];
@@ -88,6 +91,10 @@ public partial class WebShellWindow : Window
     {
         if (paths.Count == 0)
             return;
+
+        // 启动预热期间（窗口在屏幕外可见等待首次打开）直接进入预览：按未显示处理。
+        if (_prewarmOffscreen)
+            EndPrewarmOffscreen(hide: true);
 
         if (!_previewMode)
         {
@@ -217,7 +224,11 @@ public partial class WebShellWindow : Window
         await _bridge.Ready.WaitAsync(timeout).ConfigureAwait(true);
     }
 
-    /// <summary>在内存里完成一次布局与首帧，之后 Show 不再临时创建。</summary>
+    /// <summary>
+    /// 在内存里完成一次布局与首帧。屏幕外保持可见直到首次打开（<see cref="ShowAndActivate"/>），
+    /// 这样 WebView2 持续推进绘制，首次显示只是把已有内容的窗口挪到屏幕内，不会先闪旧帧或白屏。
+    /// 标准标题栏窗口不支持 Opacity 透明（只有 AllowsTransparency 才生效），靠透明隐藏不可行。
+    /// </summary>
     public void Prewarm()
     {
         if (_prewarmed || IsVisible)
@@ -226,39 +237,53 @@ public partial class WebShellWindow : Window
         _prewarmed = true;
         bool showActivated = ShowActivated;
         bool showInTaskbar = ShowInTaskbar;
-        double left = Left;
-        double top = Top;
         try
         {
-            // 标准标题栏窗口不支持 Opacity 透明（只有 AllowsTransparency 才生效），
-            // 之前靠 Opacity = 0 预热会先闪一下窗口。改为移到虚拟屏外、不进任务栏再 Show，
-            // 布局、Loaded 与首帧渲染照常完成，屏幕上不可见。
             ShowActivated = false;
             ShowInTaskbar = false;
             Left = SystemParameters.VirtualScreenLeft - Width - 200;
             Top = SystemParameters.VirtualScreenTop - Height - 200;
             Show();
+            _prewarmShowActivated = showActivated;
+            _prewarmShowInTaskbar = showInTaskbar;
+            _prewarmOffscreen = true;
             UpdateLayout();
             Dispatcher.Invoke(new Action(() => { }), System.Windows.Threading.DispatcherPriority.Render);
         }
         catch
         {
-            // 预热失败不影响正常打开，只是首帧慢一点
-        }
-        finally
-        {
-            Hide();
+            _prewarmOffscreen = false;
             ShowActivated = showActivated;
             ShowInTaskbar = showInTaskbar;
-            Left = left;
-            Top = top;
+            Hide();
         }
+    }
+
+    private void EndPrewarmOffscreen(bool hide)
+    {
+        if (!_prewarmOffscreen)
+            return;
+
+        _prewarmOffscreen = false;
+        ShowActivated = _prewarmShowActivated;
+        ShowInTaskbar = _prewarmShowInTaskbar;
+        if (hide)
+            Hide();
     }
 
     public void ShowAndActivate()
     {
-        if (!IsVisible)
+        if (_prewarmOffscreen)
+        {
+            // 预热窗口一直在屏幕外可见且内容已就绪：恢复任务栏与激活属性，挪到光标所在屏居中。
+            EndPrewarmOffscreen(hide: false);
+            CursorScreen.Center(this);
+        }
+        else if (!IsVisible)
+        {
             CursorScreen.CenterIfHidden(this);
+        }
+
         if (WindowState == WindowState.Minimized)
             WindowState = WindowState.Normal;
 
@@ -414,6 +439,7 @@ public partial class WebShellWindow : Window
 
         core.NavigationStarting += OnNavigationStarting;
         core.NavigationCompleted += OnNavigationCompleted;
+        core.DocumentTitleChanged += OnDocumentTitleChanged;
         core.NewWindowRequested += OnNewWindowRequested;
         core.ProcessFailed += OnProcessFailed;
         core.DownloadStarting += (_, e) => e.Cancel = true;
@@ -431,6 +457,12 @@ public partial class WebShellWindow : Window
         // 外链一律交给默认浏览器，主 WebView 只承载 SPA。
         e.Cancel = true;
         TryOpenExternal(e.Uri);
+    }
+
+    private void OnDocumentTitleChanged(object? sender, object e)
+    {
+        if (sender is CoreWebView2 core && !string.IsNullOrWhiteSpace(core.DocumentTitle))
+            Title = core.DocumentTitle;
     }
 
     private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)

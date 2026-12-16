@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { rpc } from '@/bridge/rpc'
-import type { AppInfo, ThemeName } from '@/bridge/contracts'
+import type { AppInfo, ClipboardStats, ThemeName } from '@/bridge/contracts'
 
 export const useAppStore = defineStore('app', {
   state: () => ({
@@ -8,6 +8,7 @@ export const useAppStore = defineStore('app', {
     info: null as AppInfo | null,
     theme: 'light' as ThemeName,
     error: '',
+    clipboardStats: null as ClipboardStats | null,
   }),
 
   getters: {
@@ -39,6 +40,10 @@ export const useAppStore = defineStore('app', {
       this.theme = theme
       document.documentElement.dataset.theme = theme
       document.documentElement.classList.toggle('dark', theme === 'dark')
+    },
+
+    setClipboardStats(stats: ClipboardStats | null) {
+      this.clipboardStats = stats
     },
 
     async setTheme(dark: boolean) {

@@ -67,6 +67,12 @@ DevEnv\bin\Release\net10.0-windows\DevEnv.exe --sigxor-check %TEMP%\sigxor.txt
 - **Markdown 与本地网页预览默认进入源码视图**（`MarkdownContentViewModel.UseRendered` / `WebContentViewModel.UseRendered` 默认 false，渲染在工具条按需切换，Markdown 的 Markdig 也只在切到渲染时执行），不要把它改回默认渲染。其余界面颜色同样一律走 `DynamicResource`。
 - **截图 / 取色 / 选区 / 语音浮窗里的黑白配色是功能性颜色**，必须保持不透明与高对比，不随主题变化（`scripts/theme-sigxor-xaml.ps1` 已把它们列为例外）。
 
+## 截图浮层
+
+- 选区遮罩 `RegionSelectorWindow` 必须是**非 `AllowsTransparency`** 的普通无边框窗口：透明窗口会强制 WPF 软件渲染全屏遮罩，拖选明显卡顿；选区外压暗靠四个半透明矩形叠在截图底图上实现，不依赖窗口透明。拖选中的鼠标移动经 `CompositionTarget.Rendering` 合并到每帧执行一次。
+- 选区确认时先显示预览窗与工具条再关闭选区窗，避免中间露出未遮罩桌面；预览窗与工具条在选区窗显示后利用空闲时间只构造不显示（预建），省掉松手瞬间的 XAML 构建耗时。预建但从未 `Show()` 的窗口没有 HWND，清理时要跳过 `Close()`。
+- 工具条 `ScreenshotToolbarWindow` 是深色胶囊 + 线性图标；它和选区 / 取色 / OCR / 语音浮窗的配色都是功能性颜色，不随主题切换（`scripts/theme-sigxor-xaml.ps1` 已列为例外）。
+
 ## 合并上游 SigXor 版本
 
 `scripts/merge-sigxor.ps1`（搬运）+ `scripts/rewrite-sigxor-namespace.ps1`（改写命名空间）+ `scripts/verify-sigxor-merge.ps1`（逐字校验）。合并 SigXor 新版本后跑一次 verify，确认「除预期的宿主适配外与源仓库逐字一致」。

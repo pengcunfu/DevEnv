@@ -149,15 +149,54 @@ public sealed class ClipboardService
         return File.Exists(combined) ? combined : null;
     }
 
-    private static ClipboardEntryView MapEntry(ClipboardEntry e) => new()
+    private static ClipboardEntryView MapEntry(ClipboardEntry e)
     {
-        Id = e.Id,
-        Timestamp = e.Timestamp,
-        Type = e.Type,
-        Text = e.Text,
-        ImagePath = e.ImagePath,
-        ImageFullPath = e.IsImage ? ResolveImagePath(e.ImagePath) : null,
-        DisplayText = e.DisplayText,
-        IsImage = e.IsImage,
-    };
+        var fullPath = e.IsImage ? ResolveImagePath(e.ImagePath) : null;
+        long? bytes = null;
+        int? width = null;
+        int? height = null;
+        if (fullPath is not null)
+        {
+            var info = ReadImageInfo(fullPath);
+            bytes = info.Bytes;
+            width = info.Width;
+            height = info.Height;
+        }
+
+        return new ClipboardEntryView
+        {
+            Id = e.Id,
+            Timestamp = e.Timestamp,
+            Type = e.Type,
+            Text = e.Text,
+            ImagePath = e.ImagePath,
+            ImageFullPath = fullPath,
+            ImageBytes = bytes,
+            ImageWidth = width,
+            ImageHeight = height,
+            DisplayText = e.DisplayText,
+            IsImage = e.IsImage,
+        };
+    }
+
+    private readonly record struct ImageFileInfo(long Bytes, int? Width, int? Height);
+
+    // 列表每隔 1.5 秒轮询一次，图片文件内容不会变化，按绝对路径缓存大小与尺寸。
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, ImageFileInfo> ImageInfoCache =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private static ImageFileInfo ReadImageInfo(string fullPath)
+    {
+        if (ImageInfoCache.TryGetValue(fullPath, out var cached))
+            return cached;
+
+        var file = new FileInfo(fullPath);
+        if (!file.Exists)
+            return new ImageFileInfo(0, null, null);
+
+        var (width, height) = ImageMetadata.ReadSize(fullPath);
+        var info = new ImageFileInfo(file.Length, width, height);
+        ImageInfoCache.TryAdd(fullPath, info);
+        return info;
+    }
 }

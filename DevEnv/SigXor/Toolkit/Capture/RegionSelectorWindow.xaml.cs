@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using DevEnv.Core.SigXor.Toolkit;
 using DevEnv.Host.SigXor.Services;
@@ -15,6 +16,9 @@ public partial class RegionSelectorWindow : Window
     private Point _endDip;
     private bool _dragging;
     private bool _settled;
+    private bool _visualPending;
+    private bool _renderHooked;
+    private string _lastSizeLabel = "";
 
     public RegionSelectorWindow(BitmapSource screenshot, PixelRect virtualBounds, double scale)
     {
@@ -61,8 +65,32 @@ public partial class RegionSelectorWindow : Window
     {
         if (!_dragging || _settled) return;
         _endDip = e.GetPosition(SelectionCanvas);
-        UpdateSelectionVisual();
+        // 鼠标消息可能一帧内来多次，合并到下一次渲染再更新遮罩 / 边框，
+        // 避免同一帧内反复布局与重绘造成拖选卡顿。
+        _visualPending = true;
+        if (!_renderHooked)
+        {
+            CompositionTarget.Rendering += OnCompositionRendering;
+            _renderHooked = true;
+        }
         e.Handled = true;
+    }
+
+    private void OnCompositionRendering(object? sender, EventArgs e)
+    {
+        if (!_visualPending || _settled) return;
+        _visualPending = false;
+        UpdateSelectionVisual();
+    }
+
+    private void StopRenderUpdates()
+    {
+        if (_renderHooked)
+        {
+            CompositionTarget.Rendering -= OnCompositionRendering;
+            _renderHooked = false;
+        }
+        _visualPending = false;
     }
 
     private void OnMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -70,6 +98,7 @@ public partial class RegionSelectorWindow : Window
         if (!_dragging || _settled) return;
 
         _dragging = false;
+        StopRenderUpdates();
         SelectionCanvas.ReleaseMouseCapture();
         _endDip = e.GetPosition(SelectionCanvas);
         UpdateSelectionVisual();
@@ -145,8 +174,13 @@ public partial class RegionSelectorWindow : Window
         SetRect(SelectionBorder, left, top, width, height);
 
         PixelRect physical = GetSelectionPhysical();
-        SelectionSizeText.Text = $"{physical.Width} × {physical.Height}";
-        double labelTop = top - 28;
+        string label = $"{physical.Width} × {physical.Height}";
+        if (!string.Equals(_lastSizeLabel, label, StringComparison.Ordinal))
+        {
+            _lastSizeLabel = label;
+            SelectionSizeText.Text = label;
+        }
+        double labelTop = top - 30;
         if (labelTop < 4) labelTop = top + height + 4;
         Canvas.SetLeft(SelectionLabel, left);
         Canvas.SetTop(SelectionLabel, labelTop);
@@ -184,6 +218,7 @@ public partial class RegionSelectorWindow : Window
     {
         if (_settled) return;
         _settled = true;
+        StopRenderUpdates();
         SelectionConfirmed?.Invoke(this, rect);
     }
 
@@ -191,11 +226,13 @@ public partial class RegionSelectorWindow : Window
     {
         if (_settled) return;
         _settled = true;
+        StopRenderUpdates();
         SelectionCancelled?.Invoke(this, EventArgs.Empty);
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        StopRenderUpdates();
         if (!_settled)
         {
             _settled = true;
