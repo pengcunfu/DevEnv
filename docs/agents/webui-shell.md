@@ -52,7 +52,7 @@ WxImage / WxMusic / WxVideo / WxNote / WiFi 密码查看器都是 SPA 路由（`
 
 - `webui/` 是 Vue 3 + Vite + TypeScript + Pinia + Element Plus 单页；`make build` 会先构建它，`DevEnv.csproj` 把 `webui/dist` 以 `LogicalName="webui/..."` 嵌入 exe，运行时由 `DevEnv/WebShell/WebUiAssets.cs` 按内容指纹解压到 `文档\FNSoftware\DevEnv\AppData\WebShell\WebUI\{hash}`。
 - 默认入口：从 2.0 起默认启动 Vue 单页壳；`--legacy-shell` 或 `DEVENV_SHELL=legacy` 回退旧 WPF 壳，`--webui` / `DEVENV_SHELL=web` 仍保留为显式强制。单页通过 `DevEnv/WebShell/WebShellBridge.cs` 的 WebMessage JSON-RPC 调用 `DevEnv.Core`，不恢复 HTTP API。
-- 整个进程有两个常驻 WebView2：主窗口承载 SPA，熔岩翻译与 AI 助手两个独立窗承载外站（两者都无原生标题栏：品牌标记、当前站点标题、「国内 / 国际」分组图标排与最小化 / 最大化 / 关闭按钮合并在同一行，隐藏时销毁浏览器控件释放内存）。两个独立窗的标题栏接线统一走 `DevEnv/Infrastructure/WindowChromeController.cs`（拖拽 / 双击最大化 / 窗口按钮 / 按钮图标切换），**不要**在窗口类里各写一份。翻译站点目录在 `DevEnv.Core/Translator/Models/WebTranslateSite.cs` 的 `WebTranslateCatalog`，新增站点必须填 `Group` / `Badge` / `Color`（图标排显示短标识与品牌色圆点，`WebTranslateCatalogTests` 会校验）；两个图标列表共享单选语义。截图 / OCR / 取色 / 语音浮层保持原生。
+- 整个进程有两个常驻 WebView2：主窗口承载 SPA，熔岩翻译与 AI 助手两个独立窗承载外站（两者都用 WPF 默认窗口标题栏，标题随站点切换写入 `Title`；站点图标排放内容区顶部一行，国内 / 国际两组只用分隔线隔开、不显示文字标签，隐藏时销毁浏览器控件释放内存）。翻译站点目录在 `DevEnv.Core/Translator/Models/WebTranslateSite.cs` 的 `WebTranslateCatalog`，新增站点必须填 `Group` / `Badge` / `Color`（图标排显示短标识与品牌色圆点，`WebTranslateCatalogTests` 会校验）；两个图标列表共享单选语义。截图 / OCR / 取色 / 语音浮层保持原生。
 - 设置四页签已迁到 Vue：`SettingsPage.vue` + `GeneralTab` / `HotkeysTab` / `VoiceTab` / `ServiceTab`；快捷键用宿主 `HotkeyCaptureService`（临时 `WH_KEYBOARD_LL`，录制期间 `HotkeyCaptureState` 挂起全局热键），服务 / 模型 / 组件操作走 `sigxor.*` bridge，下载与安装用后台任务 + 进度事件。
 - 页签统一用 `components/ui/WindowsTabs.vue`（Windows 10 风格：选中项深色文字 + 蓝色下划线，悬停浅灰底，底部 1px 基线）。设置页、熔岩环境与各工具页都通过它渲染 `el-tab-pane`；**新页面不要再直接写 `el-tabs`**，也不要复制这套外观 CSS。
 

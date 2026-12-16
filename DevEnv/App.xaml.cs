@@ -23,7 +23,7 @@ using WpfClipboard = System.Windows.Clipboard;
 namespace DevEnv.Host;
 
 /// <summary>
-/// 应用入口：单实例、托盘、全局热键、剪贴板轮询都在这里装配。
+/// 应用入口：托盘、全局热键、剪贴板轮询都在这里装配。
 /// 关闭主窗只是隐藏（进托盘），只有显式退出或 Velopack 更新才真正 Shutdown。
 /// </summary>
 public partial class App : System.Windows.Application
@@ -58,7 +58,7 @@ public partial class App : System.Windows.Application
             args.SetObserved();
         };
 
-        // SigXor 模块自检探针：独立进程跑完检查即退出，不进单例、不建窗口。
+        // SigXor 模块自检探针：独立进程跑完检查即退出，不建窗口。
         // 用法见 SigXorDiagnostics 的说明。
         int checkIndex = Array.FindIndex(e.Args, a =>
             string.Equals(a, SigXorDiagnostics.Argument, StringComparison.OrdinalIgnoreCase));
@@ -214,21 +214,12 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        // 命令行里带文件路径：转给主实例弹预览（文件关联 / 右键「打开方式」都走这里）
+        // 命令行里带文件路径：直接在本实例弹预览（文件关联 / 右键「打开方式」都走这里）
         var fileArgs = e.Args
             .Where(a => !a.StartsWith("--", StringComparison.Ordinal))
             .Where(a => !string.IsNullOrWhiteSpace(a))
             .Where(File.Exists)
             .ToArray();
-
-        if (!SingleInstance.TryStartAsPrimary())
-        {
-            // 二次启动：把文件路径转给主实例后退出
-            if (fileArgs.Length > 0)
-                SingleInstance.ForwardFilesToPrimary(fileArgs);
-            Shutdown();
-            return;
-        }
 
         CoreServices.Initialize();
         StartupTrace.Mark("CoreServices.Initialize");
@@ -249,9 +240,6 @@ public partial class App : System.Windows.Application
         // Application.MainWindow）；热键挂在专用隐藏 HWND 上，功能页一律走工具窗。
         EnsureHotkeyHost();
         StartupTrace.Mark("hotkey host");
-
-        SingleInstance.StartActivateListener(Dispatcher, ShowMainWindow);
-        SingleInstance.StartFileListener(Dispatcher, paths => _sigXor?.ShowPreviewForPaths(paths));
 
         _tray = new TrayIconHost("燧岚开发盒子", LoadAppIcon());
         StartupTrace.Mark("tray icon");
@@ -694,7 +682,13 @@ public partial class App : System.Windows.Application
 
     private static System.Drawing.Icon? LoadAppIcon()
     {
-        var path = BundledResources.GetPath("icon.ico");
+        // Debug 构建用蓝底变体，托盘 / 窗口图标与正式版肉眼可区分
+#if DEBUG
+        var resourceName = "icon-debug.ico";
+#else
+        var resourceName = "icon.ico";
+#endif
+        var path = BundledResources.GetPath(resourceName);
         try
         {
             return File.Exists(path) ? new System.Drawing.Icon(path) : null;

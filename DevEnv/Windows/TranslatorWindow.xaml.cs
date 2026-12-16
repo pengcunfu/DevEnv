@@ -49,10 +49,6 @@ public partial class TranslatorWindow : Window
             .ToList();
         SelectSite(CurrentSite(), suppressEvent: true);
 
-        // 去掉原生标题栏，标题、站点图标排与窗口按钮都在同一行自绘；边缘缩放、
-        // 贴边分屏与 Windows 11 圆角由宿主框体保留。
-        WindowChromeController.Attach(this, MaximizeButton);
-
         Closed += (_, _) => TearDown();
     }
 
@@ -69,21 +65,6 @@ public partial class TranslatorWindow : Window
     public void PrepareForExit() => _allowClose = true;
 
     public void AttachEnvironment(CoreWebView2Environment env) => _env = env;
-
-    #region 自绘标题栏
-
-    private void OnTitleBarMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
-        WindowChromeController.OnTitleBarMouseDown(this, e);
-
-    private void OnMinimizeClick(object sender, RoutedEventArgs e) =>
-        WindowChromeController.Minimize(this);
-
-    private void OnMaximizeClick(object sender, RoutedEventArgs e) =>
-        WindowChromeController.ToggleMaximize(this);
-
-    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
-
-    #endregion
 
     #region 显示 / 隐藏
 
@@ -219,8 +200,6 @@ public partial class TranslatorWindow : Window
         }
 
         Title = $"熔岩翻译 · {site.Name}";
-        TitleText.Text = Title;
-        TitleText.ToolTip = Title;
     }
 
     private WebTranslateSite CurrentSite() =>

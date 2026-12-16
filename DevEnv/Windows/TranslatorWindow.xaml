@@ -6,8 +6,6 @@
         Height="680"
         MinWidth="800"
         MinHeight="560"
-        WindowStyle="None"
-        ResizeMode="CanResize"
         WindowStartupLocation="Manual"
         Background="{DynamicResource ChromeBrush}">
     <Window.Resources>
@@ -184,92 +182,30 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- 标题栏：品牌标记 + 当前站点标题 + 站点图标排 + 窗口按钮，全部合并为一行 -->
+        <!-- 站点图标排：国内外分组，横向滚动，点图标直接切站；标题栏用 WPF 默认窗口标题栏 -->
         <Border Grid.Row="0"
-                Height="38"
                 Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource CardBorderBrush}"
                 BorderThickness="0,0,0,1"
-                MouseLeftButtonDown="OnTitleBarMouseDown">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+                Padding="10,6">
+            <ScrollViewer VerticalAlignment="Center"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <ListBox x:Name="DomesticList"
+                             Style="{StaticResource SiteListViewStyle}"
+                             SelectionChanged="OnSiteChanged" />
 
-                <StackPanel Grid.Column="0"
-                            Orientation="Horizontal"
+                    <Border Width="1" Height="18"
+                            Margin="9,0"
                             VerticalAlignment="Center"
-                            Margin="12,0,14,0">
-                    <Image Source="{StaticResource AppBrandMarkImage}"
-                           Width="18" Height="18"
-                           VerticalAlignment="Center"
-                           Margin="0,0,8,0" />
-                    <TextBlock x:Name="TitleText"
-                               Text="熔岩翻译"
-                               VerticalAlignment="Center"
-                               MaxWidth="260"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               TextTrimming="CharacterEllipsis"
-                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                            Background="{DynamicResource CardBorderBrush}" />
+
+                    <ListBox x:Name="InternationalList"
+                             Style="{StaticResource SiteListViewStyle}"
+                             SelectionChanged="OnSiteChanged" />
                 </StackPanel>
-
-                <!-- 站点图标排：国内外分组，横向滚动，点图标直接切站 -->
-                <ScrollViewer Grid.Column="1"
-                              VerticalAlignment="Center"
-                              Margin="0,0,8,0"
-                              HorizontalScrollBarVisibility="Auto"
-                              VerticalScrollBarVisibility="Disabled">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="国内"
-                                   VerticalAlignment="Center"
-                                   Margin="2,0,8,0"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource TextMutedBrush}" />
-                        <ListBox x:Name="DomesticList"
-                                 Style="{StaticResource SiteListViewStyle}"
-                                 SelectionChanged="OnSiteChanged" />
-
-                        <Border Width="1" Height="18"
-                                Margin="9,0"
-                                VerticalAlignment="Center"
-                                Background="{DynamicResource CardBorderBrush}" />
-
-                        <TextBlock Text="国际"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,8,0"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource TextMutedBrush}" />
-                        <ListBox x:Name="InternationalList"
-                                 Style="{StaticResource SiteListViewStyle}"
-                                 SelectionChanged="OnSiteChanged" />
-                    </StackPanel>
-                </ScrollViewer>
-
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Stretch">
-                    <Button x:Name="MinimizeButton"
-                            Style="{StaticResource CaptionButtonStyle}"
-                            Content="&#xE921;"
-                            ToolTip="最小化"
-                            AutomationProperties.Name="最小化"
-                            Click="OnMinimizeClick" />
-                    <Button x:Name="MaximizeButton"
-                            Style="{StaticResource CaptionButtonStyle}"
-                            Content="&#xE922;"
-                            ToolTip="最大化"
-                            AutomationProperties.Name="最大化"
-                            Click="OnMaximizeClick" />
-                    <Button x:Name="CloseButton"
-                            Style="{StaticResource CaptionButtonStyle}"
-                            Tag="Close"
-                            Content="&#xE8BB;"
-                            ToolTip="关闭"
-                            AutomationProperties.Name="关闭"
-                            Click="OnCloseClick" />
-                </StackPanel>
-            </Grid>
+            </ScrollViewer>
         </Border>
 
         <!-- 只在加载失败 / 填充失败时出现，正常加载不占位 -->

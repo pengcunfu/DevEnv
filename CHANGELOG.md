@@ -10,9 +10,13 @@
 - AI 助手站点图标排改用品牌矢量图标：17 个站点的标准 SVG 源文件放在 `DevEnv/Resources/icons/ai/`，WPF 矢量在 `DevEnv/Windows/AiChatIcons.xaml`（普通灰度 / 选中彩色两态，几何路径只存一份），替换原来的文字徽标与色点
 
 ### Changed
-- 熔岩翻译站点图标排改为「普通 / 激活」双态图标：每个站点提供灰度（普通）与品牌原色（激活）两套 WPF 矢量（`DevEnv/Windows/TranslatorIcons.xaml`，几何路径只存一份由两态复用），点击站点只切换图标本身，不再给选中项加彩色底框
+- 移除单实例限制：允许多个 DevEnv 同时运行，删去互斥锁、二次启动唤醒事件与文件转发命名管道（`DevEnv/Infrastructure/SingleInstance.cs`），命令行传入的文件路径由当前实例直接弹预览浮窗
+- Debug 构建改用蓝底图标与正式版区分：`scripts/generate-logo.ps1` 新增 `#2563EB` 蓝底变体（`DevEnv/Resources/icon-debug.ico`），Debug 配置下 exe 文件图标、窗口 / 任务栏图标与托盘图标都用它；Release 构建不受影响，`DevEnv/Resources/icon.ico` 字节不变
+- 熔岩翻译站点图标排改为「普通 / 激活」双态图标：每个站点提供灰度（普通）与品牌原色（激活）两套 WPF 矢量（`DevEnv/Windows/TranslatorIcons.xaml`，几何路径只存一份由两态复用），点击站点只切换图标本身，不再给选中项加彩色底框；图标排去掉「国内 / 国际」文字标签，只保留两组之间的分隔线
+- 熔岩翻译三个站点图标换成官方标志：搜狗改用官方圆环 S 与品牌橙（`#FB6007`），必应改用 Bing 官方三瓣渐变标志（替换原微软四色方块），谷歌改用官方「文档 + 文A」翻译图标（替换原 Google G）
 - AI 助手窗口：默认尺寸改用 `LauncherGeometry`（960 × 680），与主窗口一致；移除标题栏下方的工具条（新对话、前进 / 后退 / 刷新、在浏览器打开、状态与加载条）；站点图标排去掉「国内 / 国际」文字标签，只保留两组之间的分隔线
 - 构建脚本：`scripts/stop-app.ps1` 新增 `-Configuration` 参数，`make run` 只停 `bin\Debug` 实例、`make build` 只停 `bin\Release` 实例，Debug 与 Release 可同时运行、互不锁目录
+- 熔岩翻译与 AI 助手两个独立窗恢复 WPF 默认窗口标题栏：去掉无边框自绘标题栏（品牌标记、站点标题与最小化 / 最大化 / 关闭按钮），窗口标题（`熔岩翻译 · 站点名` / `AI 助手 · 站点名`）由系统标题栏显示，站点图标排保留在内容区顶部一行；删除只被这两个窗口使用的 `WindowChromeController`、`CaptionButtonStyle` 与 `AppBrandMarkImage`，主窗口的无边框框体 `FramelessWindowFrame` 不变
 
 ## [2.3.0] - 2026-12-13
 

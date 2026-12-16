@@ -1,4 +1,4 @@
-# 生成平面品牌 Logo：SVG、各尺寸 PNG 与多尺寸 ICO。
+﻿# 生成平面品牌 Logo：SVG、各尺寸 PNG 与多尺寸 ICO。
 # 全部图形由同一套 64 单位坐标系绘制，SVG 与位图输出保持一致。
 # 用法: .\scripts\generate-logo.ps1            # 仅输出 assets\brand\
 #       .\scripts\generate-logo.ps1 -Apply    # 同时写入程序图标与站点 logo
@@ -16,7 +16,8 @@ $outDir = Join-Path $root 'assets\brand'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
 # ---- 调色板（与 website/src/styles/main.css 的品牌色一致）----
-$tealDeep = [System.Drawing.ColorTranslator]::FromHtml('#0F766E') # 盒体
+$tealDeep = [System.Drawing.ColorTranslator]::FromHtml('#0F766E') # 盒体（生产）
+$blueDebug = [System.Drawing.ColorTranslator]::FromHtml('#2563EB') # 盒体（Debug 变体，蓝色便于区分）
 $amber    = [System.Drawing.ColorTranslator]::FromHtml('#FBBF24') # 提示符下划线
 $paper    = [System.Drawing.ColorTranslator]::FromHtml('#F0FDFA') # 提示符箭头
 
@@ -52,7 +53,7 @@ function New-RoundPen([System.Drawing.Color]$Color, [single]$Width) {
 }
 
 # 64 单位坐标系：盒体铺满画布（无底板、无描边），提示符 >_ 居中
-function Draw-Logo([System.Drawing.Graphics]$G, [int]$Size, [bool]$Compact) {
+function Draw-Logo([System.Drawing.Graphics]$G, [int]$Size, [bool]$Compact, [System.Drawing.Color]$Background) {
     $G.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
     $G.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
     $G.CompositingQuality = [System.Drawing.Drawing2D.CompositingQuality]::HighQuality
@@ -60,7 +61,7 @@ function Draw-Logo([System.Drawing.Graphics]$G, [int]$Size, [bool]$Compact) {
     $G.ScaleTransform($Size / 64.0, $Size / 64.0)
 
     # 盒体：直接作为图标外形，避免出现深色包边
-    Fill-RoundedRect $G 0 0 64 64 15 $tealDeep
+    Fill-RoundedRect $G 0 0 64 64 15 $Background
 
     if ($Compact) {
         # 小尺寸：放大提示符、加粗描边，保证 16px 下仍可辨认
@@ -93,10 +94,10 @@ function Draw-Logo([System.Drawing.Graphics]$G, [int]$Size, [bool]$Compact) {
     $underscorePen.Dispose()
 }
 
-function New-LogoBitmap([int]$Size, [bool]$Compact) {
+function New-LogoBitmap([int]$Size, [bool]$Compact, [System.Drawing.Color]$Background) {
     $bmp = New-Object System.Drawing.Bitmap $Size, $Size, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
-    Draw-Logo -G $g -Size $Size -Compact $Compact
+    Draw-Logo -G $g -Size $Size -Compact $Compact -Background $Background
     $g.Dispose()
     return $bmp
 }
@@ -141,22 +142,27 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 
 # ---- PNG：16/32/64/128/256/512，24 及以下用简化几何 ----
 foreach ($size in @(16, 32, 64, 128, 256, 512)) {
-    $bmp = New-LogoBitmap -Size $size -Compact ($size -le 24)
+    $bmp = New-LogoBitmap -Size $size -Compact ($size -le 24) -Background $tealDeep
     $bmp.Save((Join-Path $outDir "logo-flat-$size.png"), [System.Drawing.Imaging.ImageFormat]::Png)
     $bmp.Dispose()
 }
 
-# ---- ICO：含 Win10/11 DPI 常用尺寸 ----
-$frames = @()
-foreach ($size in @(16, 24, 32, 48, 64, 128, 256)) {
-    $bmp = New-LogoBitmap -Size $size -Compact ($size -le 24)
-    $ms = New-Object System.IO.MemoryStream
-    $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-    $frames += [pscustomobject]@{ Size = $size; Bytes = $ms.ToArray() }
-    $ms.Dispose()
-    $bmp.Dispose()
+# ---- ICO：含 Win10/11 DPI 常用尺寸；另出一份蓝底 Debug 变体 ----
+foreach ($variant in @(
+    @{ Suffix = ''; Background = $tealDeep },
+    @{ Suffix = '-debug'; Background = $blueDebug }
+)) {
+    $frames = @()
+    foreach ($size in @(16, 24, 32, 48, 64, 128, 256)) {
+        $bmp = New-LogoBitmap -Size $size -Compact ($size -le 24) -Background $variant.Background
+        $ms = New-Object System.IO.MemoryStream
+        $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+        $frames += [pscustomobject]@{ Size = $size; Bytes = $ms.ToArray() }
+        $ms.Dispose()
+        $bmp.Dispose()
+    }
+    Write-IcoFile -Frames $frames -Dest (Join-Path $outDir "logo-flat$($variant.Suffix).ico")
 }
-Write-IcoFile -Frames $frames -Dest (Join-Path $outDir 'logo-flat.ico')
 
 # ---- 应用到程序与站点 ----
 if ($Apply) {
@@ -164,10 +170,11 @@ if ($Apply) {
     $sitePublic = Join-Path $root 'website\public'
 
     Copy-Item (Join-Path $outDir 'logo-flat.ico') (Join-Path $appRes 'icon.ico') -Force
+    Copy-Item (Join-Path $outDir 'logo-flat-debug.ico') (Join-Path $appRes 'icon-debug.ico') -Force
     Copy-Item (Join-Path $outDir 'logo-flat-512.png') (Join-Path $appRes 'icon.png') -Force
     Copy-Item (Join-Path $outDir 'logo-flat.svg') (Join-Path $sitePublic 'logo.svg') -Force
 
-    Write-Host "应用图标: $appRes\icon.ico, $appRes\icon.png"
+    Write-Host "应用图标: $appRes\icon.ico, $appRes\icon-debug.ico (Debug), $appRes\icon.png"
     Write-Host "站点图标: $sitePublic\logo.svg"
 }
 

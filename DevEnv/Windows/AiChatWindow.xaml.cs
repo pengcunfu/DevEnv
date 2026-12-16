@@ -67,7 +67,8 @@ public partial class AiChatWindow : Window
     }
 
     public AiChatWindow()
-    {        InitializeComponent();
+    {
+        InitializeComponent();
         Width = LauncherGeometry.Width;
         Height = LauncherGeometry.Height;
 
@@ -89,10 +90,6 @@ public partial class AiChatWindow : Window
 
         SelectSite(CurrentSite(), suppressEvent: true);
 
-        // 去掉原生标题栏，标题、站点图标排与窗口按钮都在同一行自绘；边缘缩放、
-        // 贴边分屏与 Windows 11 圆角由宿主框体保留。
-        WindowChromeController.Attach(this, MaximizeButton);
-
         Closed += (_, _) => DisposeBrowser();
     }
 
@@ -108,21 +105,6 @@ public partial class AiChatWindow : Window
     public void PrepareForExit() => _allowClose = true;
 
     public void AttachEnvironment(CoreWebView2Environment env) => _env = env;
-
-    #region 自绘标题栏
-
-    private void OnTitleBarMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
-        WindowChromeController.OnTitleBarMouseDown(this, e);
-
-    private void OnMinimizeClick(object sender, RoutedEventArgs e) =>
-        WindowChromeController.Minimize(this);
-
-    private void OnMaximizeClick(object sender, RoutedEventArgs e) =>
-        WindowChromeController.ToggleMaximize(this);
-
-    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
-
-    #endregion
 
     #region 显示 / 应用
 
@@ -232,8 +214,6 @@ public partial class AiChatWindow : Window
     private void UpdateTitle(AiChatSite site)
     {
         Title = $"AI 助手 · {site.Name}";
-        TitleText.Text = Title;
-        TitleText.ToolTip = Title;
     }
 
     #endregion

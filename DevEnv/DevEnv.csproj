@@ -25,7 +25,9 @@
     <Description>Windows 上的开发环境管理工具：多语言运行时切换、系统工具快捷入口、本地/Web 应用与服务集中管理。</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/pengcunfu/devenv.cn</RepositoryUrl>
-    <ApplicationIcon>Resources\icon.ico</ApplicationIcon>
+    <!-- Debug 构建用蓝底图标，便于在任务栏 / 资源管理器里和正式版区分（见 scripts/generate-logo.ps1） -->
+    <ApplicationIcon Condition="'$(Configuration)' == 'Debug'">Resources\icon-debug.ico</ApplicationIcon>
+    <ApplicationIcon Condition="'$(Configuration)' != 'Debug'">Resources\icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- 自定义 Main：先分发 updater 助手模式，再启动 WPF App（见 Program.cs）。 -->
     <StartupObject>DevEnv.Host.Program</StartupObject>
@@ -60,6 +62,9 @@
     <!-- 图标嵌入 exe（LogicalName=bundled/...），运行时由 BundledResources 解压到本地缓存。
          ApplicationIcon 仍用源码里的 icon.ico 写进 PE 资源，发布目录不再带 Resources/。 -->
     <EmbeddedResource Include="Resources\icon.ico" LogicalName="bundled/icon.ico" />
+    <!-- Debug 变体（蓝底）只在 Debug 配置嵌入，正式发布不带。 -->
+    <EmbeddedResource Include="Resources\icon-debug.ico" LogicalName="bundled/icon-debug.ico"
+                      Condition="'$(Configuration)' == 'Debug'" />
     <EmbeddedResource Include="Resources\icons\win\*.png"
                       LogicalName="bundled/icons/win/%(Filename)%(Extension)" />
     <!-- Apache-2.0 §4(a)(d)：LICENSE 全文嵌入 exe；NOTICE 随包放在 exe 旁。 -->
