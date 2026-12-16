@@ -99,7 +99,7 @@ Office 结构化预览、OCR 与语音引擎属于可选组件，首次使用或
 | `DevEnv/` | WPF 宿主：主窗口、托盘、热键、原生浮层、翻译窗、更新器入口 |
 | `DevEnv.Core/` | 应用服务层：环境、网络、进程、剪贴板、翻译、更新、可选组件 |
 | `DevEnv.Tests/` | xunit 单元测试（只引用 `DevEnv.Core`） |
-| `webui/` | 主界面的 Vue 单页应用与 26 个工具页面 |
+| `webui/` | 主界面的 Vue 单页应用与 23 个工具页面 |
 | `website/` | 官网与文档站（devenv.cn） |
 | `docs/` | 子项目说明文档 |
 | `scripts/` | 发布、打包与版本校验脚本 |

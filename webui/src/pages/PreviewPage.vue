@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { rpc } from '@/bridge/rpc'
@@ -28,6 +28,17 @@ const maximized = ref(false)
 const imageScale = ref(1)
 const imageX = ref(0)
 const imageY = ref(0)
+const imageRotation = ref(0)
+const naturalSize = ref(false)
+const viewerRef = ref<HTMLElement | null>(null)
+const audioRef = ref<HTMLAudioElement | null>(null)
+const videoRef = ref<HTMLVideoElement | null>(null)
+const audioPlaying = ref(false)
+const audioPosition = ref(0)
+const audioDuration = ref(0)
+const audioVolume = ref(100)
+interface LyricLine { time: number; text: string }
+const lyrics = ref<LyricLine[]>([])
 const imageDragging = ref(false)
 const folderHistory = ref<string[]>([])
 const folderIndex = ref(-1)
@@ -81,6 +92,15 @@ const kindLabel = computed(() => {
 
 const csvRows = computed(() => parseCsv(data.value?.text ?? ''))
 const treeNodes = computed(() => treeRoot.value?.children ?? [])
+const audioTitle = computed(() => (data.value?.name ?? '').replace(/\.[^.]+$/, ''))
+const lyricIndex = computed(() => {
+  let found = -1
+  for (let i = 0; i < lyrics.value.length; i++) {
+    if (lyrics.value[i].time <= audioPosition.value * 1000) found = i
+    else break
+  }
+  return found
+})
 
 const headerTitle = computed(() => {
   if (folderRoot.value && data.value && data.value.kind !== 'folder')
@@ -449,10 +469,160 @@ function resetImageTransform() {
   imageScale.value = 1
   imageX.value = 0
   imageY.value = 0
+  imageRotation.value = 0
+  naturalSize.value = false
 }
 
 function zoomImage(factor: number) {
   imageScale.value = Math.min(8, Math.max(0.1, imageScale.value * factor))
+}
+
+/** 以实际像素显示图片（1:1）。 */
+function showNaturalSize() {
+  naturalSize.value = true
+  imageScale.value = 1
+  imageX.value = 0
+  imageY.value = 0
+}
+
+/** 双击图片在「适应窗口」与「实际大小」之间切换。 */
+function onImageDblClick() {
+  if (naturalSize.value && imageScale.value === 1) resetImageTransform()
+  else showNaturalSize()
+}
+
+function rotateImage(degrees: number) {
+  imageRotation.value = (imageRotation.value + degrees + 360) % 360
+}
+
+/** 图片视图全屏（Esc 退出）。 */
+async function toggleViewerFullscreen() {
+  const element = viewerRef.value
+  if (!element) return
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await element.requestFullscreen()
+  } catch {
+    // 浏览器拒绝全屏时忽略
+  }
+}
+
+function formatMediaTime(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds < 0) seconds = 0
+  const total = Math.floor(seconds)
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
+function toggleAudioPlay() {
+  const audio = audioRef.value
+  if (!audio) return
+  if (audio.paused) void audio.play().catch(() => { audioPlaying.value = false })
+  else audio.pause()
+}
+
+function onAudioSeek(event: Event) {
+  const value = Number((event.target as HTMLInputElement).value)
+  audioPosition.value = value
+  if (audioRef.value && audioDuration.value > 0) audioRef.value.currentTime = value
+}
+
+function onAudioVolume(event: Event) {
+  audioVolume.value = Number((event.target as HTMLInputElement).value)
+  if (audioRef.value) audioRef.value.volume = audioVolume.value / 100
+}
+
+/** 点击歌词行跳转播放位置。 */
+function seekAudio(milliseconds: number) {
+  if (audioRef.value) audioRef.value.currentTime = milliseconds / 1000
+}
+
+function parseLrc(content: string): LyricLine[] {
+  const lines: LyricLine[] = []
+  for (const raw of content.split(/\r?\n/)) {
+    const matches = [...raw.matchAll(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g)]
+    if (matches.length === 0) continue
+    const text = raw.replace(/\[[^\]]*\]/g, '').trim()
+    if (!text) continue
+    for (const match of matches) {
+      const minutes = Number(match[1])
+      const seconds = Number(match[2])
+      const fraction = match[3] ? Number(match[3].padEnd(3, '0')) : 0
+      lines.push({ time: minutes * 60000 + seconds * 1000 + fraction, text })
+    }
+  }
+  lines.sort((a, b) => a.time - b.time)
+  return lines
+}
+
+/** 读取音频同目录的同名 .lrc 歌词。 */
+async function loadLyrics(audioPath: string) {
+  lyrics.value = []
+  const lrcPath = audioPath.replace(/\.[^.\\/]+$/, '.lrc')
+  try {
+    const result = await rpc.invoke('text.read', { path: lrcPath })
+    if (result.ok) lyrics.value = parseLrc(result.text)
+  } catch {
+    // 没有歌词文件时静默
+  }
+}
+
+/** 音频地址变化时重置进度并自动播放；视频只重置播放状态。 */
+watch(
+  () => data.value?.fileUrl,
+  async (url) => {
+    if (!url) return
+    if (isAudio.value) {
+      audioPosition.value = 0
+      audioDuration.value = 0
+      void loadLyrics(data.value?.path ?? '')
+      await nextTick()
+      const audio = audioRef.value
+      if (audio) {
+        audio.volume = audioVolume.value / 100
+        try {
+          await audio.play()
+        } catch {
+          // 自动播放被拦截时等待用户点击
+        }
+      }
+    } else if (isVideo.value) {
+      // 视频切到下一个文件时依赖原生控件重新开始
+    }
+  },
+)
+
+function onAudioTimeUpdate() {
+  const audio = audioRef.value
+  if (audio) audioPosition.value = audio.currentTime
+}
+
+function onAudioLoadedMetadata() {
+  if (audioRef.value) audioDuration.value = audioRef.value.duration || 0
+}
+
+/** 播完自动切到队列里的下一个文件。 */
+function onAudioEnded() {
+  audioPlaying.value = false
+  if (canNext.value) go(1)
+}
+
+function toggleVideoPlay() {
+  const video = videoRef.value
+  if (!video) return
+  if (video.paused) void video.play()
+  else video.pause()
+}
+
+/** 视频双击 / 按钮全屏。 */
+async function toggleVideoFullscreen() {
+  const video = videoRef.value
+  if (!video) return
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await video.requestFullscreen()
+  } catch {
+    // 忽略全屏失败
+  }
 }
 
 function onImageWheel(event: WheelEvent) {
@@ -529,6 +699,11 @@ function onKeydown(event: KeyboardEvent) {
   }
   if (event.key === 'ArrowLeft') go(-1)
   if (event.key === 'ArrowRight') go(1)
+  if (event.key === ' ' && (isAudio.value || isVideo.value)) {
+    event.preventDefault()
+    if (isAudio.value) toggleAudioPlay()
+    else toggleVideoPlay()
+  }
 }
 
 function parseCsv(text: string): string[][] {
@@ -722,33 +897,131 @@ onBeforeUnmount(() => {
 
       <div v-loading="selectedLoading" class="preview-detail" data-testid="preview-detail">
         <template v-if="data">
-          <div v-if="isImage" class="image-view" @wheel.prevent="onImageWheel">
+          <div v-if="isImage" ref="viewerRef" class="image-view" @wheel.prevent="onImageWheel">
           <img
             v-if="data.fileUrl"
             :src="data.fileUrl"
             :alt="data.name"
-            :class="{ dragging: imageDragging }"
-            :style="{ transform: `translate(${imageX}px, ${imageY}px) scale(${imageScale})` }"
+            :class="{ dragging: imageDragging, natural: naturalSize }"
+            :style="{ transform: `translate(${imageX}px, ${imageY}px) scale(${imageScale}) rotate(${imageRotation}deg)` }"
             draggable="false"
+            title="双击切换实际大小 / 适应窗口"
             @pointerdown="onImagePointerDown"
             @pointermove="onImagePointerMove"
             @pointerup="onImagePointerUp"
             @pointercancel="onImagePointerUp"
+            @dblclick="onImageDblClick"
           />
-          <div class="image-tools">
-            <el-button size="small" text @click="zoomImage(1 / 1.15)">−</el-button>
-            <span class="preview-meta">{{ Math.round(imageScale * 100) }}%</span>
-            <el-button size="small" text @click="zoomImage(1.15)">＋</el-button>
-            <el-button size="small" text @click="resetImageTransform">适应窗口</el-button>
+          <div class="image-tools" data-testid="preview-image-tools" @pointerdown.stop @dblclick.stop>
+            <button type="button" class="image-tool" title="缩小" aria-label="缩小" @click="zoomImage(1 / 1.15)">
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7" /></svg>
+            </button>
+            <span class="image-zoom">{{ Math.round(imageScale * 100) }}%</span>
+            <button type="button" class="image-tool" title="放大" aria-label="放大" @click="zoomImage(1.15)">
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.5v7M2.5 6h7" /></svg>
+            </button>
+            <span class="image-tool-divider" />
+            <button type="button" class="image-tool" :class="{ on: !naturalSize }" title="适应窗口" @click="resetImageTransform">适应</button>
+            <button type="button" class="image-tool" :class="{ on: naturalSize }" title="实际大小 (1:1)" @click="showNaturalSize">1:1</button>
+            <span class="image-tool-divider" />
+            <button type="button" class="image-tool" title="左旋 90°" aria-label="左旋 90°" @click="rotateImage(-90)">
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5A4 4 0 1 1 2 7M2.5 4.5V2M2.5 4.5H5" /></svg>
+            </button>
+            <button type="button" class="image-tool" title="右旋 90°" aria-label="右旋 90°" @click="rotateImage(90)">
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M9.5 4.5A4 4 0 1 0 10 7M9.5 4.5V2M9.5 4.5H7" /></svg>
+            </button>
+            <span class="image-tool-divider" />
+            <button type="button" class="image-tool" title="全屏" aria-label="全屏" @click="toggleViewerFullscreen">
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5V2h2.5M10 4.5V2H7.5M2 7.5V10h2.5M10 7.5V10H7.5" /></svg>
+            </button>
           </div>
         </div>
 
-        <div v-else-if="isAudio" class="media-view">
-          <audio v-if="data.fileUrl" :src="data.fileUrl" controls autoplay />
+        <div v-else-if="isAudio" class="media-view audio-view" data-testid="preview-audio-player">
+          <div class="audio-card">
+            <div class="audio-cover" :class="{ spinning: audioPlaying }">♪</div>
+            <div class="audio-info">
+              <strong class="audio-title">{{ audioTitle || '音频' }}</strong>
+              <span class="audio-path preview-meta">{{ data.path }}</span>
+              <div class="audio-controls">
+                <button type="button" class="audio-btn" :disabled="!canPrev" title="上一个" aria-label="上一个" @click="go(-1)">
+                  <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M9.5 2.5v7L4.5 6zM3 2.5v7" /></svg>
+                </button>
+                <button
+                  type="button"
+                  class="audio-btn audio-btn--play"
+                  :title="audioPlaying ? '暂停（空格）' : '播放（空格）'"
+                  :aria-label="audioPlaying ? '暂停' : '播放'"
+                  @click="toggleAudioPlay"
+                >
+                  <svg v-if="audioPlaying" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" /></svg>
+                  <svg v-else viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5l6 3.5-6 3.5z" /></svg>
+                </button>
+                <button type="button" class="audio-btn" :disabled="!canNext" title="下一个" aria-label="下一个" @click="go(1)">
+                  <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5v7l5-3.5zM9 2.5v7" /></svg>
+                </button>
+                <span class="audio-time">{{ formatMediaTime(audioPosition) }}</span>
+                <input
+                  class="audio-seek"
+                  type="range"
+                  min="0"
+                  :max="audioDuration || 1"
+                  step="0.1"
+                  :value="audioPosition"
+                  :disabled="!audioDuration"
+                  aria-label="播放进度"
+                  @input="onAudioSeek"
+                />
+                <span class="audio-time">{{ formatMediaTime(audioDuration) }}</span>
+                <span class="audio-volume-label">音量</span>
+                <input
+                  class="audio-volume"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  :value="audioVolume"
+                  aria-label="音量"
+                  @input="onAudioVolume"
+                />
+              </div>
+            </div>
+          </div>
+          <ul v-if="lyrics.length" class="audio-lyrics">
+            <li
+              v-for="(line, i) in lyrics"
+              :key="i"
+              :class="{ active: i === lyricIndex }"
+              @click="seekAudio(line.time)"
+            >
+              {{ line.text }}
+            </li>
+          </ul>
+          <audio
+            v-if="data.fileUrl"
+            ref="audioRef"
+            :src="data.fileUrl"
+            class="audio-engine"
+            @timeupdate="onAudioTimeUpdate"
+            @loadedmetadata="onAudioLoadedMetadata"
+            @durationchange="onAudioLoadedMetadata"
+            @play="audioPlaying = true"
+            @pause="audioPlaying = false"
+            @ended="onAudioEnded"
+          />
         </div>
 
-        <div v-else-if="isVideo" class="media-view">
-          <video v-if="data.fileUrl" :src="data.fileUrl" controls />
+        <div v-else-if="isVideo" class="media-view video-view">
+          <video
+            v-if="data.fileUrl"
+            ref="videoRef"
+            :src="data.fileUrl"
+            controls
+            @dblclick="toggleVideoFullscreen"
+          />
+          <button type="button" class="video-fullscreen" title="全屏（双击画面）" aria-label="全屏" @click="toggleVideoFullscreen">
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5V2h2.5M10 4.5V2H7.5M2 7.5V10h2.5M10 7.5V10H7.5" /></svg>
+          </button>
         </div>
 
         <iframe v-else-if="isPdf && data.fileUrl" :src="data.fileUrl" class="pdf-view" title="PDF 预览" />
@@ -1054,27 +1327,287 @@ onBeforeUnmount(() => {
   cursor: grabbing;
 }
 
+.image-view img.natural {
+  max-width: none;
+  max-height: none;
+}
+
+.image-view:fullscreen {
+  background: #111;
+}
+
 .image-tools {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+
+.image-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary, var(--text));
+  font: inherit;
+  font-size: 11px;
+  cursor: default;
+}
+
+.image-tool svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.image-tool:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.image-tool.on {
+  color: var(--accent, #2563eb);
+  font-weight: 600;
+}
+
+.image-tool-divider {
+  width: 1px;
+  height: 14px;
+  margin: 0 4px;
+  background: var(--border);
+}
+
+.image-zoom {
+  min-width: 40px;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.audio-view {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.audio-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: min(720px, 100%);
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.audio-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #252529;
+  color: #8a8a92;
+  font-size: 28px;
+}
+
+.audio-cover.spinning {
+  animation: audio-spin 6s linear infinite;
+}
+
+@keyframes audio-spin {
+  to { transform: rotate(360deg); }
+}
+
+.audio-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+
+.audio-title {
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audio-path {
+  word-break: break-all;
+}
+
+.audio-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.audio-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary, var(--text));
+  cursor: default;
+}
+
+.audio-btn svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.audio-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.audio-btn:disabled {
+  opacity: 0.4;
+}
+
+.audio-btn--play {
+  width: 32px;
+  height: 32px;
+  background: var(--accent, #2563eb);
+  color: #fff;
+}
+
+.audio-btn--play:hover {
+  background: var(--accent, #2563eb);
+  color: #fff;
+  opacity: 0.9;
+}
+
+.audio-time {
+  min-width: 42px;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.audio-seek {
+  flex: 1;
+  accent-color: var(--accent, #2563eb);
+}
+
+.audio-volume {
+  width: 90px;
+  accent-color: var(--accent, #2563eb);
+}
+
+.audio-volume-label {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.audio-lyrics {
+  width: min(720px, 100%);
+  max-height: 180px;
+  margin: 0;
+  padding: 8px 16px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  list-style: none;
+}
+
+.audio-lyrics li {
+  padding: 4px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  cursor: default;
+}
+
+.audio-lyrics li:hover {
+  color: var(--text);
+}
+
+.audio-lyrics li.active {
+  color: var(--accent, #2563eb);
+  font-weight: 600;
+}
+
+.audio-engine {
+  display: none;
+}
+
+.video-view {
+  position: relative;
+}
+
+.video-view video {
+  max-width: 100%;
+  max-height: calc(100vh - 150px);
+  border-radius: 8px;
+  background: #000;
+}
+
+.video-fullscreen {
   position: absolute;
   right: 10px;
   bottom: 10px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 6px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(6px);
+  justify-content: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, #000 55%, transparent);
+  color: #fff;
+  cursor: default;
 }
 
-.media-view audio {
-  width: min(680px, 100%);
+.video-fullscreen svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
 }
 
-.media-view video {
-  max-width: 100%;
-  max-height: calc(100vh - 150px);
+.video-fullscreen:hover {
+  background: rgba(0, 0, 0, 0.75);
 }
 
 .pdf-view {

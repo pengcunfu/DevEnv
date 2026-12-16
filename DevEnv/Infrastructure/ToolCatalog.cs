@@ -19,7 +19,7 @@ public sealed record ToolGroupDefinition(
 /// </summary>
 public static class ToolCatalog
 {
-    /// <summary>「实用工具」页签：窗口入口、文本编码、文件图像与媒体文档。</summary>
+    /// <summary>「实用工具」页签：窗口入口、文本编码与文件图像。</summary>
     public static IReadOnlyList<(string Key, string Name, string Category, string Description, string Glyph, string Color)>
         UtilityDefinitions { get; } =
     [
@@ -36,9 +36,6 @@ public static class ToolCatalog
         ("file-tools", "文件解锁与粉碎", "文件与图像", "解除占用与安全粉碎", "", "#0369A1"),
         ("batch-rename", "批量重命名", "文件与图像", "按规则批量修改文件名", "", "#B45309"),
         ("color", "颜色工具", "文件与图像", "HEX / RGB / HSL 互转", "", "#DB2777"),
-        ("wx-image", "WxImage 图片查看器", "媒体与文档", "轻量图片查看、缩放与全屏", "", "#0EA5E9"),
-        ("wx-music", "WxMusic 音乐播放器", "媒体与文档", "本地音乐、歌词与播放列表", "", "#7C3AED"),
-        ("wx-video", "WxVideo 视频播放器", "媒体与文档", "本地视频播放与全屏", "", "#DC2626"),
     ];
 
     /// <summary>「系统维护」页签：监控、Hosts、清理、启动项、右键菜单、断网、ARP、WiFi 与系统信息。</summary>
@@ -95,9 +92,6 @@ public static class ToolCatalog
         ("color", "颜色工具"),
         ("sysinfo", "系统信息"),
         ("wifi-password", "WiFi 密码查看器"),
-        ("wx-image", "WxImage 图片查看器"),
-        ("wx-music", "WxMusic 音乐播放器"),
-        ("wx-video", "WxVideo 视频播放器"),
         ("wx-note", "WxNote 记事本"),
     ];
 

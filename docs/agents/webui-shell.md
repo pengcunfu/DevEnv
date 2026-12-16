@@ -14,15 +14,15 @@
 ## 顶部菜单与工具目录
 
 - 首页 `#/` 是系统监控仪表盘（`webui/src/pages/HomePage.vue`）：CPU / 内存 / 系统盘 / 网络四张指标卡、每核负载、提交内存、磁盘读写、GPU、进程亮点、系统计数与运行信息；60 次采样趋势线，显示项与刷新间隔可在右侧抽屉调整。采样走 `DevEnv.Core/SystemMonitor`，界面只用 `monitor.stream.start` / `monitor.stream.stop` 开关宿主推送并监听 `monitor.snapshot` 事件，不再逐秒轮询 bridge；离开首页或窗口隐藏立即停止推送，详见 [system-monitor.md](system-monitor.md)。
-- 顶部菜单在 `webui/src/components/chrome/MenuBar.vue`：只保留「实用工具」一个工具入口，点击进入 `#/catalog/utility` 页面级工具目录（`pages/ToolCatalogPage.vue`）。目录页页签按 `catalog.get` 返回的分组渲染「实用工具」（16）「系统维护」（13）「系统工具」（Windows 管理程序）；「监控」分类（网络 / 进程 / 服务监控、端口管理、网络测速）与从实用工具拆出的系统小工具都归入「系统维护」，窗口入口分类留在「实用工具」。点击卡片执行工具动作；**不再使用下拉浮层**。
-- 其后是「开发环境」「熔岩环境」两个一级菜单（点击直接进入对应工作区路由），右侧是「设置」「帮助」。内容区、26 个工具、设置、关于、剪贴板页与文件预览都是 SPA 路由。
+- 顶部菜单在 `webui/src/components/chrome/MenuBar.vue`：只保留「实用工具」一个工具入口，点击进入 `#/catalog/utility` 页面级工具目录（`pages/ToolCatalogPage.vue`）。目录页页签按 `catalog.get` 返回的分组渲染「实用工具」（13）「系统维护」（13）「系统工具」（Windows 管理程序）；「监控」分类（网络 / 进程 / 服务监控、端口管理、网络测速）与从实用工具拆出的系统小工具都归入「系统维护」，窗口入口分类留在「实用工具」。点击卡片执行工具动作；**不再使用下拉浮层**。
+- 其后是「开发环境」「熔岩环境」两个一级菜单（点击直接进入对应工作区路由），右侧是「设置」「帮助」。内容区、23 个工具、设置、关于、剪贴板页与文件预览都是 SPA 路由。
 - 工具目录：C# 侧 `DevEnv/Infrastructure/ToolCatalog.cs` 的 `Groups`（`utility` / `maintenance`，`ShowInMenu` 决定是否在顶部菜单出按钮）供 bridge 的 `catalog.get` 使用，「系统工具」分组由 `WebShellBridge.BuildSystemGroup` 追加；前端菜单与懒加载路由在 `webui/src`。开发环境 / 熔岩环境固定为 `#/devenv` / `#/lava`。
 - **新增工具**要同时更新：`ToolCatalog.Groups`（目录页签与菜单）、`WebShellBridge.MigratedToolRoutes`（id → 路由）、Vue 路由与页面，并在 `--webui-full-check` 里补一条工具页检查。`catalog.get` 对已迁移项返回 `action="route"` + `route`，`MenuBar` 直接 `router.push`。
 - **不要再恢复 `ToolWindowHost`、`ToolWindow`、独立工具窗或 WPF 内容区**。工具页与 bridge 的映射见 `webui/src/tools/` 与 `WebShellBridge.MigratedToolRoutes`。
 
-## WxMedia 与 WiFi 密码查看器
+## WxNote 与 WiFi 密码查看器
 
-WxImage / WxMusic / WxVideo / WxNote / WiFi 密码查看器都是 SPA 路由（`#/tools/wx-*`、`#/tools/wifi-password`），界面在 `webui/src/tools/`，逻辑在 `DevEnv.Core`（WiFi 扫描 `Wifi/`、文本读写 `TextTools/`）与 bridge 的 `files.list` / `files.url` / `media.urls` / `text.read` / `text.write`；音频视频通过 `files.local` 的 Range 响应交给 HTML5 `<audio>/<video>`。
+WxImage / WxMusic / WxVideo 三个媒体工具已移除（2.3.x），图片、音频、视频的查看与播放统一由空格预览（`#/preview`）承担，见下方「迁移状态」P5。WxNote 与 WiFi 密码查看器仍是 SPA 路由（`#/tools/wx-note`、`#/tools/wifi-password`），界面在 `webui/src/tools/`，逻辑在 `DevEnv.Core`（WiFi 扫描 `Wifi/`、文本读写 `TextTools/`）与 bridge 的 `files.list` / `files.url` / `text.read` / `text.write`；音频视频文件通过 `files.local` 的 Range 响应交给 HTML5 `<audio>/<video>`。
 
 不再有内嵌 C++ exe、`BundledTools` 或 `scripts/build-bundled-tools.ps1`；旧 `WiFiPasswordViewer/` 与 `WxMedia/` 目录已在迁移完成后删除。新增 / 删除这类工具要同时改 `ToolCatalog.UtilityDefinitions`、`WebShellBridge.MigratedToolRoutes`、Vue 路由与页面，并补 `--webui-full-check` 工具页检查。
 
@@ -58,10 +58,10 @@ WxImage / WxMusic / WxVideo / WxNote / WiFi 密码查看器都是 SPA 路由（`
 
 ## 迁移状态（P2–P5）
 
-- P2–P3 已迁移全部 26 个工具（14 个表单 / 文件工具 + 进程 / 服务 / 网络 / 端口 / 测速 / 断网修复 / ARP + WxMedia 四件套与 WiFi 密码查看器），页面在 `webui/src/tools/`，按路由懒加载。
+- P2–P3 已迁移全部 23 个工具（14 个表单 / 文件工具 + 进程 / 服务 / 网络 / 端口 / 测速 / 断网修复 / ARP + WxNote 与 WiFi 密码查看器），页面在 `webui/src/tools/`，按路由懒加载。原 WxMedia 三件套（图片 / 音乐 / 视频）已并入文件预览并删除独立工具页。
 - P3 已迁移开发环境（`#/devenv`，`DevEnvWorkspace.vue`）与熔岩环境（`#/lava`，`LavaWorkspace.vue`）；P4 已迁移剪贴板（`#/clipboard`），`Ctrl+Space`、托盘「熔岩剪贴板」与 bridge `clipboard.open` 都显示主窗口并切到该路由，**不要恢复 WPF `ClipboardWindow`**。
 - P5 已迁移文件预览：空格预览 / 文件关联经 `ShellPreviewService` → `WebShellHost.ShowPreview` 复用主窗口进入 `#/preview`；Bridge 为 `preview.current/close/load/markdown/saveText/saveHex/toggleSmall/openLegacy`。
-- 文本（可编辑保存）、图片（缩放拖动）、SVG、PDF、音视频、字体、CSV、Markdown（源码 / Markdig 渲染）、网页、压缩包、二进制（可编辑）、文件夹与 Office（`@vue-office/docx` / `excel` / `pptx`，字节走 `files.local`）都在 SPA 内完成；「小窗」由宿主保存几何后置顶缩到鼠标屏右上角。
+- 文本（可编辑保存）、图片（缩放拖动、旋转、1:1 实际大小、双击切换、全屏）、SVG、PDF、音视频、字体、CSV、Markdown（源码 / Markdig 渲染）、网页、压缩包、二进制（可编辑）、文件夹与 Office（`@vue-office/docx` / `excel` / `pptx`，字节走 `files.local`）都在 SPA 内完成；「小窗」由宿主保存几何后置顶缩到鼠标屏右上角。音频是自绘播放卡（进度 / 音量、上一首 / 下一首走预览队列、播放完自动切下一个、读同名 `.lrc` 高亮当前行、空格播放暂停）；视频支持双击与按钮全屏、空格播放暂停；图片工具条提供缩放百分比、适应 / 1:1、左右旋 90° 与全屏，滚轮缩放、拖动、双击切换实际大小。
 - 文件夹预览是 VS Code 风格的双栏布局：左侧 `webui/src/components/preview/FileTreeNode.vue` 递归文件树按需展开（每次展开用 `preview.load` 读取子目录，单目录最多渲染 500 项），右侧复用原有预览视图显示选中文件；树顶部提供上级 / 刷新 / 在资源管理器中打开（`shell.openFolder`）。旧 `office-preview.html/js` 仅供旧 WPF 回退。
 - `files.local` 的 206 响应必须用限长流（`RangeReadStream`），WebView2 会读完整个传入的 Stream，不认 `Content-Length`。
 
@@ -74,5 +74,5 @@ DevEnv.exe --aichat-check %TEMP%\aichat.txt
 ```
 
 - `--webui-check` 覆盖窗口 / Bridge / 菜单 / 工具目录页 / 设置四页签 / 关于页 / 主题 / RPC / `files.local` Range / 翻译站点目录 / JS 未捕获错误。
-- `--webui-full-check` 会额外初始化 SigXor，读取真实设置与服务状态、验证设置保存往返，用 `SendInput` 注入 `Ctrl+Alt+F10` 验证快捷键录制，并检查全部 26 个工具页、开发 / 熔岩工作区、剪贴板与文件预览（文本预览 / 保存、图片 / CSV / 二进制 / 压缩包 / PDF / SVG / 音频 / 字体 / Office / 文件夹类型，以及 Office 组件实际渲染），还有 WxNote 文本读写、WxImage 文件夹列表、监控快照、断网适配器 / 历史、ARP 状态、系统工具图标地址与 AI 助手菜单入口（当前 128 项 PASS）。
+- `--webui-full-check` 会额外初始化 SigXor，读取真实设置与服务状态、验证设置保存往返，用 `SendInput` 注入 `Ctrl+Alt+F10` 验证快捷键录制，并检查全部 23 个工具页、开发 / 熔岩工作区、剪贴板与文件预览（文本预览 / 保存、图片 / CSV / 二进制 / 压缩包 / PDF / SVG / 音频 / 字体 / Office / 文件夹类型，以及 Office 组件实际渲染），还有 WxNote 文本读写、`files.list` 文件夹列表、监控快照、断网适配器 / 历史、ARP 状态、系统工具图标地址与 AI 助手菜单入口（当前 140 项 PASS）。
 - AI 窗口本身由 `--aichat-check` 单独覆盖。

@@ -523,9 +523,6 @@ public static class WebShellProbe
                     ("/tools/net-repair", "tool-net-repair"),
                     ("/tools/arp-guard", "tool-arp-guard"),
                     ("/tools/wifi-password", "wifi-password-page"),
-                    ("/tools/wx-image", "wx-image-page"),
-                    ("/tools/wx-music", "wx-music-page"),
-                    ("/tools/wx-video", "wx-video-page"),
                     ("/tools/wx-note", "wx-note-page"),
                     ("/clipboard", "clipboard-page"),
                 ];

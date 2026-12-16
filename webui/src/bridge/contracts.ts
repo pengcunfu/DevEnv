@@ -831,7 +831,6 @@ export interface Api {
   'wifi.scan': { params: void; result: WifiScanResult }
   'files.list': { params: { path: string; kind?: string }; result: FileListResult }
   'files.url': { params: { path: string }; result: { ok: boolean; url?: string | null; error?: string } }
-  'media.urls': { params: { paths: string[] }; result: { ok: boolean; items: MediaUrlItem[] } }
   'text.encodings': { params: void; result: { encodings: string[] } }
   'text.read': { params: { path: string }; result: NoteTextDocument }
   'text.write': {
@@ -1409,14 +1408,6 @@ export interface FileListResult {
   skipped?: number
   error?: string
   entries: FileListEntry[]
-}
-
-export interface MediaUrlItem {
-  path: string
-  name: string
-  size: number
-  sizeText: string
-  url: string
 }
 
 export interface NoteTextDocument {

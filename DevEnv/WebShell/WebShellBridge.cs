@@ -92,9 +92,6 @@ internal sealed class WebShellBridge : IDisposable
         ["speed"] = "/tools/speed",
         ["net-repair"] = "/tools/net-repair",
         ["arp-guard"] = "/tools/arp-guard",
-        ["wx-image"] = "/tools/wx-image",
-        ["wx-music"] = "/tools/wx-music",
-        ["wx-video"] = "/tools/wx-video",
         ["wx-note"] = "/tools/wx-note",
         ["wifi-password"] = "/tools/wifi-password",
     };
@@ -1369,40 +1366,6 @@ internal sealed class WebShellBridge : IDisposable
                     ok = true,
                     url = "https://files.local/get?path=" + Uri.EscapeDataString(path),
                 };
-            }
-
-            case "media.urls":
-            {
-                var items = new List<object>();
-                if (parameters is JsonElement element
-                    && element.TryGetProperty("paths", out JsonElement pathsElement)
-                    && pathsElement.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (JsonElement item in pathsElement.EnumerateArray())
-                    {
-                        string path = item.GetString() ?? "";
-                        if (!File.Exists(path))
-                            continue;
-                        try
-                        {
-                            _window.FileServer?.Authorize(path);
-                            var info = new FileInfo(path);
-                            items.Add(new
-                            {
-                                path = info.FullName,
-                                name = info.Name,
-                                size = info.Length,
-                                sizeText = FileEntry.FormatSize(info.Length),
-                                url = "https://files.local/get?path=" + Uri.EscapeDataString(info.FullName),
-                            });
-                        }
-                        catch
-                        {
-                            // 单个文件失败时跳过
-                        }
-                    }
-                }
-                return new { ok = true, items };
             }
 
             case "text.encodings":
