@@ -11,6 +11,7 @@
 
 ### Removed
 - 移除独立媒体工具「WxImage 图片查看器」「WxMusic 音乐播放器」「WxVideo 视频播放器」：图片、音频、视频的查看与播放统一由空格预览承担，三个工具页与路由删除，「实用工具」目录余 13 项；bridge 清理不再使用的 `media.urls`
+- 移除实用工具「正则测试器」与「批量重命名」：删除两个工具页（`webui/src/tools/RegexToolPage.vue` / `BatchRenameToolPage.vue`）、SPA 路由与工具目录条目、bridge 的 `regex.test` / `batchrename.preview` / `batchrename.apply` 处理与 webshell 探针检查，以及 Core 层 `RegexTesterService` / `BatchRenameService` 与对应模型；「实用工具」目录余 11 项
 
 ## [2.3.2] - 2026-12-16
 

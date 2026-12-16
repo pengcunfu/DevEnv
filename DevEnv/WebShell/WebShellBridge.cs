@@ -6,7 +6,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Threading;
-using System.Text.RegularExpressions;
 using DevEnv.Core;
 using DevEnv.Core.Codec;
 using DevEnv.Core.ColorTools.Models;
@@ -73,7 +72,6 @@ internal sealed class WebShellBridge : IDisposable
     {
         ["json"] = "/tools/json",
         ["codec"] = "/tools/codec",
-        ["regex"] = "/tools/regex",
         ["text-diff"] = "/tools/text-diff",
         ["hash"] = "/tools/hash",
         ["color"] = "/tools/color",
@@ -81,7 +79,6 @@ internal sealed class WebShellBridge : IDisposable
         ["startup"] = "/tools/startup",
         ["disk-cleaner"] = "/tools/disk-cleaner",
         ["hosts"] = "/tools/hosts",
-        ["batch-rename"] = "/tools/batch-rename",
         ["image"] = "/tools/image",
         ["file-tools"] = "/tools/file-tools",
         ["context-menu"] = "/tools/context-menu",
@@ -409,34 +406,6 @@ internal sealed class WebShellBridge : IDisposable
                 return new { ok = result.Ok, text = result.Text, error = result.Error };
             }
 
-            case "regex.test":
-            {
-                RegexOptions options = RegexOptions.None;
-                if (GetBool(parameters, "ignoreCase")) options |= RegexOptions.IgnoreCase;
-                if (GetBool(parameters, "multiline")) options |= RegexOptions.Multiline;
-                if (GetBool(parameters, "singleline")) options |= RegexOptions.Singleline;
-
-                RegexTestResult result = new RegexTesterService().Test(
-                    GetString(parameters, "pattern"),
-                    GetString(parameters, "input"),
-                    options);
-
-                return new
-                {
-                    ok = result.Ok,
-                    error = result.Error,
-                    elapsedMs = result.ElapsedMs,
-                    truncated = result.Truncated,
-                    matches = result.Matches.Select(match => new
-                    {
-                        index = match.Index,
-                        length = match.Length,
-                        value = match.Value,
-                        groups = match.Groups,
-                    }),
-                };
-            }
-
             case "textdiff.compare":
             {
                 TextDiffResult result = new TextDiffService().Compare(
@@ -618,50 +587,6 @@ internal sealed class WebShellBridge : IDisposable
             {
                 HostCallbacks.RestartElevated?.Invoke(true);
                 return new OperationDto { Ok = true, Message = "正在以管理员身份重启" };
-            }
-
-            case "batchrename.preview":
-            {
-                string folder = GetString(parameters, "folder") ?? "";
-                BatchRenameOptions options = parameters is JsonElement element
-                    && element.TryGetProperty("options", out JsonElement optionsElement)
-                    ? JsonSerializer.Deserialize<BatchRenameOptions>(optionsElement.GetRawText(), JsonOptions)
-                      ?? new BatchRenameOptions()
-                    : new BatchRenameOptions();
-
-                BatchRenamePreview preview = new BatchRenameService().Preview(folder, options);
-                return new
-                {
-                    ok = true,
-                    totalCount = preview.TotalCount,
-                    changedCount = preview.ChangedCount,
-                    errorCount = preview.ErrorCount,
-                    items = preview.Items.Select(item => new
-                    {
-                        sourcePath = item.SourcePath,
-                        originalName = item.OriginalName,
-                        newName = item.NewName,
-                        changed = item.Changed,
-                        error = item.Error,
-                        statusText = item.StatusText,
-                    }),
-                };
-            }
-
-            case "batchrename.apply":
-            {
-                string folder = GetString(parameters, "folder") ?? "";
-                if (parameters is not JsonElement element
-                    || !element.TryGetProperty("items", out JsonElement itemsElement))
-                    return new OperationDto { Ok = false, Message = "缺少预览结果，请先预览" };
-
-                List<BatchRenameItem>? items = JsonSerializer.Deserialize<List<BatchRenameItem>>(
-                    itemsElement.GetRawText(), JsonOptions);
-                if (items is null || items.Count == 0)
-                    return new OperationDto { Ok = false, Message = "没有需要重命名的文件" };
-
-                OperationResult result = new BatchRenameService().Apply(folder, items);
-                return new OperationDto { Ok = result.Ok, Message = result.DisplayMessage };
             }
 
             case "image.convert":

@@ -173,21 +173,6 @@ export interface CodecResult {
   error: string
 }
 
-export interface RegexMatch {
-  index: number
-  length: number
-  value: string
-  groups: string[]
-}
-
-export interface RegexResult {
-  ok: boolean
-  error: string
-  elapsedMs: number
-  truncated: boolean
-  matches: RegexMatch[]
-}
-
 export interface DiffLine {
   kind: 'Same' | 'Added' | 'Removed'
   oldLine: number
@@ -438,38 +423,6 @@ export interface HostsView {
   canWrite: boolean
 }
 
-export interface BatchRenameOptions {
-  prefix: string
-  suffix: string
-  find: string
-  replace: string
-  useNumbering: boolean
-  startNumber: number
-  step: number
-  numberWidth: number
-  numberSeparator: string
-  includeExtension: boolean
-  /** 0=保持原样 1=全部大写 2=全部小写 */
-  caseMode: number
-}
-
-export interface BatchRenameItem {
-  sourcePath: string
-  originalName: string
-  newName: string
-  changed: boolean
-  error: string | null
-  statusText: string
-}
-
-export interface BatchRenamePreview {
-  ok: boolean
-  totalCount: number
-  changedCount: number
-  errorCount: number
-  items: BatchRenameItem[]
-}
-
 export interface ImageConvertResult {
   input: string
   output: string | null
@@ -638,16 +591,6 @@ export interface Api {
     }
     result: CodecResult
   }
-  'regex.test': {
-    params: {
-      pattern: string
-      input: string
-      ignoreCase: boolean
-      multiline: boolean
-      singleline: boolean
-    }
-    result: RegexResult
-  }
   'textdiff.compare': {
     params: { left: string; right: string; ignoreCase: boolean; ignoreWhitespace: boolean }
     result: TextDiffResult
@@ -682,14 +625,6 @@ export interface Api {
   }
   'hosts.get': { params: void; result: HostsView }
   'hosts.save': { params: { text: string }; result: OperationResult }
-  'batchrename.preview': {
-    params: { folder: string; options: BatchRenameOptions }
-    result: BatchRenamePreview
-  }
-  'batchrename.apply': {
-    params: { folder: string; items: BatchRenameItem[] }
-    result: OperationResult
-  }
   'image.convert': {
     params: { files: string[]; format: string; outputDirectory?: string; quality: number }
     result: ImageConvertBatch

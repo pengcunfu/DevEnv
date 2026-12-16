@@ -106,9 +106,6 @@ export function handleMockRequest(request: { id: number; method: string; params?
     case 'codec.convert':
       return { ok: true, text: String(params.input ?? ''), error: '' }
 
-    case 'regex.test':
-      return { ok: true, error: '', elapsedMs: 1, truncated: false, matches: [] }
-
     case 'textdiff.compare':
       return { ok: true, error: '', addedCount: 0, removedCount: 0, lines: [] }
 
@@ -216,21 +213,6 @@ export function handleMockRequest(request: { id: number; method: string; params?
 
     case 'hosts.save':
       return { ok: true, message: 'hosts 已保存（浏览器模拟）' }
-
-    case 'batchrename.preview':
-      return {
-        ok: true,
-        totalCount: 2,
-        changedCount: 2,
-        errorCount: 0,
-        items: [
-          { sourcePath: 'C:\\demo\\a.txt', originalName: 'a.txt', newName: 'new_a.txt', changed: true, error: null, statusText: '将重命名' },
-          { sourcePath: 'C:\\demo\\b.txt', originalName: 'b.txt', newName: 'new_b.txt', changed: true, error: null, statusText: '将重命名' },
-        ],
-      }
-
-    case 'batchrename.apply':
-      return { ok: true, message: '已重命名 2 个文件（浏览器模拟）' }
 
     case 'image.convert':
       return {

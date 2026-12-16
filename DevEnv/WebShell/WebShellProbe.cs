@@ -501,7 +501,6 @@ public static class WebShellProbe
                 [
                     ("/tools/json", "tool-json"),
                     ("/tools/codec", "tool-codec"),
-                    ("/tools/regex", "tool-regex"),
                     ("/tools/text-diff", "tool-text-diff"),
                     ("/tools/hash", "tool-hash"),
                     ("/tools/color", "tool-color"),
@@ -509,7 +508,6 @@ public static class WebShellProbe
                     ("/tools/startup", "tool-startup"),
                     ("/tools/disk-cleaner", "tool-disk-cleaner"),
                     ("/tools/hosts", "tool-hosts"),
-                    ("/tools/batch-rename", "tool-batch-rename"),
                     ("/tools/image", "tool-image"),
                     ("/tools/file-tools", "tool-file-tools"),
                     ("/tools/context-menu", "tool-context-menu"),
@@ -548,21 +546,12 @@ public static class WebShellProbe
                       const r = {};
                       r.json = await window.__devenvInvoke('json.format', { text: '{"a":1}', minify: false });
                       r.codec = await window.__devenvInvoke('codec.convert', { kind: 'base64', operation: 'encode', input: 'hello' });
-                      r.regex = await window.__devenvInvoke('regex.test', { pattern: '[0-9]+', input: 'abc123', ignoreCase: false, multiline: false, singleline: false });
                       r.diff = await window.__devenvInvoke('textdiff.compare', { left: 'a\nb', right: 'a\nc', ignoreCase: false, ignoreWhitespace: false });
                       r.hash = await window.__devenvInvoke('hash.calculate', { algorithm: 'SHA256', text: 'hello' });
                       r.color = await window.__devenvInvoke('color.convert', { hex: '#3B82F6' });
                       r.sysinfo = await window.__devenvInvoke('sysinfo.get');
                       r.startup = await window.__devenvInvoke('startup.get');
                       r.hosts = await window.__devenvInvoke('hosts.get');
-                      r.renamePreview = await window.__devenvInvoke('batchrename.preview', {
-                        folder: __RENAME__,
-                        options: { prefix: 'renamed_', suffix: '', find: '', replace: '', useNumbering: false, startNumber: 1, step: 1, numberWidth: 2, numberSeparator: '_', includeExtension: false, caseMode: 0 }
-                      });
-                      r.renameApply = await window.__devenvInvoke('batchrename.apply', {
-                        folder: __RENAME__,
-                        items: r.renamePreview.items
-                      });
                       window.__probeLock = null;
                       window.__probeShred = null;
                       window.__devenvSubscribe('filetools.scan.done', p => window.__probeLock = p);
@@ -593,13 +582,6 @@ public static class WebShellProbe
                     })().catch(e => window.__probeTools = { error: String(e) });
                     """;
 
-                string renameDir = Path.Combine(
-                    Path.GetTempPath(),
-                    "devenv-webui-rename-" + Guid.NewGuid().ToString("N"));
-                Directory.CreateDirectory(renameDir);
-                File.WriteAllText(Path.Combine(renameDir, "a.txt"), "a");
-                File.WriteAllText(Path.Combine(renameDir, "b.txt"), "b");
-
                 string lockFile = Path.Combine(
                     Path.GetTempPath(),
                     "devenv-webui-lock-" + Guid.NewGuid().ToString("N") + ".txt");
@@ -610,7 +592,6 @@ public static class WebShellProbe
                 File.WriteAllText(shredFile, "shred");
 
                 string toolsScript = toolsScriptTemplate
-                    .Replace("__RENAME__", JsonSerializer.Serialize(renameDir))
                     .Replace("__LOCK__", JsonSerializer.Serialize(lockFile))
                     .Replace("__SHRED__", JsonSerializer.Serialize(shredFile));
                 await window.ExecuteScriptAsync(toolsScript);
@@ -629,8 +610,6 @@ public static class WebShellProbe
                 Check("JSON 格式化", JsonOk("json"));
                 Check("Base64 编码", JsonOk("codec")
                     && root.GetProperty("codec").GetProperty("text").GetString() == "aGVsbG8=");
-                Check("正则匹配", JsonOk("regex")
-                    && root.GetProperty("regex").GetProperty("matches").GetArrayLength() == 1);
                 Check("文本对比", JsonOk("diff")
                     && root.GetProperty("diff").GetProperty("lines").GetArrayLength() > 0);
                 Check("文本哈希", JsonOk("hash")
@@ -653,15 +632,6 @@ public static class WebShellProbe
                 Check("Hosts 读取", root.TryGetProperty("hosts", out JsonElement hosts)
                     && hosts.ValueKind == JsonValueKind.Object
                     && !string.IsNullOrWhiteSpace(hosts.GetProperty("path").GetString()));
-                Check("批量重命名预览", root.TryGetProperty("renamePreview", out JsonElement renamePreview)
-                    && renamePreview.ValueKind == JsonValueKind.Object
-                    && renamePreview.GetProperty("changedCount").GetInt32() == 2);
-                Check("批量重命名执行", root.TryGetProperty("renameApply", out JsonElement renameApply)
-                    && renameApply.ValueKind == JsonValueKind.Object
-                    && renameApply.GetProperty("ok").GetBoolean()
-                    && File.Exists(Path.Combine(renameDir, "renamed_a.txt"))
-                    && File.Exists(Path.Combine(renameDir, "renamed_b.txt")));
-
                 string lockJson = Unwrap(await window.ExecuteScriptAsync(
                     "JSON.stringify(window.__probeLock || null)"));
                 using (JsonDocument lockResult = JsonDocument.Parse(lockJson))
@@ -1050,7 +1020,6 @@ public static class WebShellProbe
                 }
                 }
 
-                try { Directory.Delete(renameDir, recursive: true); } catch { /* ignore */ }
                 try { File.Delete(lockFile); } catch { /* ignore */ }
                 try { File.Delete(shredFile); } catch { /* ignore */ }
             }

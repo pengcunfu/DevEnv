@@ -13,7 +13,6 @@ const ToolCatalogPage = () => import('@/pages/ToolCatalogPage.vue')
 
 const JsonToolPage = () => import('@/tools/JsonToolPage.vue')
 const CodecToolPage = () => import('@/tools/CodecToolPage.vue')
-const RegexToolPage = () => import('@/tools/RegexToolPage.vue')
 const TextDiffToolPage = () => import('@/tools/TextDiffToolPage.vue')
 const HashToolPage = () => import('@/tools/HashToolPage.vue')
 const ColorToolPage = () => import('@/tools/ColorToolPage.vue')
@@ -21,7 +20,6 @@ const SysInfoToolPage = () => import('@/tools/SysInfoToolPage.vue')
 const StartupToolPage = () => import('@/tools/StartupToolPage.vue')
 const DiskCleanerToolPage = () => import('@/tools/DiskCleanerToolPage.vue')
 const HostsToolPage = () => import('@/tools/HostsToolPage.vue')
-const BatchRenameToolPage = () => import('@/tools/BatchRenameToolPage.vue')
 const ImageToolPage = () => import('@/tools/ImageToolPage.vue')
 const FileToolPage = () => import('@/tools/FileToolPage.vue')
 const ContextMenuToolPage = () => import('@/tools/ContextMenuToolPage.vue')
@@ -52,7 +50,6 @@ const router = createRouter({
     },
     { path: '/tools/json', component: JsonToolPage, meta: { title: 'JSON 格式化器' } },
     { path: '/tools/codec', component: CodecToolPage, meta: { title: '编码工具箱' } },
-    { path: '/tools/regex', component: RegexToolPage, meta: { title: '正则测试器' } },
     { path: '/tools/text-diff', component: TextDiffToolPage, meta: { title: '文本对比' } },
     { path: '/tools/hash', component: HashToolPage, meta: { title: '文件哈希计算器' } },
     { path: '/tools/color', component: ColorToolPage, meta: { title: '颜色工具' } },
@@ -60,7 +57,6 @@ const router = createRouter({
     { path: '/tools/startup', component: StartupToolPage, meta: { title: '启动项管理' } },
     { path: '/tools/disk-cleaner', component: DiskCleanerToolPage, meta: { title: 'C 盘清理' } },
     { path: '/tools/hosts', component: HostsToolPage, meta: { title: 'Hosts 文件编辑器' } },
-    { path: '/tools/batch-rename', component: BatchRenameToolPage, meta: { title: '批量重命名' } },
     { path: '/tools/image', component: ImageToolPage, meta: { title: '图像格式转换器' } },
     { path: '/tools/file-tools', component: FileToolPage, meta: { title: '文件解锁与粉碎' } },
     { path: '/tools/context-menu', component: ContextMenuToolPage, meta: { title: '右键菜单管理' } },
