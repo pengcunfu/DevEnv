@@ -83,6 +83,18 @@ make package
 
 产物在 `publish/release/`：便携 zip、NSIS 安装程序、3 个组件 zip、`latest.json`、`components.json` 与各自 SHA256。需要 NSIS 3.x（脚本会自动查找 `NSIS_DIR`、`D:\App\Package\NSIS3.11`、Program Files 下的 makensis；也可传 `-NsisDir` 或 `-SkipInstaller`）。发布脚本内部先做瘦身单文件发布，再做一次完整发布提取组件运行时文件。
 
+### 3.1 本机生产版原地升级
+
+本机已安装生产版时，可以用一条命令完成「递增补丁版本 → 打包 → 静默安装并重启新版」：
+
+```powershell
+make upgrade
+```
+
+- `make upgrade BUMP_ARGS="-Part minor"`：改升次版本 / 主版本
+- `make upgrade UPGRADE_ARGS=-DryRun`：只预览，不改版本号也不安装
+- 脚本会备份旧 `DevEnv.exe`，安装后校验 SHA256；新版启动失败时自动恢复旧版
+
 ### 4. 提交并打标签
 
 ```bash

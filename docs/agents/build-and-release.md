@@ -13,6 +13,8 @@ make test                         # 跑单元测试（DevEnv.Tests，xunit，Rel
 make verify                       # 校验 VERSION / csproj / CHANGELOG 三处一致
 make publish                      # 框架依赖单文件发布到 publish/win-x64/（约 50 MB）
 make package                      # 便携 app zip + NSIS 安装程序 + 3 个组件 zip + latest.json → publish/release/
+make upgrade                      # 递增补丁版本、打包并静默安装 NSIS 安装程序（更新本机生产版）
+make bump-version                 # 只递增版本号并同步 VERSION / csproj / CHANGELOG
 make web                          # 官网 / 文档站本地预览（vite dev server）
 make deploy-web                   # 官网 / 文档站构建并部署到 Cloudflare Pages（仅本机执行，不走 CI）
 ```
@@ -40,6 +42,16 @@ LC_ALL=C grep -c '[^ -~\t]' Makefile
 - `CHANGELOG.md` 里的 `## [x.y.z] - 日期`
 
 改完跑 `make verify`；CI 会重复校验同一件事，不一致就构建失败。
+
+## 本机生产版升级
+
+`make upgrade` 用一条命令更新本机已安装的生产版（`%LOCALAPPDATA%\Programs\DevEnv`，或卸载注册表记录的 `InstallLocation`）：
+
+1. `scripts/bump-version.ps1` 递增补丁版本（`BUMP_ARGS="-Part minor"` 可改次版本 / 主版本），同步 `VERSION`、`DevEnv/DevEnv.csproj` 四个版本属性与 `CHANGELOG.md`。`CHANGELOG.md` 顶部有 `## [未发布]` 且含实际条目时直接改名为新版本；否则需要 `BUMP_ARGS="-Note \"...\""` 提供条目。
+2. `make package` 生成便携 zip、NSIS 安装程序、组件 zip 与 `latest.json`。
+3. `scripts/upgrade.ps1` 备份旧 `DevEnv.exe` 为 `.bak`，静默运行安装程序 `/S`（安装程序关闭运行中的实例、覆盖程序文件并重新启动新版），校验安装后的 exe 与 `publish/release/app-publish/DevEnv.exe` 的 SHA256 一致；新版启动失败或校验失败时恢复 `.bak` 并重启旧版。
+
+`make upgrade UPGRADE_ARGS=-DryRun` 只打印将要做什么，不改版本号。安装程序在静默安装成功后会启动新版（`.onInstSuccess`），关闭运行中实例的动作移到了安装阶段（`SecMain`），仅打开安装程序不会结束正在运行的 DevEnv。
 
 ## 发布
 

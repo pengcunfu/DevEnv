@@ -87,18 +87,6 @@ Function .onInit
         Abort
     ${EndIf}
 
-    ; Close the running app (gracefully first, then force) before replacing files.
-    nsExec::ExecToLog 'taskkill /IM "${APP_EXE}" /T'
-    Pop $0
-    nsExec::ExecToLog 'taskkill /IM "燧岚开发盒子.exe" /T'
-    Pop $0
-    Sleep 1200
-    nsExec::ExecToLog 'taskkill /IM "${APP_EXE}" /F /T'
-    Pop $0
-    nsExec::ExecToLog 'taskkill /IM "燧岚开发盒子.exe" /F /T'
-    Pop $0
-    Sleep 300
-
     ; The host is framework-dependent: warn when the .NET 10 Desktop Runtime is missing.
     ClearErrors
     FindFirst $0 $1 "$PROGRAMFILES64\dotnet\shared\Microsoft.WindowsDesktop.App\10.*"
@@ -129,11 +117,34 @@ Function .onInit
 FunctionEnd
 
 ; ---------------------------------------------------------------------------
+; Silent install (upgrade): start the app after install, matching the
+; default-checked "run" option on the interactive finish page.
+; ---------------------------------------------------------------------------
+Function .onInstSuccess
+    IfSilent 0 +2
+    Exec '"$INSTDIR\${APP_EXE}"'
+FunctionEnd
+
+; ---------------------------------------------------------------------------
 ; Install
 ; ---------------------------------------------------------------------------
 Section "主程序" SecMain
     SectionIn RO
     SetShellVarContext current
+
+    ; Close the running app (gracefully first, then force) only when installation
+    ; actually begins, so opening the installer never kills a running instance.
+    nsExec::ExecToLog 'taskkill /IM "${APP_EXE}" /T'
+    Pop $0
+    nsExec::ExecToLog 'taskkill /IM "燧岚开发盒子.exe" /T'
+    Pop $0
+    Sleep 1200
+    nsExec::ExecToLog 'taskkill /IM "${APP_EXE}" /F /T'
+    Pop $0
+    nsExec::ExecToLog 'taskkill /IM "燧岚开发盒子.exe" /F /T'
+    Pop $0
+    Sleep 300
+
     SetOutPath "$INSTDIR"
     SetOverwrite on
 

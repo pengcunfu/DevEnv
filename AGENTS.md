@@ -38,6 +38,8 @@ make webui       # 只构建 Vue 单页
 make test        # 单元测试（Release）
 make verify      # 校验 VERSION / csproj / CHANGELOG 一致
 make package     # 便携 zip + 安装程序 + 组件 zip + latest.json
+make upgrade     # 递增补丁版本、打包并静默安装 NSIS 安装程序（更新本机生产版）
+make bump-version # 只递增版本号并同步 VERSION / csproj / CHANGELOG
 make deploy-web  # 构建并部署官网（本机执行，不走 CI）
 ```
 

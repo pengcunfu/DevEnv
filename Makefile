@@ -60,11 +60,13 @@ PS ?= $(if $(wildcard C:/Program$(sp)Files/PowerShell/7/pwsh.exe),pwsh,powershel
 # compile check and the xunit suite.
 CONFIG ?= Release
 ARGS   ?=
+BUMP_ARGS    ?=
+UPGRADE_ARGS ?=
 
 # ============================================================
 .DEFAULT_GOAL := help
 
-.PHONY: help build run test publish package verify release web deploy-web clean stop-app webui
+.PHONY: help build run test publish package upgrade bump-version verify release web deploy-web clean stop-app webui
 
 help:
 	@echo "DevEnv - available commands"
@@ -76,6 +78,8 @@ help:
 	@echo "  make test         Run the xunit suite (DevEnv.Tests)"
 	@echo "  make publish      Single-file publish -> $(PUBLISH_DIR)/"
 	@echo "  make package      App zip + NSIS setup + component zips -> $(RELEASE_DIR)/"
+	@echo "  make upgrade      Bump patch version, package, then silently install the NSIS setup"
+	@echo "  make bump-version Bump version only (VERSION + csproj + CHANGELOG)"
 	@echo "  make verify       Check VERSION / DevEnv.csproj / CHANGELOG agree"
 	@echo "  make release      verify, then tag v<VER> and push (starts the CI release)"
 	@echo "  make web          Vite dev server for website/ (npm install on first run)"
@@ -83,6 +87,9 @@ help:
 	@echo "  make clean        Remove project bin/ obj/, legacy root output and publish artifacts"
 	@echo ""
 	@echo "  make publish ARGS=-Zip    also emit DevEnv-<ver>-$(RUNTIME).zip"
+	@echo "  make upgrade UPGRADE_ARGS=-DryRun    show what upgrade would do (version not bumped)"
+	@echo "  make upgrade BUMP_ARGS=\"-Part minor\"   choose version bump (default: patch)"
+	@echo "  make upgrade BUMP_ARGS=\"-Note \\\"...\\\"\"   changelog bullet when unreleased is empty"
 	@echo "  CONFIG overrides the build configuration (default: Release)"
 
 # ------------------------------------------------------------
@@ -144,6 +151,18 @@ publish: webui
 package: webui
 	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/package-release.ps1 -OutputDir $(RELEASE_DIR)
 	@echo "[ok] release -> $(RELEASE_DIR)"
+
+# Bump VERSION / csproj / CHANGELOG only.
+bump-version:
+	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/bump-version.ps1 $(BUMP_ARGS)
+
+# Bump the patch version (unless UPGRADE_ARGS contains -DryRun), package the
+# release (zip + NSIS setup + components + latest.json), then silently install
+# the setup (/S) and start the new version. Rolls back the old exe on failure.
+upgrade:
+	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/bump-version.ps1 $(BUMP_ARGS) $(if $(findstring DryRun,$(UPGRADE_ARGS)),-DryRun,)
+	@$(MAKE) package
+	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/upgrade.ps1 -ReleaseDir "$(RELEASE_DIR)" $(UPGRADE_ARGS)
 
 # Three files must agree before a tag is cut; the CI workflow re-checks the
 # same thing and fails the release if they drift.

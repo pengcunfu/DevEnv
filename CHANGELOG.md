@@ -4,12 +4,13 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [未发布]
+## [2.3.1] - 2026-12-16
 
 ### Added
 - AI 助手站点图标排改用品牌矢量图标：17 个站点的标准 SVG 源文件放在 `DevEnv/Resources/icons/ai/`，WPF 矢量在 `DevEnv/Windows/AiChatIcons.xaml`（普通灰度 / 选中彩色两态，几何路径只存一份），替换原来的文字徽标与色点
 
 ### Changed
+- 新增本机生产版升级命令：`make upgrade` 递增补丁版本、打包便携 zip / NSIS 安装程序 / 组件包，再静默运行安装程序更新本机安装（默认 `%LOCALAPPDATA%\Programs\DevEnv`，优先读取卸载注册表的 `InstallLocation`），备份旧 exe 并校验安装结果，启动失败自动回滚；`make bump-version` 只同步 `VERSION` / `DevEnv.csproj` / `CHANGELOG.md`（优先把 `## [未发布]` 段落成新版本，否则用 `-Note` 生成条目）。NSIS 安装程序把结束运行中实例的动作移到安装阶段，并在静默安装成功后自动启动新版
 - 移除单实例限制：允许多个 DevEnv 同时运行，删去互斥锁、二次启动唤醒事件与文件转发命名管道（`DevEnv/Infrastructure/SingleInstance.cs`），命令行传入的文件路径由当前实例直接弹预览浮窗
 - Debug 构建改用蓝底图标与正式版区分：`scripts/generate-logo.ps1` 新增 `#2563EB` 蓝底变体（`DevEnv/Resources/icon-debug.ico`），Debug 配置下 exe 文件图标、窗口 / 任务栏图标与托盘图标都用它；Release 构建不受影响，`DevEnv/Resources/icon.ico` 字节不变
 - 熔岩翻译站点图标排改为「普通 / 激活」双态图标：每个站点提供灰度（普通）与品牌原色（激活）两套 WPF 矢量（`DevEnv/Windows/TranslatorIcons.xaml`，几何路径只存一份由两态复用），点击站点只切换图标本身，不再给选中项加彩色底框；图标排去掉「国内 / 国际」文字标签，只保留两组之间的分隔线
