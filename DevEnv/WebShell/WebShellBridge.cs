@@ -1450,45 +1450,6 @@ internal sealed class WebShellBridge : IDisposable
                 return new OperationDto { Ok = true, Message = "已隐藏主窗口" };
             }
 
-            case "window.close":
-            {
-                // 与原生关闭按钮一致：常规状态收起主窗口，预览模式退出预览。
-                _ = _window.Dispatcher.BeginInvoke(new Action(_window.CloseFromChrome));
-                return new OperationDto { Ok = true, Message = "已关闭主窗口" };
-            }
-
-            case "window.state":
-                return new
-                {
-                    state = _window.WindowState switch
-                    {
-                        WindowState.Minimized => "minimized",
-                        WindowState.Maximized => "maximized",
-                        _ => "normal",
-                    },
-                    maximized = _window.WindowState == WindowState.Maximized,
-                };
-
-            case "window.minimize":
-            {
-                _ = _window.Dispatcher.BeginInvoke(new Action(_window.MinimizeWindow));
-                return new OperationDto { Ok = true, Message = "已最小化" };
-            }
-
-            case "window.toggleMaximize":
-            {
-                bool maximized = _window.ToggleMaximize();
-                return new { ok = true, maximized };
-            }
-
-            case "window.drag":
-            {
-                // 先返回结果，再进入系统移动循环，避免 RPC 响应被模态拖拽阻塞。
-                _ = _window.Dispatcher.BeginInvoke(
-                    new Action(_window.BeginWindowDrag), DispatcherPriority.Input);
-                return new OperationDto { Ok = true, Message = "开始拖动" };
-            }
-
             case "log.error":
             {
                 string message = GetString(parameters, "message") ?? "unknown";

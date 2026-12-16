@@ -25,9 +25,6 @@ public static class WebShellHost
     /// <summary>是否处于 SPA 文件预览模式。</summary>
     public static bool IsPreviewVisible => _window?.IsPreviewMode == true;
 
-    /// <summary>预览窗口是否已经去掉原生标题栏（窗口按钮与拖拽由 Vue 负责）。</summary>
-    public static bool IsPreviewFrameless => _window?.IsPreviewFrameless == true;
-
     public static IntPtr PreviewHandle => _window?.PreviewHandle ?? IntPtr.Zero;
     public static IReadOnlyList<string> PreviewPaths => _window?.PreviewPaths ?? [];
 

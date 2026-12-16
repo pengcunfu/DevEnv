@@ -6,8 +6,14 @@
 
 ## [未发布]
 
+### Changed
+- 主窗口恢复 WPF 默认窗口标题栏：`WebShellWindow` 改回 `WindowStyle="SingleBorderWindow"`，程序图标、标题、最小化 / 最大化 / 关闭、拖动与边缘缩放交给系统标题栏；`MenuBar.vue` 去掉自绘窗口按钮与拖拽区，也不再绘制品牌标识（logo 与「燧岚开发盒子」文字由系统标题栏承担），只保留菜单项；空格预览页同样使用系统标题栏，预览头部去掉最小化 / 最大化 / 关闭按钮、新增「关闭预览」按钮，系统关闭按钮在预览模式下等价于「关闭预览」；删除只被主窗口使用的无边框框体 `FramelessWindowFrame`，bridge 清理不再使用的 `window.state` / `window.minimize` / `window.toggleMaximize` / `window.drag` / `window.close` 与 `window.stateChanged` 事件，`--webui-full-check` 的标题栏与预览标题栏断言同步更新
+
 ### Added
 - 空格预览媒体能力增强：图片新增左右旋转 90°、1:1 实际大小、双击切换适应 / 实际大小与全屏，工具条改为底部居中胶囊（缩放百分比、适应 / 1:1、旋转、全屏）；音频改为自绘播放卡（进度与音量拖动、播放 / 暂停、预览队列上一首 / 下一首、播放完自动切下一个文件、自动读取同名 `.lrc` 歌词并高亮当前行、点击歌词行跳转）；视频新增双击画面与右下角按钮全屏；空格键可播放 / 暂停音频与视频
+
+### Fixed
+- 修复 AI 助手全局快捷键只用一次就失效：热键含 Win 修饰且被系统占用（`RegisterHotKey` 返回 1409）时，`GlobalHotkeys` 退回 `WH_KEYBOARD_LL` 钩子拦截，命中后吞掉按键与随后的 Win 抬起，避免弹出开始菜单；钩子由宿主每 2 秒自检重装（跳过刚有按键的窗口），避免首次唤起 AI 窗口时 UI 线程被 WebView2 初始化阻塞、系统静默卸载钩子后热键失效；同时 `Win+Space` 与 Windows 键盘布局切换冲突，AI 助手默认全局快捷键改回 `Ctrl+Alt+I`，`data.json` 新增 `ConfigVersion`，旧配置中仍是旧默认 `Win+Space` 的一次性迁移为 `Ctrl+Alt+I`，已自定义的快捷键不受影响
 
 ### Removed
 - 移除独立媒体工具「WxImage 图片查看器」「WxMusic 音乐播放器」「WxVideo 视频播放器」：图片、音频、视频的查看与播放统一由空格预览承担，三个工具页与路由删除，「实用工具」目录余 13 项；bridge 清理不再使用的 `media.urls`

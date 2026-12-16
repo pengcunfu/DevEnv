@@ -213,17 +213,15 @@ public static class WebShellProbe
 
             string chromeJson = Unwrap(await window.ExecuteScriptAsync(
                 "JSON.stringify({"
-                + "brand: (document.querySelector('[data-testid=app-brand]')?.textContent || '').trim(),"
-                + "controls: document.querySelectorAll('[data-testid=app-window-controls] button').length"
+                + "menuBar: document.querySelector('[data-testid=menu-bar]') !== null,"
+                + "home: (document.querySelector('[data-testid=menu-home]')?.textContent || '').trim()"
                 + "})"));
             using (JsonDocument chrome = JsonDocument.Parse(chromeJson))
             {
                 JsonElement root = chrome.RootElement;
-                string brand = root.GetProperty("brand").GetString() ?? "";
-                int controls = root.GetProperty("controls").GetInt32();
-                Check("标题栏品牌与图标", brand.Contains("燧岚开发盒子"), brand);
-                Check("标题栏窗口按钮", controls == 3, controls.ToString());
-                Check("主窗口去掉原生标题栏", window.WindowStyle == WindowStyle.None);
+                Check("顶部菜单栏渲染", root.GetProperty("menuBar").GetBoolean());
+                Check("顶部菜单首页入口", root.GetProperty("home").GetString() == "主页");
+                Check("主窗口使用系统标题栏", window.WindowStyle == WindowStyle.SingleBorderWindow);
             }
 
             await window.ExecuteScriptAsync("window.__devenvSetRoute && window.__devenvSetRoute('/settings');");
@@ -724,10 +722,7 @@ public static class WebShellProbe
                     }
                     Check("文件预览进入单页", previewPage);
                     Check("文本预览内容", previewText);
-                    Check("预览去掉原生标题栏", WebShellHost.IsPreviewFrameless);
-                    bool previewWindowControls = bool.Parse(Unwrap(await window.ExecuteScriptAsync(
-                        "document.querySelector('[data-testid=preview-window-controls]') !== null")));
-                    Check("预览窗口按钮", previewWindowControls);
+                    Check("预览保留系统标题栏", window.WindowStyle == WindowStyle.SingleBorderWindow);
                     bool previewBackButton = bool.Parse(Unwrap(await window.ExecuteScriptAsync(
                         "document.querySelector('[data-testid=preview-back]') !== null")));
                     Check("预览返回上一页按钮", previewBackButton);

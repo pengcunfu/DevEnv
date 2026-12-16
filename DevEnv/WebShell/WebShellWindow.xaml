@@ -6,7 +6,7 @@
         Height="680"
         MinWidth="760"
         MinHeight="520"
-        WindowStyle="None"
+        WindowStyle="SingleBorderWindow"
         ResizeMode="CanResize"
         WindowStartupLocation="Manual"
         ShowInTaskbar="True"

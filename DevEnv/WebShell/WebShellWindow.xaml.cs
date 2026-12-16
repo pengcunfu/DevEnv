@@ -59,12 +59,6 @@ public partial class WebShellWindow : Window
         // 与旧启动器一致：可见期间监听真实 Win 键按下，先把主窗口收起，
         // 让开始菜单正常浮出来；隐藏后立即卸载钩子。
         IsVisibleChanged += OnIsVisibleChanged;
-
-        // 窗口句柄就绪后固定去掉原生标题栏：WebView 里的 Vue 顶部菜单栏负责标题、
-        // 图标与窗口按钮，预览页复用同一套无边框几何。
-        SourceInitialized += (_, _) => FramelessWindowFrame.Apply(this);
-
-        StateChanged += OnWindowStateChanged;
     }
 
     public event EventHandler? BridgeReady;
@@ -78,9 +72,6 @@ public partial class WebShellWindow : Window
     public string? LastFailure => _lastFailure;
 
     public bool IsPreviewMode => _previewMode;
-
-    /// <summary>预览模式是否已去掉原生标题栏（由 Vue 绘制窗口按钮与拖拽区）。</summary>
-    public bool IsPreviewFrameless => _previewMode;
 
     public IReadOnlyList<string> PreviewPaths => _previewPaths;
 
@@ -124,10 +115,9 @@ public partial class WebShellWindow : Window
             Activate();
         }
 
-        // 预览页自带标题栏与窗口按钮，窗口本来就没有系统标题栏。
+        // 预览页保留自己的工具条；窗口边框交给系统标题栏。
         SetRoute("/preview");
         _bridge?.PostPreviewOpen(_previewPaths);
-        PostWindowState();
     }
 
     /// <summary>预览小窗：保存当前几何，置顶缩到鼠标所在屏右上角；再次调用还原。</summary>
@@ -172,7 +162,7 @@ public partial class WebShellWindow : Window
         }
     }
 
-    /// <summary>退出预览模式：恢复原几何、标题栏、置顶状态与可见性，并通知 SPA 返回。</summary>
+    /// <summary>退出预览模式：恢复原几何、置顶状态与可见性，并通知 SPA 返回。</summary>
     public void ExitPreviewMode()
     {
         if (!_previewMode)
@@ -193,55 +183,8 @@ public partial class WebShellWindow : Window
 
         _previewPaths = [];
         _bridge?.PostPreviewClosed();
-        PostWindowState();
         if (!_previewWasVisible)
             Hide();
-    }
-
-    /// <summary>Vue 标题栏按钮：最小化主窗口。</summary>
-    public void MinimizeWindow() => WindowState = WindowState.Minimized;
-
-    /// <summary>Vue 标题栏按钮：在最大化与还原之间切换，返回切换后的状态。</summary>
-    public bool ToggleMaximize()
-    {
-        WindowState = WindowState == WindowState.Maximized
-            ? WindowState.Normal
-            : WindowState.Maximized;
-        return WindowState == WindowState.Maximized;
-    }
-
-    /// <summary>
-    /// Vue 标题栏拖拽：交回系统完成移动循环，保证跟手、支持贴边与最大化还原。
-    /// 由 bridge 在 RPC 返回后调度，避免消息处理期间进入模态循环。
-    /// </summary>
-    public void BeginWindowDrag() => FramelessWindowFrame.BeginDrag(this);
-
-    /// <summary>Vue 标题栏按钮：关闭主窗口（托盘常驻，只收起；预览模式下退出预览）。</summary>
-    public void CloseFromChrome()
-    {
-        if (_previewMode)
-        {
-            ExitPreviewMode();
-            return;
-        }
-
-        Hide();
-    }
-
-    private void OnWindowStateChanged(object? sender, EventArgs e) => PostWindowState();
-
-    private void PostWindowState()
-    {
-        _bridge?.PostEvent("window.stateChanged", new
-        {
-            state = WindowState switch
-            {
-                WindowState.Minimized => "minimized",
-                WindowState.Maximized => "maximized",
-                _ => "normal",
-            },
-            maximized = WindowState == WindowState.Maximized,
-        });
     }
 
     /// <summary>初始化 WebView2、映射 SPA 资源并导航。可重复调用。</summary>
@@ -535,14 +478,18 @@ public partial class WebShellWindow : Window
     {
         if (_allowClose)
             return;
+        // 预览模式下系统标题栏的关闭按钮等价于「关闭预览」：退出预览并恢复主界面。
+        if (_previewMode)
+        {
+            ExitPreviewMode();
+            return;
+        }
         e.Cancel = true;
         Hide();
     }
 
     private void OnClosed(object? sender, EventArgs e)
     {
-        FramelessWindowFrame.Release(this);
-
         _winKeyHook?.Dispose();
         _winKeyHook = null;
 

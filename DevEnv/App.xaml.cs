@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using DevEnv.Core;
 using DevEnv.Core.ArpGuard.Services;
 using DevEnv.Core.Input;
@@ -30,6 +31,7 @@ public partial class App : System.Windows.Application
 {
     /// <summary>仅用于 RegisterHotKey 的消息窗口，不承载任何功能页面。</summary>
     private HwndSource? _hotkeySource;
+    private DispatcherTimer? _aiChatHookWatchdog;
 
     private TrayIconHost? _tray;
     private GlobalHotkeys? _hotkeys;
@@ -658,6 +660,7 @@ public partial class App : System.Windows.Application
                 _tray = null;
             }
 
+            try { _aiChatHookWatchdog?.Stop(); _aiChatHookWatchdog = null; } catch { /* 已在退出路径 */ }
             if (_hotkeyHook is not null && _hotkeySource is not null)
                 _hotkeySource.RemoveHook(_hotkeyHook);
             _hotkeyHook = null;
@@ -746,6 +749,22 @@ public partial class App : System.Windows.Application
         source.AddHook(_hotkeyHook);
 
         ApplyGlobalHotkeys();
+        StartAiChatHookWatchdog();
+    }
+
+    /// <summary>
+    /// 低级键盘钩子被 Windows 静默卸载后靠定时重装恢复（UI 线程被窗口 / WebView2 初始化阻塞时会发生）。
+    /// </summary>
+    private void StartAiChatHookWatchdog()
+    {
+        if (_aiChatHookWatchdog is not null)
+            return;
+        _aiChatHookWatchdog = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
+        {
+            Interval = TimeSpan.FromSeconds(2),
+        };
+        _aiChatHookWatchdog.Tick += (_, _) => _hotkeys?.ReinstallAiChatHook();
+        _aiChatHookWatchdog.Start();
     }
 
     /// <summary>

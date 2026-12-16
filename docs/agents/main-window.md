@@ -17,7 +17,7 @@
 
 ## AI 助手（独立窗口）
 
-- 入口：顶部「实用工具 → 窗口入口 → AI 助手」或 `Ctrl+Alt+I`（`Config.AiChatHotkey`）；`Windows/AiChatWindow` 是独立 WPF 窗 + 独立 WebView2，和熔岩翻译同构。
+- 入口：顶部「实用工具 → 窗口入口 → AI 助手」或 `Ctrl+Alt+I`（`Config.AiChatHotkey`，默认值；`Win+Space` 与 Windows 键盘布局切换冲突，已不再作为默认键。若用户绑定的组合带 Win 修饰且被系统占用，`RegisterHotKey` 返回 1409 时由 `GlobalHotkeys` 的低级键盘钩子兜底，命中后吞掉按键与随后的 Win 抬起，避免弹出开始菜单；钩子与 SigXor 一样由 `DispatcherTimer` 每 2 秒自检重装，避免 UI 线程阻塞时被系统静默卸载后热键失效）；`Windows/AiChatWindow` 是独立 WPF 窗 + 独立 WebView2，和熔岩翻译同构。
 - **不要把外部 AI 站点加载进主窗口 WebView2**：主窗口只承载 SPA，且挂着 `WebShellBridge`；AI 站点用自己的窗口，窗口不挂 bridge / host object。
 - 单 WebView2 + 导航切站：站点图标排用品牌矢量图标（源 SVG 在 `DevEnv/Resources/icons/ai/<id>.svg`，WPF 几何在 `Windows/AiChatIcons.xaml`，普通灰度 / 选中彩色两态），不显示国内 / 国际文字标签，仅保留一条分隔线；点图标直接切站，切站会重新加载；按站点记住上次 URL（只存 origin + path，剥离 query），关闭窗口只隐藏并保留 WebView 页面（不导航 `about:blank`、不释放渲染进程），再次打开直接恢复上次站点与页面；页面与渲染进程只在程序退出时释放，登录态与磁盘缓存由共享 WebView2 用户数据目录（`文档\FNSoftware\DevEnv\AppData\WebView2`）持久化。
 - 共享 `WebView2EnvironmentFactory`：Environment 进程内常驻，`Release` 不再在计数归零时置空（同一 UserDataFolder 不能并存两个 Environment）；`DEVENV_WEBVIEW2_USER_DATA_FOLDER` 可覆盖目录供探针使用。
