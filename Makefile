@@ -78,7 +78,7 @@ help:
 	@echo "  make test         Run the xunit suite (DevEnv.Tests)"
 	@echo "  make publish      Single-file publish -> $(PUBLISH_DIR)/"
 	@echo "  make package      App zip + NSIS setup + component zips -> $(RELEASE_DIR)/"
-	@echo "  make upgrade      Bump patch version, package, then silently install the NSIS setup"
+	@echo "  make upgrade      Bump patch version (no CHANGELOG), package, then silently install the NSIS setup"
 	@echo "  make bump-version Bump version only (VERSION + csproj + CHANGELOG)"
 	@echo "  make verify       Check VERSION / DevEnv.csproj / CHANGELOG agree"
 	@echo "  make release      verify, then tag v<VER> and push (starts the CI release)"
@@ -89,7 +89,7 @@ help:
 	@echo "  make publish ARGS=-Zip    also emit DevEnv-<ver>-$(RUNTIME).zip"
 	@echo "  make upgrade UPGRADE_ARGS=-DryRun    show what upgrade would do (version not bumped)"
 	@echo "  make upgrade BUMP_ARGS=\"-Part minor\"   choose version bump (default: patch)"
-	@echo "  make upgrade BUMP_ARGS=\"-Note \\\"...\\\"\"   changelog bullet when unreleased is empty"
+	@echo "  make bump-version BUMP_ARGS=\"-Note \\\"...\\\"\"   changelog bullet when unreleased is empty"
 	@echo "  CONFIG overrides the build configuration (default: Release)"
 
 # ------------------------------------------------------------
@@ -160,7 +160,7 @@ bump-version:
 # release (zip + NSIS setup + components + latest.json), then silently install
 # the setup (/S) and start the new version. Rolls back the old exe on failure.
 upgrade:
-	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/bump-version.ps1 $(BUMP_ARGS) $(if $(findstring DryRun,$(UPGRADE_ARGS)),-DryRun,)
+	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/bump-version.ps1 -SkipChangelog $(BUMP_ARGS) $(if $(findstring DryRun,$(UPGRADE_ARGS)),-DryRun,)
 	@$(MAKE) package
 	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/upgrade.ps1 -ReleaseDir "$(RELEASE_DIR)" $(UPGRADE_ARGS)
 

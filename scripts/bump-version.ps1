@@ -4,16 +4,20 @@
 #   .\scripts\bump-version.ps1 -Part minor      # 递增次版本
 #   .\scripts\bump-version.ps1 -Part major      # 递增主版本
 #   .\scripts\bump-version.ps1 -Note "说明文字" # CHANGELOG「未发布」为空时写入的条目
+#   .\scripts\bump-version.ps1 -SkipChangelog   # 只改 VERSION / csproj，不碰 CHANGELOG（make upgrade 用）
 #   .\scripts\bump-version.ps1 -DryRun          # 只打印新版本号
 #
 # CHANGELOG 约定：若顶部有「## [未发布]」段且有实际条目，直接把该段改名为新版本；
 # 否则用 -Note 生成「### Changed」条目。没有实际变更且未传 -Note 时拒绝升版。
+# 传 -SkipChangelog 时完全不读写 CHANGELOG.md，也不做 CHANGELOG 校验。
 
 param(
     [ValidateSet('patch', 'minor', 'major')]
     [string]$Part = 'patch',
 
     [string]$Note = '',
+
+    [switch]$SkipChangelog,
 
     [switch]$DryRun
 )
@@ -53,41 +57,43 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $date = Get-Date -Format 'yyyy-MM-dd'
 
 # 1) CHANGELOG.md：先把「未发布」段落成新版本，失败则不写任何文件。
-$changelog = [System.IO.File]::ReadAllText($changelogPath, [System.Text.Encoding]::UTF8)
-$unreleased = [regex]::Match($changelog, '(?m)^## \[(未发布|Unreleased)\][ \t]*\r?\n?')
-if ($unreleased.Success) {
-    $after = $changelog.Substring($unreleased.Index + $unreleased.Length)
-    $next = [regex]::Match($after, '(?m)^## \[')
-    if ($next.Success) {
-        $body = $after.Substring(0, $next.Index)
-        $rest = $after.Substring($next.Index)
-    } else {
-        $body = $after
-        $rest = ''
-    }
-    if ([regex]::IsMatch($body, '(?m)^\s*-\s+\S')) {
-        $section = "## [$new] - $date`n$body"
+if (-not $SkipChangelog) {
+    $changelog = [System.IO.File]::ReadAllText($changelogPath, [System.Text.Encoding]::UTF8)
+    $unreleased = [regex]::Match($changelog, '(?m)^## \[(未发布|Unreleased)\][ \t]*\r?\n?')
+    if ($unreleased.Success) {
+        $after = $changelog.Substring($unreleased.Index + $unreleased.Length)
+        $next = [regex]::Match($after, '(?m)^## \[')
+        if ($next.Success) {
+            $body = $after.Substring(0, $next.Index)
+            $rest = $after.Substring($next.Index)
+        } else {
+            $body = $after
+            $rest = ''
+        }
+        if ([regex]::IsMatch($body, '(?m)^\s*-\s+\S')) {
+            $section = "## [$new] - $date`n$body"
+        } else {
+            if ([string]::IsNullOrWhiteSpace($Note)) {
+                Write-Error "CHANGELOG.md 的「未发布」为空：请先填写变更，或用 -Note 传入本次说明"
+                exit 1
+            }
+            $section = "## [$new] - $date`n`n### Changed`n`n- $Note`n`n"
+        }
+        $changelog = $changelog.Substring(0, $unreleased.Index) + $section + $rest
     } else {
         if ([string]::IsNullOrWhiteSpace($Note)) {
-            Write-Error "CHANGELOG.md 的「未发布」为空：请先填写变更，或用 -Note 传入本次说明"
+            Write-Error "CHANGELOG.md 没有「未发布」段：请补充 CHANGELOG，或用 -Note 传入本次说明"
+            exit 1
+        }
+        $marker = '## ['
+        $index = $changelog.IndexOf($marker)
+        if ($index -lt 0) {
+            Write-Error "CHANGELOG.md has no '## [' entry to insert before"
             exit 1
         }
         $section = "## [$new] - $date`n`n### Changed`n`n- $Note`n`n"
+        $changelog = $changelog.Substring(0, $index) + $section + $changelog.Substring($index)
     }
-    $changelog = $changelog.Substring(0, $unreleased.Index) + $section + $rest
-} else {
-    if ([string]::IsNullOrWhiteSpace($Note)) {
-        Write-Error "CHANGELOG.md 没有「未发布」段：请补充 CHANGELOG，或用 -Note 传入本次说明"
-        exit 1
-    }
-    $marker = '## ['
-    $index = $changelog.IndexOf($marker)
-    if ($index -lt 0) {
-        Write-Error "CHANGELOG.md has no '## [' entry to insert before"
-        exit 1
-    }
-    $section = "## [$new] - $date`n`n### Changed`n`n- $Note`n`n"
-    $changelog = $changelog.Substring(0, $index) + $section + $changelog.Substring($index)
 }
 
 # 2) VERSION
@@ -102,9 +108,15 @@ $csproj = $csproj -replace '<InformationalVersion>[^<]*</InformationalVersion>',
 [System.IO.File]::WriteAllText($csprojPath, $csproj, $utf8NoBom)
 
 # 4) CHANGELOG.md
-[System.IO.File]::WriteAllText($changelogPath, $changelog, $utf8NoBom)
+if (-not $SkipChangelog) {
+    [System.IO.File]::WriteAllText($changelogPath, $changelog, $utf8NoBom)
+}
 
-& (Join-Path $PSScriptRoot 'verify-version.ps1')
+if ($SkipChangelog) {
+    & (Join-Path $PSScriptRoot 'verify-version.ps1') -SkipChangelog
+} else {
+    & (Join-Path $PSScriptRoot 'verify-version.ps1')
+}
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Output "[ok] version bumped: $current -> $new"

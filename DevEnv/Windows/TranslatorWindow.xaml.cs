@@ -26,6 +26,7 @@ public partial class TranslatorWindow : Window
     private string? _loadedSiteId;
     private bool _ready;
     private bool _initialized;
+    private bool _refHeld;
     private bool _handlersWired;
     private bool _filling;
     private bool _suppressSiteChange;
@@ -49,17 +50,16 @@ public partial class TranslatorWindow : Window
             .ToList();
         SelectSite(CurrentSite(), suppressEvent: true);
 
-        Closed += (_, _) => TearDown();
+        Closed += (_, _) => DisposeBrowser();
     }
 
-    /// <summary>点关闭只隐藏；进程退出前需 <see cref="PrepareForExit"/> 放行。</summary>
+    /// <summary>点关闭只隐藏并保留页面；进程退出前需 <see cref="PrepareForExit"/> 放行。</summary>
     protected override void OnClosing(CancelEventArgs e)
     {
         if (_allowClose)
             return;
         e.Cancel = true;
-        Hide();
-        TearDown();
+        HideAndRelease();
     }
 
     public void PrepareForExit() => _allowClose = true;
@@ -79,11 +79,11 @@ public partial class TranslatorWindow : Window
         Activate();
     }
 
+    /// <summary>隐藏窗口但保留 WebView2 页面，再次打开不重新加载；只在程序退出时释放。</summary>
     public void HideAndRelease()
     {
         if (IsVisible)
             Hide();
-        TearDown();
     }
 
     #endregion
@@ -103,14 +103,13 @@ public partial class TranslatorWindow : Window
 
     private async Task ApplyCoreAsync(TranslatorRequest request)
     {
-        await EnsureReadyAsync();
-
         if (!request.Visible)
         {
             HideAndRelease();
             return;
         }
 
+        await EnsureReadyAsync();
         ShowAndActivate();
 
         if (!string.IsNullOrWhiteSpace(request.SiteId))
@@ -241,6 +240,7 @@ public partial class TranslatorWindow : Window
         }
 
         _initialized = true;
+        _refHeld = true;
         WebView2EnvironmentFactory.AddRef();
         _browser.Visibility = Visibility.Visible;
         Placeholder.Visibility = Visibility.Collapsed;
@@ -280,19 +280,19 @@ public partial class TranslatorWindow : Window
         status is CoreWebView2WebErrorStatus.ConnectionAborted
             or CoreWebView2WebErrorStatus.OperationCanceled;
 
-    /// <summary>隐藏时销毁控件：翻译站很重，拆掉控件才能让 renderer 真正退出。</summary>
-    private void TearDown()
+    /// <summary>只在程序退出时销毁控件并释放环境引用；隐藏窗口不再释放页面。</summary>
+    private void DisposeBrowser()
     {
-        if (!_initialized)
-            return;
         _initialized = false;
         _ready = false;
         _loadedSiteId = null;
         _readyTcs = null;
-
-        _browser.Visibility = Visibility.Collapsed;
-        _browser.CoreWebView2?.Navigate("about:blank");
-        WebView2EnvironmentFactory.Release();
+        if (_refHeld)
+        {
+            _refHeld = false;
+            WebView2EnvironmentFactory.Release();
+        }
+        try { _browser.Dispose(); } catch { /* 进程退出路径 */ }
     }
 
     private void NavigateHome(WebTranslateSite site)

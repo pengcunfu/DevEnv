@@ -18,7 +18,7 @@ namespace DevEnv.Host.Windows;
 /// <summary>
 /// AI 助手独立窗：WPF 外壳 + 一个 WebView2。
 /// 主窗口只承载 SPA，外部 AI 站点不能进主窗口；这里与熔岩翻译同构，
-/// 切站用同一个 WebView 导航，关闭时释放浏览器控件。
+/// 切站用同一个 WebView 导航，关闭时隐藏并保留页面，进程退出时释放浏览器控件。
 /// </summary>
 public partial class AiChatWindow : Window
 {
@@ -93,7 +93,7 @@ public partial class AiChatWindow : Window
         Closed += (_, _) => DisposeBrowser();
     }
 
-    /// <summary>点关闭只隐藏并释放 WebView；进程退出前需 <see cref="PrepareForExit"/> 放行。</summary>
+    /// <summary>点关闭只隐藏并保留 WebView 页面；进程退出前需 <see cref="PrepareForExit"/> 放行。</summary>
     protected override void OnClosing(CancelEventArgs e)
     {
         if (_allowClose)
@@ -119,11 +119,13 @@ public partial class AiChatWindow : Window
         Activate();
     }
 
+    /// <summary>隐藏窗口但保留 WebView2 页面，再次打开不重新加载；只在程序退出时释放。</summary>
     public void HideAndRelease()
     {
         if (IsVisible)
             Hide();
-        TearDown();
+        _saveUrlTimer.Stop();
+        FlushLastUrl();
     }
 
     public async void Apply(AiChatRequest request)
@@ -163,6 +165,11 @@ public partial class AiChatWindow : Window
             && Uri.TryCreate(request.Url, UriKind.Absolute, out Uri? requested)
             && site.MatchesHost(requested))
         {
+            if (IsSameLoaded(site)
+                && string.Equals(_browser.CoreWebView2?.Source, requested.ToString(), StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
             Navigate(requested, site);
             return;
         }
@@ -449,7 +456,7 @@ public partial class AiChatWindow : Window
         e.Handled = true;
     }
 
-    /// <summary>隐藏时卸内容并释放环境引用；控件本身保留，下次打开重新初始化。</summary>
+    /// <summary>只在程序退出时卸内容并释放环境引用；隐藏窗口不再释放页面。</summary>
     private void TearDown()
     {
         _generation++;

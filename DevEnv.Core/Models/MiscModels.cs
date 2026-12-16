@@ -22,7 +22,8 @@ public sealed class AppConfig
 
 /// <summary>
 /// 开发环境服务配置（data.json 的 DevServiceList 一项）：
-/// 用户自己填写的后台进程，启动命令走 <c>cmd /c</c> 执行。
+/// 用户自己填写的后台进程，启动命令走 <c>cmd /c</c> 执行；
+/// 进程由 WMI 以独立进程创建，不是 DevEnv 的子进程。
 /// </summary>
 public sealed class DevServiceConfig
 {

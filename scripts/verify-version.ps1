@@ -1,9 +1,11 @@
-# 本地发版前校验：VERSION、DevEnv/DevEnv.csproj、CHANGELOG、可选 Git 标签
+﻿# 本地发版前校验：VERSION、DevEnv/DevEnv.csproj、CHANGELOG、可选 Git 标签
 # 用法: .\scripts\verify-version.ps1
 #       .\scripts\verify-version.ps1 -Tag v1.0.0
 
 param(
-    [string]$Tag = ''
+    [string]$Tag = '',
+
+    [switch]$SkipChangelog
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,9 +24,11 @@ $csproj = Get-Content $csprojPath -Raw
 if ($csproj -notmatch '<Version>\s*([^\s<]+)\s*</Version>') { Fail 'Missing <Version> in csproj' }
 if ($Matches[1] -ne $semver) { Fail "csproj Version ($($Matches[1])) != VERSION ($semver)" }
 
-$changelog = Get-Content $changelogPath -Raw
-if ($changelog -notmatch "## \[$([regex]::Escape($semver))\]") {
-    Fail "CHANGELOG missing ## [$semver]"
+if (-not $SkipChangelog) {
+    $changelog = Get-Content $changelogPath -Raw
+    if ($changelog -notmatch "## \[$([regex]::Escape($semver))\]") {
+        Fail "CHANGELOG missing ## [$semver]"
+    }
 }
 
 if ($Tag) {
@@ -33,4 +37,4 @@ if ($Tag) {
     if ($tagSemver -ne $semver) { Fail "Tag $Tag ($tagSemver) != VERSION ($semver)" }
 }
 
-Write-Host "OK: version $semver is consistent (VERSION, csproj, CHANGELOG$(if ($Tag) { ", tag $Tag" }))."
+Write-Host "OK: version $semver is consistent (VERSION, csproj$(if (-not $SkipChangelog) { ', CHANGELOG' })$(if ($Tag) { ", tag $Tag" }))."

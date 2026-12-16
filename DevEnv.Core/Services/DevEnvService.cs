@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Text;
 using DevEnv.Core.Models;
 
 namespace DevEnv.Core.Services;
@@ -7,15 +8,17 @@ namespace DevEnv.Core.Services;
 /// <summary>
 /// 开发环境服务：用户自定义后台进程的配置与启停。
 /// 启动命令交给 <c>cmd /c</c> 执行，因此 npm / 批处理 / 带参数的 exe 都能直接用；
-/// 标准输出与错误输出实时写入日志，内存与磁盘各留一份。
+/// 进程由 WMI <c>Win32_Process</c> 以独立进程创建（父进程是 WmiPrvSE，不是 DevEnv），
+/// 程序退出、升级重启都不会带走正在运行的服务。标准输出与错误输出由 cmd
+/// 直接重定向写入日志文件，DevEnv 只负责读回展示。
 /// </summary>
 public sealed class DevEnvService
 {
-    /// <summary>本程序拉起的进程（按配置 Id 索引），用于停止时结束整棵进程树。</summary>
-    private readonly ConcurrentDictionary<string, Process> _started = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>本程序最近一次拉起的独立进程 pid（按配置 Id 索引），仅用于加速停止与状态判断。</summary>
+    private readonly ConcurrentDictionary<string, int> _processIds = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>各服务的运行日志（按配置 Id 索引），停止后仍保留供查看。</summary>
-    private readonly ConcurrentDictionary<string, DevServiceLog> _logs = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>各服务当前正在使用的日志文件；默认路径被旧进程占用时改用带时间戳的备用文件。</summary>
+    private readonly ConcurrentDictionary<string, string> _logPaths = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly DevServiceStore _store;
 
@@ -60,10 +63,11 @@ public sealed class DevEnvService
         list.RemoveAll(c => SameId(c.Id, id));
         _store.SaveAll(list);
 
-        RemoveTracked(id);
-        if (_logs.TryRemove(id, out var log))
-            log.Dispose();
-        DevServiceLog.Delete(GetLogPath(config));
+        _processIds.TryRemove(id, out _);
+        var baseLogPath = GetLogPath(config);
+        foreach (var logPath in new[] { baseLogPath, CurrentLogPath(config) }.Distinct(StringComparer.OrdinalIgnoreCase))
+            DevServiceLog.Delete(logPath);
+        _logPaths.TryRemove(id, out _);
         return OperationResult.Success("已移除");
     }
 
@@ -83,53 +87,32 @@ public sealed class DevEnvService
         if (!Directory.Exists(workingDirectory))
             return OperationResult.Fail($"工作目录不存在：{workingDirectory}");
 
+        var logPath = BeginLogFile(config);
         try
         {
-            var log = BeginLog(config);
-            log.AppendSystem($"启动：{config.StartCommand}");
-            log.AppendSystem($"工作目录：{workingDirectory}");
+            AppendLogLines(logPath,
+                $"[{DateTime.Now:HH:mm:ss}] 启动：{config.StartCommand}",
+                $"[{DateTime.Now:HH:mm:ss}] 工作目录：{workingDirectory}");
 
-            var process = Process.Start(new ProcessStartInfo
+            var (returnCode, processId) = DevServiceLauncher.CreateDetached(
+                DevServiceLauncher.BuildStartCommandLine(config.StartCommand, logPath),
+                workingDirectory);
+            if (returnCode != 0)
             {
-                FileName = "cmd.exe",
-                // chcp 65001 让 cmd 与多数开发工具按 UTF-8 输出，中文日志才不会乱码。
-                Arguments = "/c chcp 65001>nul & " + config.StartCommand,
-                WorkingDirectory = workingDirectory,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            });
-            if (process is null)
-            {
-                log.AppendSystem("启动失败：无法创建进程");
-                return OperationResult.Fail("启动失败：无法创建进程");
+                AppendLogLines(logPath,
+                    $"[{DateTime.Now:HH:mm:ss}] 启动失败：Win32_Process.Create 返回 {returnCode}");
+                return OperationResult.Fail($"{name} 启动失败（WMI 返回 {returnCode}）");
             }
 
-            var pumps = AttachLog(process, log);
+            _processIds[config.Id] = processId;
+            AppendLogLines(logPath,
+                $"[{DateTime.Now:HH:mm:ss}] 已启动独立进程（pid {processId}，不随本程序退出）");
 
-            // 命令秒退且非 0 多半是路径或参数写错，直接反馈退出码。
-            if (process.WaitForExit(800))
-            {
-                // 等管道读空，日志里才能看到具体报错原因。
-                try
-                {
-                    Task.WaitAll([pumps.Stdout, pumps.Stderr], 2000);
-                }
-                catch
-                {
-                    // ignore
-                }
-
-                var exitCode = process.ExitCode;
-                process.Dispose();
-                return exitCode != 0
-                    ? OperationResult.Fail($"{name} 启动失败（退出代码 {exitCode}），详情见日志")
-                    : OperationResult.Success($"{name} 的启动命令已执行并退出，未保持后台运行");
-            }
-
-            ReplaceTracked(config.Id, process);
+            // 命令秒退多半是路径或参数写错：等目标进程名出现或确认仍在运行。
             WaitForProcessName(config, 2000);
+            if (!IsRunning(config))
+                return OperationResult.Fail($"{name} 启动失败，详情见日志");
+
             return OperationResult.Success($"{name} 已启动");
         }
         catch (Exception ex)
@@ -145,18 +128,18 @@ public sealed class DevEnvService
             return OperationResult.Fail("配置不存在");
 
         var name = DisplayName(config);
-        var log = _logs.TryGetValue(id, out var existingLog) ? existingLog : null;
+        var logPath = CurrentLogPath(config);
         if (!IsRunning(config))
         {
-            RemoveTracked(id);
-            log?.AppendSystem($"{name} 当前未运行");
+            _processIds.TryRemove(id, out _);
+            AppendLogLines(logPath, $"[{DateTime.Now:HH:mm:ss}] {name} 当前未运行");
             return OperationResult.Success($"{name} 当前未运行");
         }
 
         // 1. 优先走配置的停止命令，让数据库之类能优雅退出。
         if (config.StopCommand.Length > 0)
         {
-            log?.AppendSystem($"执行停止命令：{config.StopCommand}");
+            AppendLogLines(logPath, $"[{DateTime.Now:HH:mm:ss}] 执行停止命令：{config.StopCommand}");
             try
             {
                 RunAndWait(config.StopCommand, ResolveWorkingDirectory(config), 20000);
@@ -169,9 +152,20 @@ public sealed class DevEnvService
             WaitUntilStopped(config, 5000);
         }
 
-        // 2. 结束本程序拉起的进程树。
-        if (IsRunning(config) && _started.TryGetValue(config.Id, out var tracked))
-            KillProcess(tracked);
+        // 2. 结束最近一次拉起的独立进程树（cmd 及其下的服务进程）。
+        if (_processIds.TryRemove(config.Id, out var pid))
+        {
+            try
+            {
+                using var process = Process.GetProcessById(pid);
+                if (!process.HasExited)
+                    KillProcess(process);
+            }
+            catch
+            {
+                // 进程已退出或 pid 已被复用，交给按名字的兜底逻辑。
+            }
+        }
 
         // 3. 按进程名兜底（也能停掉本程序重启前启动的进程）。
         //    显式进程名按名字结束；从启动命令推断时限定工作目录，避免误杀同名进程。
@@ -187,35 +181,26 @@ public sealed class DevEnvService
         WaitUntilStopped(config, 5000);
         if (IsRunning(config))
         {
-            log?.AppendSystem($"无法停止 {name}，请手动结束进程");
+            AppendLogLines(logPath, $"[{DateTime.Now:HH:mm:ss}] 无法停止 {name}，请手动结束进程");
             return OperationResult.Fail($"无法停止 {name}，请手动结束进程");
         }
 
-        log?.AppendSystem($"{name} 已停止");
+        AppendLogLines(logPath, $"[{DateTime.Now:HH:mm:ss}] {name} 已停止");
         return OperationResult.Success($"{name} 已停止");
     }
 
-    /// <summary>读取服务日志：优先内存（本次运行），否则回读磁盘上的上一次运行记录。</summary>
+    /// <summary>读取服务日志：直接回读磁盘上的日志文件（由服务进程实时写入）。</summary>
     public string GetLogText(string id)
     {
-        if (_logs.TryGetValue(id, out var log))
-            return log.GetText();
-
         var config = Find(id);
-        return config is null ? string.Empty : DevServiceLog.ReadTail(GetLogPath(config));
+        return config is null ? string.Empty : DevServiceLog.ReadTail(CurrentLogPath(config));
     }
 
     public void ClearLog(string id)
     {
-        if (_logs.TryGetValue(id, out var log))
-        {
-            log.Clear();
-            return;
-        }
-
         var config = Find(id);
         if (config is not null)
-            DevServiceLog.Delete(GetLogPath(config));
+            DevServiceLog.Delete(CurrentLogPath(config));
     }
 
     public OperationResult OpenLogsDirectory()
@@ -323,22 +308,20 @@ public sealed class DevEnvService
 
     private bool IsTrackedRunning(string id)
     {
-        if (!_started.TryGetValue(id, out var process))
+        if (!_processIds.TryGetValue(id, out var pid))
             return false;
 
         try
         {
-            if (!process.HasExited)
-                return true;
+            using var process = Process.GetProcessById(pid);
+            return !process.HasExited;
         }
         catch
         {
-            // 进程对象已失效，按已退出处理。
+            // 进程已退出或 pid 已被复用，按未跟踪处理。
+            _processIds.TryRemove(id, out _);
+            return false;
         }
-
-        _started.TryRemove(id, out _);
-        process.Dispose();
-        return false;
     }
 
     /// <summary>启动命令可能是 npm 之类的壳，进程名要稍等才会出现；这里只做有限轮询。</summary>
@@ -386,91 +369,63 @@ public sealed class DevEnvService
         }
     }
 
-    /// <summary>把标准输出 / 错误输出接进日志，并在进程结束时补一条退出记录。</summary>
-    private static (Task Stdout, Task Stderr) AttachLog(Process process, DevServiceLog log)
+    /// <summary>
+    /// 为本次启动准备一份可写的空日志并返回路径：默认文件被旧进程占用（仍持有重定向句柄）时
+    /// 改用带时间戳的备用文件名，避免因为日志锁导致服务无法启动。
+    /// </summary>
+    private string BeginLogFile(DevServiceConfig config)
     {
-        // 自己读原始字节再按行猜编码：PostgreSQL 等原生程序输出 GBK，npm / node 输出 UTF-8，
-        // 固定用某一种编码必然有一边乱码，BeginOutputReadLine 又只能按固定编码解码。
-        var stdout = Task.Run(() => PumpOutput(process.StandardOutput.BaseStream, log, isError: false));
-        var stderr = Task.Run(() => PumpOutput(process.StandardError.BaseStream, log, isError: true));
-
-        _ = Task.Run(() =>
+        var basePath = GetLogPath(config);
+        var candidate = basePath;
+        if (!TryResetLog(candidate))
         {
-            try
-            {
-                process.WaitForExit();
-                Task.WaitAll(stdout, stderr);
-                log.AppendSystem($"进程已退出（退出代码 {process.ExitCode}）");
-            }
-            catch
-            {
-                // 进程对象可能已被释放，忽略。
-            }
-        });
-
-        return (stdout, stderr);
+            var directory = Path.GetDirectoryName(basePath) ?? AppPaths.LogsDirectory;
+            var stem = Path.GetFileNameWithoutExtension(basePath);
+            candidate = Path.Combine(directory, $"{stem}-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+            TryResetLog(candidate);
+        }
+        _logPaths[config.Id] = candidate;
+        return candidate;
     }
 
-    /// <summary>按行读取管道原始字节，交给 <see cref="DevServiceLog.DecodeLine"/> 解码。</summary>
-    private static void PumpOutput(Stream stream, DevServiceLog log, bool isError)
+    private static bool TryResetLog(string path)
     {
-        var buffer = new byte[4096];
-        var line = new List<byte>(256);
         try
         {
-            int read;
-            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
-            {
-                for (var i = 0; i < read; i++)
-                {
-                    var value = buffer[i];
-                    if (value == (byte)'\n')
-                    {
-                        log.Append(DevServiceLog.DecodeLine(line.ToArray()), isError);
-                        line.Clear();
-                    }
-                    else if (value != (byte)'\r')
-                    {
-                        line.Add(value);
-                    }
-                }
-            }
-
-            // 最后一行可能没有换行符。
-            if (line.Count > 0)
-                log.Append(DevServiceLog.DecodeLine(line.ToArray()), isError);
+            using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
+            return true;
         }
-        catch
+        catch (IOException)
         {
-            // 进程退出时管道关闭，忽略。
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 
-    /// <summary>每次启动都新开一份日志（同名文件会被截断），旧的内存缓冲先释放。</summary>
-    private DevServiceLog BeginLog(DevServiceConfig config)
+    private string CurrentLogPath(DevServiceConfig config) =>
+        _logPaths.TryGetValue(config.Id, out var path) ? path : GetLogPath(config);
+
+    /// <summary>往日志文件追加系统消息；服务自身的输出由 cmd 重定向写入同一个文件。写不进去不阻断启停。</summary>
+    private static void AppendLogLines(string path, params string[] lines)
     {
-        if (_logs.TryRemove(config.Id, out var previous))
-            previous.Dispose();
-
-        var log = new DevServiceLog(GetLogPath(config));
-        _logs[config.Id] = log;
-        return log;
-    }
-
-    private static string GetLogPath(DevServiceConfig config) =>
-        DevServiceLog.GetLogPath(DisplayName(config), config.Id);
-
-    private void ReplaceTracked(string id, Process process)
-    {
-        if (_started.TryGetValue(id, out var previous))
-            previous.Dispose();
-        _started[id] = process;
-    }
-
-    private void RemoveTracked(string id)
-    {
-        if (_started.TryRemove(id, out var process))
-            process.Dispose();
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+            using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+            foreach (var line in lines)
+                writer.WriteLine(line);
+        }
+        catch (IOException)
+        {
+            // 日志被占用或磁盘不可写时忽略。
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // 同上。
+        }
     }
 
     private static void RunAndWait(string command, string workingDirectory, int timeoutMs)
@@ -524,6 +479,9 @@ public sealed class DevEnvService
             }
         }
     }
+
+    private static string GetLogPath(DevServiceConfig config) =>
+        DevServiceLog.GetLogPath(DisplayName(config), config.Id);
 
     private static string ResolveWorkingDirectory(DevServiceConfig config) =>
         config.WorkingDirectory.Length > 0 ? config.WorkingDirectory : AppPaths.UserDataDirectory;

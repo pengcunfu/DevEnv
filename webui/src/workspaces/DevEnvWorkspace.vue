@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
     <header class="page-header">
       <div>
         <h1>开发环境</h1>
-        <p>管理用户自定义的后台服务；启动命令走 cmd /c，日志实时写入文档目录。</p>
+        <p>管理用户自定义的后台服务；服务以独立进程启动（不随本程序退出），日志实时写入文档目录。</p>
       </div>
       <div class="actions">
         <el-button type="primary" @click="openAdd">添加服务</el-button>

@@ -4,6 +4,12 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2.3.2] - 2026-12-16
+
+### Changed
+- 开发环境服务改为独立进程启动：启动命令仍走 `cmd /c`，但通过 WMI `Win32_Process.Create` 创建（父进程是 WmiPrvSE，不再是 DevEnv 子进程），程序退出、升级重启的 `taskkill /T` 不再连坐 Redis / PostgreSQL / MySQL 等服务；控制台窗口经 `Win32_ProcessStartup.ShowWindow=0` 隐藏；服务输出由 cmd 直接重定向写入日志文件（`/v:on` 延迟展开退出代码，命令退出时补一行 `[devenv] 进程已退出（退出代码 N）`），DevEnv 只读回日志展示，`DevServiceLog` 删去内存环形缓冲与管道泵，回读改为逐行按严格 UTF-8 / 系统 ANSI 解码；默认日志文件被旧进程占用时自动改用带时间戳的备用日志，系统消息写入失败不再阻断启停
+- 熔岩翻译与 AI 助手窗口关闭时只隐藏并保留 WebView2 页面，不再导航 `about:blank` 释放渲染进程：再次打开直接恢复当前站点与页面，不重新加载；浏览器磁盘缓存仍由共享用户数据目录（`文档\FNSoftware\DevEnv\AppData\WebView2`）持久化，页面与控件改为程序退出时才释放
+
 ## [2.3.1] - 2026-12-16
 
 ### Added
