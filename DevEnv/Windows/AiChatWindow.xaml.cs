@@ -1,8 +1,8 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using DevEnv.Core;
 using DevEnv.Core.AiChat.Models;
@@ -28,6 +28,7 @@ public partial class AiChatWindow : Window
     private readonly WebView2 _browser = new();
     private readonly SemaphoreSlim _initGate = new(1, 1);
     private readonly DispatcherTimer _saveUrlTimer;
+    private readonly Dictionary<string, SiteBadge> _badges = new(StringComparer.OrdinalIgnoreCase);
 
     private CoreWebView2Environment? _env;
     private bool _initialized;
@@ -40,22 +41,42 @@ public partial class AiChatWindow : Window
     private string? _pendingSiteId;
     private string? _pendingUrl;
 
-    public AiChatWindow()
+    /// <summary>站点图标排条目：站点 + 两态品牌图标（普通灰度 / 选中彩色），资源在 AiChatIcons.xaml。</summary>
+    private sealed record SiteBadge(AiChatSite Site, DrawingImage ActiveIcon, DrawingImage NormalIcon)
     {
-        InitializeComponent();
-        Width = 1100;
-        Height = 760;
+        public string Name => Site.Name;
+    }
+
+    private List<SiteBadge> BuildBadges(string group)
+    {
+        List<SiteBadge> badges = AiChatCatalog.All
+            .Where(site => site.Group == group)
+            .Select(site =>
+            {
+                // 资源键 = "AiChatIcon" + Id 首字母大写 + Active/Normal，见 AiChatIcons.xaml。
+                string key = char.ToUpperInvariant(site.Id[0]) + site.Id[1..];
+                return new SiteBadge(
+                    site,
+                    (DrawingImage)FindResource($"AiChatIcon{key}Active"),
+                    (DrawingImage)FindResource($"AiChatIcon{key}Normal"));
+            })
+            .ToList();
+        foreach (SiteBadge badge in badges)
+            _badges[badge.Site.Id] = badge;
+        return badges;
+    }
+
+    public AiChatWindow()
+    {        InitializeComponent();
+        Width = LauncherGeometry.Width;
+        Height = LauncherGeometry.Height;
 
         _browser.Visibility = Visibility.Collapsed;
         _browser.AllowExternalDrop = true;
         BrowserHost.Children.Add(_browser);
 
-        DomesticList.ItemsSource = AiChatCatalog.All
-            .Where(site => site.Group == AiChatCatalog.DomesticGroup)
-            .ToList();
-        InternationalList.ItemsSource = AiChatCatalog.All
-            .Where(site => site.Group == AiChatCatalog.InternationalGroup)
-            .ToList();
+        DomesticList.ItemsSource = BuildBadges(AiChatCatalog.DomesticGroup);
+        InternationalList.ItemsSource = BuildBadges(AiChatCatalog.InternationalGroup);
         _saveUrlTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
         {
             Interval = TimeSpan.FromMilliseconds(600),
@@ -125,13 +146,14 @@ public partial class AiChatWindow : Window
 
     public async void Apply(AiChatRequest request)
     {
+        // 初始化失败时没有状态栏可提示，静默失败与页面级 XAML 异常的处理一致。
         try
         {
             await ApplyCoreAsync(request);
         }
-        catch (Exception ex)
+        catch
         {
-            SetStatus($"AI 助手初始化失败：{ex.Message}", error: true);
+            // 保持窗口当前状态不动。
         }
     }
 
@@ -164,10 +186,7 @@ public partial class AiChatWindow : Window
         }
 
         if (IsSameLoaded(site))
-        {
-            SetStatus($"已加载 {site.Name}");
             return;
-        }
 
         Navigate(CoreServices.AiChat.ResolveStartUrl(site.Id), site);
     }
@@ -193,8 +212,9 @@ public partial class AiChatWindow : Window
 
             // 两个列表共享单选语义：先清掉另一组，再选中目标组。
             other.SelectedItem = null;
-            target.SelectedItem = site;
-            target.ScrollIntoView(site);
+            SiteBadge badge = _badges[site.Id];
+            target.SelectedItem = badge;
+            target.ScrollIntoView(badge);
         }
         finally
         {
@@ -224,14 +244,15 @@ public partial class AiChatWindow : Window
     {
         if (_suppressSiteChange)
             return;
-        if (sender is not ListBox list || list.SelectedItem is not AiChatSite site)
+        if (sender is not ListBox list || list.SelectedItem is not SiteBadge badge)
             return;
 
-        _ = SwitchSiteAsync(site);
+        _ = SwitchSiteAsync(badge.Site);
     }
 
     private async Task SwitchSiteAsync(AiChatSite site)
     {
+        // 初始化或导航失败时没有状态栏可提示，静默失败与页面级 XAML 异常的处理一致。
         try
         {
             CoreServices.AiChat.SetLastSiteId(site.Id);
@@ -245,9 +266,9 @@ public partial class AiChatWindow : Window
 
             Navigate(CoreServices.AiChat.ResolveStartUrl(site.Id), site);
         }
-        catch (Exception ex)
+        catch
         {
-            SetStatus($"切换站点失败：{ex.Message}", error: true);
+            // 无法切站时保持当前页面不动。
         }
     }
 
@@ -259,8 +280,6 @@ public partial class AiChatWindow : Window
 
         _ready = false;
         _loadedSiteId = site.Id;
-        LoadingBar.Visibility = Visibility.Visible;
-        SetStatus($"正在打开 {site.Name}…");
         core.Navigate(uri.ToString());
     }
 
@@ -279,58 +298,6 @@ public partial class AiChatWindow : Window
         CoreServices.AiChat.SetLastSiteId(site.Id);
         SelectSite(site, suppressEvent: true);
         _loadedSiteId = site.Id;
-    }
-
-    private void UpdateNavButtons()
-    {
-        CoreWebView2? core = _browser.CoreWebView2;
-        BackButton.IsEnabled = core?.CanGoBack == true;
-        ForwardButton.IsEnabled = core?.CanGoForward == true;
-        ReloadButton.IsEnabled = core is not null;
-        OpenExternalButton.IsEnabled = Uri.TryCreate(
-            core?.Source, UriKind.Absolute, out Uri? uri)
-            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
-    }
-
-    private void OnBackClick(object sender, RoutedEventArgs e) => _browser.CoreWebView2?.GoBack();
-
-    private void OnForwardClick(object sender, RoutedEventArgs e) => _browser.CoreWebView2?.GoForward();
-
-    private void OnReloadClick(object sender, RoutedEventArgs e) => _browser.CoreWebView2?.Reload();
-
-    private async void OnNewChatClick(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            AiChatSite site = CurrentSite();
-            await EnsureReadyAsync();
-            if (!_initialized)
-                return;
-            Navigate(site.HomeUrl, site);
-        }
-        catch (Exception ex)
-        {
-            SetStatus($"打开新对话失败：{ex.Message}", error: true);
-        }
-    }
-
-    private void OnOpenExternalClick(object sender, RoutedEventArgs e)
-    {
-        string? source = _browser.CoreWebView2?.Source;
-        if (!Uri.TryCreate(source, UriKind.Absolute, out Uri? uri)
-            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-        {
-            return;
-        }
-
-        try
-        {
-            Process.Start(new ProcessStartInfo(uri.ToString()) { UseShellExecute = true });
-        }
-        catch
-        {
-            SetStatus("无法打开默认浏览器", warning: true);
-        }
     }
 
     #endregion
@@ -384,7 +351,6 @@ public partial class AiChatWindow : Window
         _browser.Visibility = Visibility.Visible;
         BrowserHost.Visibility = Visibility.Visible;
         Placeholder.Visibility = Visibility.Collapsed;
-        UpdateNavButtons();
     }
 
     /// <summary>控件生命周期内只挂一次；TearDown 只卸内容，不销毁 CoreWebView2。</summary>
@@ -412,7 +378,6 @@ public partial class AiChatWindow : Window
         core.WindowCloseRequested += OnWindowCloseRequested;
         core.DownloadStarting += OnDownloadStarting;
         core.PermissionRequested += OnPermissionRequested;
-        core.ProcessFailed += OnProcessFailed;
     }
 
     private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
@@ -431,11 +396,7 @@ public partial class AiChatWindow : Window
         }
 
         if (_initialized)
-        {
             _ready = false;
-            LoadingBar.Visibility = Visibility.Visible;
-            SetStatus($"正在打开 {uri.Host}…");
-        }
     }
 
     private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
@@ -443,16 +404,9 @@ public partial class AiChatWindow : Window
         if (!_initialized)
             return;
 
-        LoadingBar.Visibility = Visibility.Collapsed;
-        UpdateNavButtons();
-
         if (!e.IsSuccess)
         {
-            if (IsTransientNavigationFailure(e.WebErrorStatus))
-                return;
-
             _ready = false;
-            SetStatus($"网页加载失败（{e.WebErrorStatus}）", error: true);
             return;
         }
 
@@ -460,19 +414,16 @@ public partial class AiChatWindow : Window
         string? source = _browser.CoreWebView2?.Source;
         SyncSiteFromSource(source);
         RecordLastUrl(source, immediate: true);
-        SetStatus($"已加载 {CurrentSite().Name}");
     }
 
     private void OnSourceChanged(object? sender, CoreWebView2SourceChangedEventArgs e)
     {
-        UpdateNavButtons();
         if (_initialized && sender is CoreWebView2 core)
             RecordLastUrl(core.Source, immediate: false);
     }
 
     private void OnHistoryChanged(object? sender, object e)
     {
-        UpdateNavButtons();
         if (_initialized && sender is CoreWebView2 core)
             RecordLastUrl(core.Source, immediate: false);
     }
@@ -502,7 +453,6 @@ public partial class AiChatWindow : Window
             return;
 
         e.Cancel = true;
-        SetStatus("已阻止可执行文件下载；如确需下载请在浏览器中打开", warning: true);
     }
 
     private void OnPermissionRequested(object? sender, CoreWebView2PermissionRequestedEventArgs e)
@@ -518,24 +468,6 @@ public partial class AiChatWindow : Window
             : CoreWebView2PermissionState.Deny;
         e.Handled = true;
     }
-
-    private void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
-    {
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            LoadingBar.Visibility = Visibility.Collapsed;
-            UpdateNavButtons();
-            SetStatus(
-                e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited
-                    ? "浏览器进程已退出，请关闭窗口后重试"
-                    : "页面进程已退出，可点击刷新重试",
-                error: true);
-        }));
-    }
-
-    private static bool IsTransientNavigationFailure(CoreWebView2WebErrorStatus status) =>
-        status is CoreWebView2WebErrorStatus.ConnectionAborted
-            or CoreWebView2WebErrorStatus.OperationCanceled;
 
     /// <summary>隐藏时卸内容并释放环境引用；控件本身保留，下次打开重新初始化。</summary>
     private void TearDown()
@@ -619,22 +551,4 @@ public partial class AiChatWindow : Window
             : Task.FromResult("null");
 
     #endregion
-
-    private void SetStatus(string message, bool warning = false, bool error = false)
-    {
-        void Apply()
-        {
-            StatusText.Text = message;
-            StatusText.Foreground = error
-                ? (System.Windows.Media.Brush)FindResource("DangerBrush")
-                : warning
-                    ? (System.Windows.Media.Brush)FindResource("WarningBrush")
-                    : (System.Windows.Media.Brush)FindResource("TextSecondaryBrush");
-        }
-
-        if (Dispatcher.CheckAccess())
-            Apply();
-        else
-            Dispatcher.BeginInvoke(Apply);
-    }
 }

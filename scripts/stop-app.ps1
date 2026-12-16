@@ -1,4 +1,4 @@
-# Stop any running host instance before `make build` / `make run`.
+# Stop running host instances before `make build` / `make run`.
 #
 # Match the assembly name EXACTLY (`Get-Process -Name $assemblyName`). Never
 # widen this to a wildcard: other local tools can share a name prefix and
@@ -8,10 +8,16 @@
 # the next `dotnet build` fails with MSB3027 / MSB3021 ("file is locked by
 # another process") until the old instance is gone. Closing it up front makes
 # both targets repeatable without a second run.
-# Usage: .\scripts\stop-app.ps1
+#
+# With -Configuration only instances started from that configuration's output
+# (bin\<Configuration>\) are closed: `make run` uses Debug and `make build`
+# uses Release, so the two can coexist without killing each other's process or
+# locking each other's bin directory. Without it every instance is stopped.
+# Usage: .\scripts\stop-app.ps1 [-Configuration Debug]
 
 param(
-    [string]$Project = ''
+    [string]$Project = '',
+    [string]$Configuration = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -37,6 +43,32 @@ if (-not $assemblyName) {
 
 $running = @(Get-Process -Name $assemblyName -ErrorAction SilentlyContinue |
     Where-Object { $_.Id -ne $PID })
+
+if ($Configuration) {
+    $marker = "\bin\$Configuration\"
+    $matched = @()
+    foreach ($proc in $running) {
+        $exePath = ''
+        try {
+            $exePath = [string]$proc.Path
+        }
+        catch {
+            # Path not readable (elevated process): cannot tell which build it
+            # is, so leave it alone rather than risk killing the other config.
+        }
+        if (-not $exePath) {
+            Write-Output "[skip] pid $($proc.Id) path unreadable"
+            continue
+        }
+        if ($exePath.Replace('/', '\').IndexOf(
+                $marker, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) {
+            Write-Output "[skip] pid $($proc.Id) is not a $Configuration build"
+            continue
+        }
+        $matched += $proc
+    }
+    $running = $matched
+}
 
 if ($running.Count -eq 0) {
     Write-Output "[ok] no running $assemblyName"

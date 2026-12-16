@@ -4,6 +4,16 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [未发布]
+
+### Added
+- AI 助手站点图标排改用品牌矢量图标：17 个站点的标准 SVG 源文件放在 `DevEnv/Resources/icons/ai/`，WPF 矢量在 `DevEnv/Windows/AiChatIcons.xaml`（普通灰度 / 选中彩色两态，几何路径只存一份），替换原来的文字徽标与色点
+
+### Changed
+- 熔岩翻译站点图标排改为「普通 / 激活」双态图标：每个站点提供灰度（普通）与品牌原色（激活）两套 WPF 矢量（`DevEnv/Windows/TranslatorIcons.xaml`，几何路径只存一份由两态复用），点击站点只切换图标本身，不再给选中项加彩色底框
+- AI 助手窗口：默认尺寸改用 `LauncherGeometry`（960 × 680），与主窗口一致；移除标题栏下方的工具条（新对话、前进 / 后退 / 刷新、在浏览器打开、状态与加载条）；站点图标排去掉「国内 / 国际」文字标签，只保留两组之间的分隔线
+- 构建脚本：`scripts/stop-app.ps1` 新增 `-Configuration` 参数，`make run` 只停 `bin\Debug` 实例、`make build` 只停 `bin\Release` 实例，Debug 与 Release 可同时运行、互不锁目录
+
 ## [2.3.0] - 2026-12-13
 
 ### Added

@@ -50,17 +50,23 @@
                         BorderThickness="1"
                         SnapsToDevicePixels="True">
                     <Grid>
-                        <!-- 品牌图标：官方 SVG 转矢量，垫白色底牌，深色主题下也保持品牌原色 -->
+                        <!-- 品牌图标：普通态灰度 / 激活态彩色，两态只换图标本身，不加选中底框；
+                             垫白色底牌，深色主题下也保持品牌原色 -->
                         <Border x:Name="IconPlate"
                                 Width="26" Height="26"
                                 CornerRadius="7"
                                 Background="#FFFFFFFF"
                                 BorderBrush="{DynamicResource CardBorderBrush}"
-                                BorderThickness="1"
-                                Visibility="Collapsed">
-                            <Image x:Name="BrandIcon"
-                                   Width="22" Height="22"
-                                   Stretch="Uniform" />
+                                BorderThickness="1">
+                            <Grid>
+                                <Image x:Name="BrandIcon"
+                                       Width="22" Height="22"
+                                       Stretch="Uniform" />
+                                <Image x:Name="BrandIconActive"
+                                       Width="22" Height="22"
+                                       Stretch="Uniform"
+                                       Visibility="Collapsed" />
+                            </Grid>
                         </Border>
 
                         <!-- 兜底：缺少品牌图标的站点用文字底牌 + 站点色点 -->
@@ -94,48 +100,58 @@
                         <Setter TargetName="Badge" Property="Background" Value="{DynamicResource HoverBrush}" />
                     </Trigger>
 
-                    <!-- Id 与 Core 的 WebTranslateCatalog 一一对应，七个站点均用官方品牌图标 -->
+                    <!-- Id 与 Core 的 WebTranslateCatalog 一一对应，七个站点均用官方品牌图标：
+                         普通态灰度（BrandIcon），激活态彩色（BrandIconActive） -->
                     <DataTrigger Binding="{Binding Id}" Value="youdao">
-                        <Setter TargetName="BrandIcon" Property="Source" Value="{StaticResource TranslateIconYoudao}" />
+                        <Setter TargetName="BrandIcon" Property="Source" Value="{StaticResource TranslateIconYoudaoNormal}" />
+                        <Setter TargetName="BrandIconActive" Property="Source" Value="{StaticResource TranslateIconYoudaoActive}" />
                         <Setter TargetName="IconPlate" Property="Visibility" Value="Visible" />
                         <Setter TargetName="TextBadge" Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Id}" Value="sogou">
-                        <Setter TargetName="BrandIcon" Property="Source" Value="{StaticResource TranslateIconSogou}" />
+                        <Setter TargetName="BrandIcon" Property="Source" Value="{StaticResource TranslateIconSogouNormal}" />
+                        <Setter TargetName="BrandIconActive" Property="Source" Value="{StaticResource TranslateIconSogouActive}" />
                         <Setter TargetName="IconPlate" Property="Visibility" Value="Visible" />
                         <Setter TargetName="TextBadge" Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Id}" Value="baidu">
-                        <Setter TargetName="BrandIcon" Property="Source" Value="{StaticResource TranslateIconBaidu}" />
+                        <Setter TargetName="BrandIcon" Property="Source" Value="{StaticResource TranslateIconBaiduNormal}" />
+                        <Setter TargetName="BrandIconActive" Property="Source" Value="{StaticResource TranslateIconBaiduActive}" />
                         <Setter TargetName="IconPlate" Property="Visibility" Value="Visible" />
                         <Setter TargetName="TextBadge" Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Id}" Value="tencent">
-                        <Setter TargetName="BrandIcon" Property="Source" Value="{StaticResource TranslateIconTencent}" />
+                        <Setter TargetName="BrandIcon" Property="Source" Value="{StaticResource TranslateIconTencentNormal}" />
+                        <Setter TargetName="BrandIconActive" Property="Source" Value="{StaticResource TranslateIconTencentActive}" />
                         <Setter TargetName="IconPlate" Property="Visibility" Value="Visible" />
                         <Setter TargetName="TextBadge" Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Id}" Value="bing">
-                        <Setter TargetName="BrandIcon" Property="Source" Value="{StaticResource TranslateIconMicrosoft}" />
+                        <Setter TargetName="BrandIcon" Property="Source" Value="{StaticResource TranslateIconMicrosoftNormal}" />
+                        <Setter TargetName="BrandIconActive" Property="Source" Value="{StaticResource TranslateIconMicrosoftActive}" />
                         <Setter TargetName="IconPlate" Property="Visibility" Value="Visible" />
                         <Setter TargetName="TextBadge" Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Id}" Value="google">
-                        <Setter TargetName="BrandIcon" Property="Source" Value="{StaticResource TranslateIconGoogle}" />
+                        <Setter TargetName="BrandIcon" Property="Source" Value="{StaticResource TranslateIconGoogleNormal}" />
+                        <Setter TargetName="BrandIconActive" Property="Source" Value="{StaticResource TranslateIconGoogleActive}" />
                         <Setter TargetName="IconPlate" Property="Visibility" Value="Visible" />
                         <Setter TargetName="TextBadge" Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Id}" Value="deepl">
-                        <Setter TargetName="BrandIcon" Property="Source" Value="{StaticResource TranslateIconDeepL}" />
+                        <Setter TargetName="BrandIcon" Property="Source" Value="{StaticResource TranslateIconDeepLNormal}" />
+                        <Setter TargetName="BrandIconActive" Property="Source" Value="{StaticResource TranslateIconDeepLActive}" />
                         <Setter TargetName="IconPlate" Property="Visibility" Value="Visible" />
                         <Setter TargetName="TextBadge" Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
 
+                    <!-- 选中只切换图标本身：灰度换彩色，不再加彩色底框 -->
                     <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
                                  Value="True">
-                        <Setter TargetName="Badge" Property="Background" Value="{DynamicResource AccentBrush}" />
-                        <Setter TargetName="Badge" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                        <Setter TargetName="BrandIcon" Property="Visibility" Value="Collapsed" />
+                        <Setter TargetName="BrandIconActive" Property="Visibility" Value="Visible" />
                         <Setter TargetName="ColorDot" Property="Visibility" Value="Collapsed" />
+                        <Setter TargetName="BadgeText" Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                     </DataTrigger>
                 </DataTemplate.Triggers>
             </DataTemplate>

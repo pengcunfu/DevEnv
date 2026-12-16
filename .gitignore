@@ -218,6 +218,11 @@ config.json
 !DevEnv.Core/LavaEnv/Resources/config.json
 icons/
 icons/
+# 放行 AI 助手站点品牌 SVG 源文件（icons/ 其余仍忽略，如生成的 win/ 图标）
+!DevEnv/Resources/icons/
+!DevEnv/Resources/icons/ai/
+!DevEnv/Resources/icons/ai/*.svg
+DevEnv/Resources/icons/win/
 *.log
 *.db
 *.sqlite

@@ -52,8 +52,9 @@ PS ?= $(if $(wildcard C:/Program$(sp)Files/PowerShell/7/pwsh.exe),pwsh,powershel
 
 # Overridable knobs (never set as environment variables by these recipes).
 # Release is the default for build, test and publish - what ships is what you
-# test. `run` is deliberately pinned to Debug; any previous host instance is
-# closed by stop-app before either target builds.
+# test. `run` is deliberately pinned to Debug; any previous instance of the
+# same configuration is closed by stop-app before either target builds, so
+# Debug and Release builds never lock or kill each other.
 # Day-to-day: edit code, then `make run` - it rebuilds webui, compiles Debug
 # incrementally and launches. Use `make build` / `make test` for the release
 # compile check and the xunit suite.
@@ -94,9 +95,14 @@ help:
 # Close a running host instance before touching its output. The WPF process
 # keeps bin/Debug or bin/Release open, and dotnet build then fails with
 # MSB3027 / MSB3021 until it exits. Called by build and run; safe to run alone.
-# The script reads the assembly name from the csproj, so this file stays ASCII.
+# Only instances from the same configuration's output are closed (run is
+# Debug, build is $(CONFIG)), so the two can run side by side. Alone it stops
+# every instance. The script reads the assembly name from the csproj, so this
+# file stays ASCII.
+STOP_CONFIG ?=
+
 stop-app:
-	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/stop-app.ps1
+	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/stop-app.ps1 $(if $(STOP_CONFIG),-Configuration $(STOP_CONFIG))
 
 # Vue single-page shell (webui/). The host embeds webui/dist as an EmbeddedResource,
 # so build it before dotnet build. First run installs npm packages.
@@ -104,6 +110,7 @@ webui:
 	@cd webui && { [ -d node_modules ] || npm install --no-audit --no-fund; } && npm run build
 
 # Whole solution: host + core + tests. Same entry point CI uses before packing.
+build: STOP_CONFIG := $(CONFIG)
 build: webui stop-app
 	@dotnet build DevEnv.sln -c $(CONFIG) --nologo
 
@@ -112,7 +119,9 @@ build: webui stop-app
 # not a prerequisite. `--no-build` is deliberately omitted - it is what made
 # run depend on a prior build.
 # Pinned to Debug: Release is reserved for `make build` / `make test` /
-# packaging. A previous instance is stopped first, so the output is not locked.
+# packaging. Only a previous Debug instance is stopped first, so a running
+# Release build is left untouched and Debug never locks bin/Release.
+run: STOP_CONFIG := Debug
 run: webui stop-app
 	@dotnet run --project $(CSPROJ) -c Debug
 

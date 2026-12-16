@@ -41,7 +41,7 @@ make package     # 便携 zip + 安装程序 + 组件 zip + latest.json
 make deploy-web  # 构建并部署官网（本机执行，不走 CI）
 ```
 
-`make build` / `make run` 会先停掉运行中的 `DevEnv.exe`（更新器助手进程除外）。`DEVENV_START_PAGE=lava make run` 可直接打开工作区或工具路由。发布固定用 `--no-self-contained`，其余命令与发布流程见[参考文档](docs/agents/build-and-release.md)。
+`make build` / `make run` 会先停掉同一配置输出目录下运行中的 `DevEnv.exe`（更新器助手进程除外）：`make run` 只停 `bin\Debug` 的实例，`make build` 只停 `bin\Release` 的实例，两者互不影响、可同时运行。`DEVENV_START_PAGE=lava make run` 可直接打开工作区或工具路由。发布固定用 `--no-self-contained`，其余命令与发布流程见[参考文档](docs/agents/build-and-release.md)。
 
 ## 硬性约定
 

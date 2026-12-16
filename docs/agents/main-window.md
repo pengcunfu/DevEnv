@@ -18,7 +18,7 @@
 
 - 入口：顶部「实用工具 → 窗口入口 → AI 助手」或 `Ctrl+Alt+I`（`Config.AiChatHotkey`）；`Windows/AiChatWindow` 是独立 WPF 窗 + 独立 WebView2，和熔岩翻译同构。
 - **不要把外部 AI 站点加载进主窗口 WebView2**：主窗口只承载 SPA，且挂着 `WebShellBridge`；AI 站点用自己的窗口，窗口不挂 bridge / host object。
-- 单 WebView2 + 导航切站：站点图标排按国内 / 国际分组，点图标直接切站，切站会重新加载；按站点记住上次 URL（只存 origin + path，剥离 query），关闭窗口时 `TearDown` 释放渲染进程，登录态由共享 WebView2 用户数据目录保留。
+- 单 WebView2 + 导航切站：站点图标排用品牌矢量图标（源 SVG 在 `DevEnv/Resources/icons/ai/<id>.svg`，WPF 几何在 `Windows/AiChatIcons.xaml`，普通灰度 / 选中彩色两态），不显示国内 / 国际文字标签，仅保留一条分隔线；点图标直接切站，切站会重新加载；按站点记住上次 URL（只存 origin + path，剥离 query），关闭窗口时 `TearDown` 释放渲染进程，登录态由共享 WebView2 用户数据目录保留。
 - 共享 `WebView2EnvironmentFactory`：Environment 进程内常驻，`Release` 不再在计数归零时置空（同一 UserDataFolder 不能并存两个 Environment）；`DEVENV_WEBVIEW2_USER_DATA_FOLDER` 可覆盖目录供探针使用。
 - 站点目录：`DevEnv.Core/AiChat/Services/AiChatCatalog.cs`；新增站点改这里，登录域名（Google / 微软 / 讯飞通行证等）不要放进 `HostSuffixes`。配置在 `文档\FNSoftware\DevEnv\AiChat\config.json`。
 - 自检：`DevEnv.exe --aichat-check %TEMP%\aichat.txt`（加载 about:blank，不访问外网）。

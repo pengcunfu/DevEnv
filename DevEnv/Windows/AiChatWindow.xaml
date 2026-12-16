@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="AI 助手"
-        Width="1100"
-        Height="760"
+        Width="960"
+        Height="680"
         MinWidth="900"
         MinHeight="600"
         WindowStyle="None"
@@ -11,7 +11,12 @@
         WindowStartupLocation="Manual"
         Background="{DynamicResource ChromeBrush}">
     <Window.Resources>
-        <Style x:Key="SiteBadgeItemStyle" TargetType="ListBoxItem">
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="AiChatIcons.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <Style x:Key="SiteBadgeItemStyle" TargetType="ListBoxItem">
             <Setter Property="Margin" Value="0,0,4,0" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />
@@ -39,26 +44,14 @@
             <Border x:Name="Badge"
                     Width="30" Height="30"
                     CornerRadius="8"
-                    Background="{DynamicResource SurfaceAltBrush}"
-                    BorderBrush="{DynamicResource CardBorderBrush}"
-                    BorderThickness="1"
+                    Background="Transparent"
+                    BorderThickness="0"
                     SnapsToDevicePixels="True">
-                <Grid>
-                    <TextBlock x:Name="BadgeText"
-                               Text="{Binding DisplayBadge}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               FontSize="10"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <Border x:Name="ColorDot"
-                            Width="6" Height="6"
-                            CornerRadius="3"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Bottom"
-                            Margin="0,0,3,3"
-                            Background="{Binding Color}" />
-                </Grid>
+                <Image x:Name="BrandIcon"
+                       Width="20" Height="20"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Source="{Binding NormalIcon}" />
             </Border>
             <DataTemplate.Triggers>
                 <Trigger SourceName="Badge" Property="IsMouseOver" Value="True">
@@ -66,10 +59,8 @@
                 </Trigger>
                 <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
                              Value="True">
-                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource AccentBrush}" />
-                    <Setter TargetName="Badge" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                    <Setter TargetName="BadgeText" Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-                    <Setter TargetName="ColorDot" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+                    <Setter TargetName="BrandIcon" Property="Source" Value="{Binding ActiveIcon}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -91,11 +82,11 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        </ResourceDictionary>
     </Window.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
@@ -130,18 +121,13 @@
                                Foreground="{DynamicResource TextPrimaryBrush}" />
                 </StackPanel>
 
-                <!-- 站点图标排：国内外分组，横向滚动，点图标直接切站 -->
+                <!-- 站点图标排：横向滚动，点图标直接切站；图标本身即品牌标识，不再分国内 / 国际文字标签 -->
                 <ScrollViewer Grid.Column="1"
                               VerticalAlignment="Center"
                               Margin="0,0,8,0"
                               HorizontalScrollBarVisibility="Auto"
                               VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="国内"
-                                   VerticalAlignment="Center"
-                                   Margin="2,0,8,0"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource TextMutedBrush}" />
                         <ListBox x:Name="DomesticList"
                                  Style="{StaticResource SiteListViewStyle}"
                                  SelectionChanged="OnSiteChanged" />
@@ -151,11 +137,6 @@
                                 VerticalAlignment="Center"
                                 Background="{DynamicResource CardBorderBrush}" />
 
-                        <TextBlock Text="国际"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,8,0"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource TextMutedBrush}" />
                         <ListBox x:Name="InternationalList"
                                  Style="{StaticResource SiteListViewStyle}"
                                  SelectionChanged="OnSiteChanged" />
@@ -186,57 +167,8 @@
             </Grid>
         </Border>
 
-        <!-- 工具条：新对话、前进 / 后退 / 刷新、在浏览器打开、状态与加载条 -->
-        <Border Grid.Row="1"
-                Background="{DynamicResource SurfaceBrush}"
-                BorderBrush="{DynamicResource CardBorderBrush}"
-                BorderThickness="0,0,0,1"
-                Padding="10,6,10,7">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <Button x:Name="NewChatButton" Grid.Column="0" Content="新对话"
-                        Padding="12,5" Margin="0,0,8,0"
-                        Click="OnNewChatClick" />
-
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,8,0">
-                    <Button x:Name="BackButton" Content="←" ToolTip="后退"
-                            Width="34" Padding="0,5" Margin="0,0,4,0"
-                            Click="OnBackClick" />
-                    <Button x:Name="ForwardButton" Content="→" ToolTip="前进"
-                            Width="34" Padding="0,5" Margin="0,0,4,0"
-                            Click="OnForwardClick" />
-                    <Button x:Name="ReloadButton" Content="↻" ToolTip="刷新"
-                            Width="34" Padding="0,5"
-                            Click="OnReloadClick" />
-                </StackPanel>
-
-                <Button x:Name="OpenExternalButton" Grid.Column="2" Content="在浏览器打开"
-                        Padding="12,5" Margin="0,0,10,0"
-                        Click="OnOpenExternalClick" />
-
-                <TextBlock x:Name="StatusText" Grid.Column="3"
-                           VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis"
-                           Style="{DynamicResource PageHintStyle}" />
-
-                <ProgressBar x:Name="LoadingBar" Grid.Column="4"
-                             Width="64" Height="4"
-                             Margin="10,0,0,0"
-                             VerticalAlignment="Center"
-                             IsIndeterminate="True"
-                             Visibility="Collapsed" />
-            </Grid>
-        </Border>
-
         <!-- WpfWebView2 在代码里 new：XAML 标记编译器解析不到该类型。 -->
-        <Grid Grid.Row="2" x:Name="BrowserHost">
+        <Grid Grid.Row="1" x:Name="BrowserHost">
             <TextBlock x:Name="Placeholder"
                        HorizontalAlignment="Center"
                        VerticalAlignment="Center"

@@ -19,7 +19,7 @@ make deploy-web                   # 官网 / 文档站构建并部署到 Cloudfl
 
 调试主程序时可用环境变量直接启动到指定页：`DEVENV_START_PAGE=lava make run`（`devenv` / `lava` 显示主窗口对应工作区，`network` / `processes` / `services` / `ports` / `speed` / `net-repair` / `arp-guard` 等进入对应工具路由，`settings` / `about` 进入对应页面）。
 
-**改完代码直接 `make run`，不需要先单独 `make build`**：`make run` 会先构建 `webui`、执行 `scripts/stop-app.ps1` 停掉正在运行的实例，再以 Debug 增量编译并启动主程序，本身就带编译效果。`make build` 固定写入 Release 输出并构建整个解决方案（含测试工程），`make test` 跑单元测试；发布前的 Release 全量编译检查与测试仍用这两个目标，日常开发调试用 `make run` 即可。两个目标都会先停掉正在运行的 `DevEnv.exe`（含托盘实例），所以不会出现输出文件被占用导致 `dotnet build` 失败；脚本以 `--updater` 开头的更新器助手进程会跳过。
+**改完代码直接 `make run`，不需要先单独 `make build`**：`make run` 会先构建 `webui`、执行 `scripts/stop-app.ps1` 停掉正在运行的实例，再以 Debug 增量编译并启动主程序，本身就带编译效果。`make build` 固定写入 Release 输出并构建整个解决方案（含测试工程），`make test` 跑单元测试；发布前的 Release 全量编译检查与测试仍用这两个目标，日常开发调试用 `make run` 即可。`stop-app.ps1 -Configuration <Debug|Release>` 只停该配置输出目录（`bin\<Configuration>\`）下的 `DevEnv.exe`（含托盘实例），所以 Debug 与 Release 两个实例可同时运行、互不锁目录；不带 `-Configuration` 时停掉全部实例；脚本以 `--updater` 开头的更新器助手进程会跳过。
 
 ## Makefile
 
