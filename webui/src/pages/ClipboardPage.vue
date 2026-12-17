@@ -109,31 +109,29 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="clipboard-page" data-testid="clipboard-page">
-    <el-card shadow="never" class="tool-card">
-      <div class="toolbar">
-        <el-input v-model="search" placeholder="搜索剪贴板内容" style="width: 260px" clearable />
-        <el-select v-model="typeFilter" style="width: 130px">
-          <el-option value="" label="全部类型" />
-          <el-option value="text" label="文本" />
-          <el-option value="image" label="图片" />
-        </el-select>
-        <span class="field-hint">清空：</span>
-        <el-button size="small" @click="clear('today')">今天</el-button>
-        <el-button size="small" @click="clear('yesterday')">昨天</el-button>
-        <el-button size="small" @click="clear('daybefore')">前天</el-button>
-        <el-button size="small" type="danger" @click="clear('all')">全部</el-button>
-        <span v-if="message" class="field-hint">{{ message }}</span>
-        <div class="toolbar-actions">
-          <el-button @click="exportHistory">导出文本</el-button>
-          <el-button @click="load">刷新</el-button>
-          <BackButton />
-        </div>
+    <div class="toolbar">
+      <el-input v-model="search" placeholder="搜索剪贴板内容" class="toolbar-search" clearable />
+      <el-select v-model="typeFilter" class="toolbar-type">
+        <el-option value="" label="全部类型" />
+        <el-option value="text" label="文本" />
+        <el-option value="image" label="图片" />
+      </el-select>
+      <span class="field-hint">清空：</span>
+      <el-button size="small" @click="clear('today')">今天</el-button>
+      <el-button size="small" @click="clear('yesterday')">昨天</el-button>
+      <el-button size="small" @click="clear('daybefore')">前天</el-button>
+      <el-button size="small" type="danger" @click="clear('all')">全部</el-button>
+      <span v-if="message" class="field-hint">{{ message }}</span>
+      <div class="toolbar-actions">
+        <el-button size="small" @click="exportHistory">导出文本</el-button>
+        <el-button size="small" @click="load">刷新</el-button>
+        <BackButton />
       </div>
-    </el-card>
+    </div>
 
     <div class="clipboard-grid">
-      <el-card shadow="never" class="tool-card list-card">
-        <template #header><span>历史（{{ entries.length }}）</span></template>
+      <div class="pane list-pane">
+        <div class="pane-header">历史（{{ entries.length }}）</div>
         <div class="entry-list">
           <div
             v-for="entry in entries"
@@ -157,10 +155,10 @@ onBeforeUnmount(() => {
           </div>
           <div v-if="entries.length === 0" class="empty">没有剪贴板记录</div>
         </div>
-      </el-card>
+      </div>
 
-      <el-card shadow="never" class="tool-card detail-card">
-        <template #header><span>详情</span></template>
+      <div class="pane detail-pane">
+        <div class="pane-header">详情</div>
         <template v-if="selected">
           <el-descriptions :column="1" border size="small">
             <el-descriptions-item label="时间">{{ selected.timestamp }}</el-descriptions-item>
@@ -182,7 +180,7 @@ onBeforeUnmount(() => {
           </div>
         </template>
         <div v-else class="empty">选择左侧一条记录查看详情</div>
-      </el-card>
+      </div>
     </div>
   </section>
 </template>
@@ -191,26 +189,31 @@ onBeforeUnmount(() => {
 .clipboard-page {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-width: 1180px;
-  margin: 0 auto;
-}
-
-.tool-card {
-  border-radius: var(--radius);
+  gap: 6px;
+  min-height: 0;
 }
 
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.toolbar-search {
+  flex: 1 1 140px;
+  min-width: 120px;
+  max-width: 240px;
+}
+
+.toolbar-type {
+  width: 108px;
 }
 
 .toolbar-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   margin-left: auto;
 }
 
@@ -234,28 +237,45 @@ onBeforeUnmount(() => {
 .clipboard-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: 12px;
+  gap: 0;
 }
 
 .clipboard-grid > * {
   min-width: 0;
 }
 
-.list-card,
-.detail-card {
+.pane {
   min-height: 520px;
+}
+
+.list-pane {
+  padding-right: 8px;
+}
+
+.detail-pane {
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+}
+
+.pane-header {
+  padding: 2px 0 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .entry-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   max-height: 560px;
   overflow: auto;
 }
 
 .entry {
-  padding: 8px 10px;
+  padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -313,14 +333,14 @@ onBeforeUnmount(() => {
 .detail-image img {
   max-width: 100%;
   max-height: 420px;
-  margin: 12px 0;
+  margin: 8px 0;
   border-radius: var(--radius-sm);
 }
 
 .detail-text {
   max-height: 380px;
-  margin: 12px 0;
-  padding: 12px;
+  margin: 8px 0;
+  padding: 10px;
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);

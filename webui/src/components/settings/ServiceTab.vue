@@ -68,7 +68,7 @@ function messageFor(key: string) {
 
 async function confirm(message: string) {
   try {
-    await ElMessageBox.confirm(message, '燧岚开发盒子', {
+    await ElMessageBox.confirm(message, '燧岚工具箱', {
       type: 'warning',
       confirmButtonText: '确定',
       cancelButtonText: '取消',

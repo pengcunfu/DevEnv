@@ -23,7 +23,7 @@ public static class HostServices
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"无法打开目录：{ex.Message}", "燧岚开发盒子", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show($"无法打开目录：{ex.Message}", "燧岚工具箱", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

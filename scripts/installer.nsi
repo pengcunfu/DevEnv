@@ -35,7 +35,7 @@ ManifestSupportedOS Win10
     !define ICON_FILE "..\DevEnv\Resources\icon.ico"
 !endif
 
-!define PRODUCT_NAME "燧岚开发盒子"
+!define PRODUCT_NAME "燧岚工具箱"
 !define PRODUCT_PUBLISHER "燧岚"
 !define PRODUCT_WEB_SITE "https://devenv.cn/"
 !define PRODUCT_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\DevEnv"
@@ -158,15 +158,23 @@ Section "主程序" SecMain
 
     WriteUninstaller "$INSTDIR\Uninstall.exe"
 
-    ; 开始菜单保留「燧岚开发盒子」与「DevEnv」两个入口，按任一名称搜索都能命中。
-    CreateDirectory "$SMPROGRAMS\燧岚开发盒子"
-    CreateShortCut "$SMPROGRAMS\燧岚开发盒子\燧岚开发盒子.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
-    CreateShortCut "$SMPROGRAMS\燧岚开发盒子\DevEnv.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
-    CreateShortCut "$SMPROGRAMS\燧岚开发盒子\卸载.lnk" "$INSTDIR\Uninstall.exe"
+    ; 开始菜单保留「燧岚工具箱」与「DevEnv」两个入口，按任一名称搜索都能命中。
+    CreateDirectory "$SMPROGRAMS\燧岚工具箱"
+    CreateShortCut "$SMPROGRAMS\燧岚工具箱\燧岚工具箱.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
+    CreateShortCut "$SMPROGRAMS\燧岚工具箱\DevEnv.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
+    CreateShortCut "$SMPROGRAMS\燧岚工具箱\卸载.lnk" "$INSTDIR\Uninstall.exe"
 
-    ; 旧版把程序入口放在 Programs\DevEnv：只移除我们创建的两项，
+    ; 旧显示名的托管目录：只移除我们创建的三项，目录里用户自己的快捷方式保留。
+    Delete "$SMPROGRAMS\燧岚开发盒子\燧岚开发盒子.lnk"
+    Delete "$SMPROGRAMS\燧岚开发盒子\DevEnv.lnk"
+    Delete "$SMPROGRAMS\燧岚开发盒子\卸载.lnk"
+    RMDir "$SMPROGRAMS\燧岚开发盒子"
+    Delete "$DESKTOP\燧岚开发盒子.lnk"
+
+    ; 旧版把程序入口放在 Programs\DevEnv：只移除我们创建的项，
     ; 该目录里用户自己的其它快捷方式保持不动。
     Delete "$SMPROGRAMS\DevEnv\燧岚开发盒子.lnk"
+    Delete "$SMPROGRAMS\DevEnv\燧岚工具箱.lnk"
     Delete "$SMPROGRAMS\DevEnv\卸载.lnk"
     ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "燧岚开发盒子"
     ${If} $0 != ""
@@ -188,7 +196,7 @@ SectionEnd
 
 Section /o "创建桌面快捷方式" SecDesktop
     SetShellVarContext current
-    CreateShortCut "$DESKTOP\燧岚开发盒子.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
+    CreateShortCut "$DESKTOP\燧岚工具箱.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
@@ -214,13 +222,19 @@ Section "Uninstall"
     Pop $0
     Sleep 300
 
+    Delete "$DESKTOP\燧岚工具箱.lnk"
     Delete "$DESKTOP\燧岚开发盒子.lnk"
     Delete "$DESKTOP\DevEnv.lnk"
+    Delete "$SMPROGRAMS\燧岚工具箱\燧岚工具箱.lnk"
+    Delete "$SMPROGRAMS\燧岚工具箱\DevEnv.lnk"
+    Delete "$SMPROGRAMS\燧岚工具箱\卸载.lnk"
+    RMDir "$SMPROGRAMS\燧岚工具箱"
     Delete "$SMPROGRAMS\燧岚开发盒子\燧岚开发盒子.lnk"
     Delete "$SMPROGRAMS\燧岚开发盒子\DevEnv.lnk"
     Delete "$SMPROGRAMS\燧岚开发盒子\卸载.lnk"
     RMDir "$SMPROGRAMS\燧岚开发盒子"
     Delete "$SMPROGRAMS\DevEnv\燧岚开发盒子.lnk"
+    Delete "$SMPROGRAMS\DevEnv\燧岚工具箱.lnk"
     Delete "$SMPROGRAMS\DevEnv\DevEnv.lnk"
     Delete "$SMPROGRAMS\DevEnv\卸载.lnk"
 

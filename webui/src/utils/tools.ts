@@ -30,7 +30,7 @@ export function formatBytes(bytes?: number) {
   return `${size.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`
 }
 
-export async function confirmAction(message: string, title = '燧岚开发盒子') {
+export async function confirmAction(message: string, title = '燧岚工具箱') {
   const { ElMessageBox } = await import('element-plus')
   try {
     await ElMessageBox.confirm(message, title, {

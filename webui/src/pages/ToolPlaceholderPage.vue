@@ -16,7 +16,7 @@ const props = defineProps<{ id: string }>()
 
     <el-card shadow="never" class="tool-card">
       <code>{{ props.id }}</code>
-      <p>如果问题持续出现，请重启燧岚开发盒子后再试。</p>
+      <p>如果问题持续出现，请重启燧岚工具箱后再试。</p>
     </el-card>
   </section>
 </template>

@@ -6,7 +6,7 @@
 ## 入口与窗口
 
 - 入口：托盘单击、「显示主窗口」、二次启动或 `Ctrl+Alt+D` → `WebShellHost.Open()` → `DevEnv/WebShell/WebShellWindow.xaml(.cs)`。
-- 主界面是单个 WebView2 承载的 Vue SPA，使用 **WPF 默认窗口标题栏**（`WindowStyle="SingleBorderWindow"`）：程序图标、标题、最小化 / 最大化 / 关闭、拖动与边缘缩放全部由系统标题栏承担，预览模式（`#/preview`）同样保持系统标题栏。系统标题栏文字由 SPA 写入 `document.title`（格式 `燧岚开发盒子 · 页面标题`，路由 `afterEach` 更新），`WebShellWindow` 监听 `DocumentTitleChanged` 同步到 `Title`。`MenuBar.vue` 只负责顶部菜单（菜单项与设置 / 帮助，不绘制品牌标识），**不要**再往菜单栏加窗口按钮或恢复无边框自绘标题栏（`FramelessWindowFrame` 已删除）；预览页头部只保留文件操作工具条（返回、上一个 / 下一个、小窗，不提供「旧预览窗」「关闭预览」按钮），按 `Esc` 或系统关闭按钮退出预览（`OnClosing` 里取消真正关闭并 `ExitPreviewMode()`，窗口保留复用）。
+- 主界面是单个 WebView2 承载的 Vue SPA，使用 **WPF 默认窗口标题栏**（`WindowStyle="SingleBorderWindow"`）：程序图标、标题、最小化 / 最大化 / 关闭、拖动与边缘缩放全部由系统标题栏承担，预览模式（`#/preview`）同样保持系统标题栏。系统标题栏文字由 SPA 写入 `document.title`（格式 `燧岚工具箱 · 页面标题`，路由 `afterEach` 更新），`WebShellWindow` 监听 `DocumentTitleChanged` 同步到 `Title`。`MenuBar.vue` 只负责顶部菜单（菜单项与设置 / 帮助，不绘制品牌标识），**不要**再往菜单栏加窗口按钮或恢复无边框自绘标题栏（`FramelessWindowFrame` 已删除）；预览页头部只保留文件操作工具条（返回、上一个 / 下一个、小窗，不提供「旧预览窗」「关闭预览」按钮），按 `Esc` 或系统关闭按钮退出预览（`OnClosing` 里取消真正关闭并 `ExitPreviewMode()`，窗口保留复用）。
 - 默认 960 × 680 DIP，首次显示经 `CursorScreen` 居中到鼠标所在显示器工作区，主界面非置顶，失焦不自动收起，`Esc` / Win 键 / 托盘退出才收起。
 - 独立窗口只有两个例外：熔岩翻译 `Windows/TranslatorWindow`（`Alt+Space`）与 AI 助手 `Windows/AiChatWindow`（`Ctrl+Alt+I`）。熔岩剪贴板（`Ctrl+Space`）显示主窗口并切到 `#/clipboard`。
 - **不要再恢复任何 WPF 启动器、工具窗、设置窗、关于窗或剪贴板窗**。

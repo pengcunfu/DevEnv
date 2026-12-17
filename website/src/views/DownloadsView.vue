@@ -50,8 +50,8 @@ const pagePath = computed(() =>
 
 const pageTitle = computed(() =>
   routeCategory.value
-    ? `${routeCategory.value.name} 下载 · 镜像、官网与 GitHub 地址 · 燧岚开发盒子`
-    : '开发环境下载站 · Java、Python、Node.js 镜像加速 · 燧岚开发盒子',
+    ? `${routeCategory.value.name} 下载 · 镜像、官网与 GitHub 地址 · 燧岚工具箱`
+    : '开发环境下载站 · Java、Python、Node.js 镜像加速 · 燧岚工具箱',
 )
 
 const pageDescription = computed(() =>

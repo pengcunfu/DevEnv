@@ -101,7 +101,7 @@ async function downloadUpdate() {
 async function applyUpdate() {
   const confirmed = await confirmAction(
     '即将退出并重启应用以完成更新。未保存的编辑内容可能丢失，是否继续？',
-    '燧岚开发盒子更新',
+    '燧岚工具箱更新',
   )
   if (!confirmed) return
 
@@ -166,7 +166,7 @@ onBeforeUnmount(stopPolling)
     </header>
 
     <div class="about-intro">
-      <div class="brand">燧岚开发盒子</div>
+      <div class="brand">燧岚工具箱</div>
       <p class="version">v{{ app.version }}</p>
       <p class="description">
         把开发环境、熔岩环境、常用 Windows 系统工具与实用小工具收进同一个窗口，

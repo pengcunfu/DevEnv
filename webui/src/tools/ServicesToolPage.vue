@@ -116,7 +116,7 @@ async function applyStartup() {
 }
 
 async function restartElevated() {
-  if (!await confirmAction(`将以${isElevated.value ? '降权' : '管理员'}身份重启燧岚开发盒子，当前窗口会关闭。是否继续？`, '重启'))
+  if (!await confirmAction(`将以${isElevated.value ? '降权' : '管理员'}身份重启燧岚工具箱，当前窗口会关闭。是否继续？`, '重启'))
     return
   try {
     const result = await rpc.invoke('service.restartElevated', { asAdmin: !isElevated.value })

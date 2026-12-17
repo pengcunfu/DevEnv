@@ -5,7 +5,7 @@
 
 ## 项目
 
-**DevEnv**（显示名「燧岚开发盒子」）：.NET 10 + WPF 薄宿主 + Vue 3 单页界面，主窗口由一个 WebView2 承载 SPA；熔岩翻译与 AI 助手是独立 WebView2 窗口；截图 / OCR / 取色 / 语音浮层保持原生。解决方案是 `DevEnv.sln`。
+**DevEnv**（显示名「燧岚工具箱」）：.NET 10 + WPF 薄宿主 + Vue 3 单页界面，主窗口由一个 WebView2 承载 SPA；熔岩翻译与 AI 助手是独立 WebView2 窗口；截图 / OCR / 取色 / 语音浮层保持原生。解决方案是 `DevEnv.sln`。
 
 - `DevEnv/`：WPF 薄宿主（托盘、热键、剪贴板监视、翻译窗、原生浮层、可选组件、自更新）。程序集 / 进程 / 产物名是 `DevEnv`
 - `DevEnv.Core/`：服务层，持久化与各模块业务编排，界面进程内直调，无 HTTP
@@ -51,7 +51,7 @@ make deploy-web  # 构建并部署官网（本机执行，不走 CI）
 2. **`Makefile` 保持纯 ASCII**：`LC_ALL=C grep -c '[^ -~\t]' Makefile` 必须为 `0`，中文写进脚本或文档。
 3. **版本号三处同改**：`VERSION`、`DevEnv/DevEnv.csproj`（`Version` / `AssemblyVersion` / `FileVersion` / `InformationalVersion`）、`CHANGELOG.md`；改完跑 `make verify`。
 4. **构建产物留在各项目目录**（`bin/`、`obj/`），不重定向也不入库；`DevEnv.Core/LavaEnv/Resources/tools/7zr.exe` 是故意入库的例外。不保留 `global.json`，根 `Directory.Build.props` 只放跨项目构建开关。
-5. **品牌**：显示名「燧岚开发盒子」，程序集 / 进程 / 产物为 `DevEnv`（代码里用 `HostIdentity`，不写字面量）；命名空间 `DevEnv.Host` / `DevEnv.Core`；安装目录 `%LOCALAPPDATA%\Programs\DevEnv`；旧 DevBox 与 `%LOCALAPPDATA%` 数据启动时迁入新目录。
+5. **品牌**：显示名「燧岚工具箱」，程序集 / 进程 / 产物为 `DevEnv`（代码里用 `HostIdentity`，不写字面量）；命名空间 `DevEnv.Host` / `DevEnv.Core`；安装目录 `%LOCALAPPDATA%\Programs\DevEnv`；旧 DevBox 与 `%LOCALAPPDATA%` 数据启动时迁入新目录。
 6. **数据目录**：用户数据在 `文档\FNSoftware\DevEnv\`，缓存与日志在 `AppData\`；不要写 `%LOCALAPPDATA%\DevEnv` 或 `%LOCALAPPDATA%\SigXor`；`文档\FNSoftware\SigXor` 是既有例外。
 7. **全局热键跟随宿主生命周期**：主窗句柄就绪后注册，关闭时释放，句柄重建时 `Rebind`。
 8. **界面结构**：工具、设置、关于、剪贴板、预览全部走 SPA 路由，不恢复任何 WPF 启动器 / 工具窗 / 设置窗 / 关于窗 / 剪贴板窗；翻译与 AI 助手是仅有的独立窗口；截图 / OCR / 取色 / 语音浮层保持原生。

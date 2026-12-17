@@ -943,7 +943,7 @@ onBeforeUnmount(() => {
           <component :is="'style'">{{ `@font-face { font-family: 'PreviewFont'; src: url('${data.fileUrl}'); }` }}</component>
           <div class="font-sample" :style="{ fontFamily: 'PreviewFont' }">
             <div class="font-large">永 Aa 123</div>
-            <div class="font-text">The quick brown fox jumps over the lazy dog. 燧岚开发盒子文件预览。</div>
+            <div class="font-text">The quick brown fox jumps over the lazy dog. 燧岚工具箱文件预览。</div>
           </div>
         </div>
 

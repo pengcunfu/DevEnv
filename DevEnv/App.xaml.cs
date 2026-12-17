@@ -250,16 +250,21 @@ public partial class App : System.Windows.Application
 
         // 启动时不显示任何窗口，只驻留托盘。主窗口 = 启动器（预热后挂到
         // Application.MainWindow）；热键挂在专用隐藏 HWND 上，功能页一律走工具窗。
-        // 开发模式不注册全局热键（不建热键宿主，剪贴板监视自建消息窗口）。
+        // 开发模式不参与单实例，也不监听正式实例的唤醒事件与文件转发管道；
+        // 没有正式实例在运行时照常注册全局热键，否则 make run 调试时语音键 / 截图键 /
+        // 快捷键全部无反应。与正式版并存时跳过注册，连剪贴板监视也自建消息窗口。
         if (!DevMode.IsEnabled)
         {
-            EnsureHotkeyHost();
-            StartupTrace.Mark("hotkey host");
             SingleInstance.StartActivateListener(Dispatcher, ShowMainWindow);
             SingleInstance.StartFileListener(Dispatcher, paths => _sigXor?.ShowPreviewForPaths(paths));
         }
+        if (DevMode.ShouldRegisterHotkeys())
+        {
+            EnsureHotkeyHost();
+            StartupTrace.Mark("hotkey host");
+        }
 
-        _tray = new TrayIconHost("燧岚开发盒子", LoadAppIcon());
+        _tray = new TrayIconHost("燧岚工具箱", LoadAppIcon());
         StartupTrace.Mark("tray icon");
         // 托盘事件在 WinForms 消息循环里触发，统一经 Dispatcher 回 UI 线程
         // 单击托盘 / 「显示主窗口」= 打开启动器（主窗口）
@@ -299,10 +304,10 @@ public partial class App : System.Windows.Application
             new Action(() => _ = PrewarmAndOpenWebShellAsync(startPage)),
             System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
-        // 开始菜单同时保留「燧岚开发盒子」与「DevEnv」两个入口，
+        // 开始菜单同时保留「燧岚工具箱」与「DevEnv」两个入口，
         // 按显示名或程序名搜索都能命中；调试运行（dotnet.exe）会自动跳过。
         Dispatcher.BeginInvoke(
-            new Action(() => CoreServices.StartMenu.EnsureSelfShortcuts("燧岚开发盒子")),
+            new Action(() => CoreServices.StartMenu.EnsureSelfShortcuts("燧岚工具箱")),
             System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
         StartupTrace.Mark("startup complete");
@@ -1068,7 +1073,7 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show($"无法重启: {ex.Message}", "燧岚开发盒子", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Windows.MessageBox.Show($"无法重启: {ex.Message}", "燧岚工具箱", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

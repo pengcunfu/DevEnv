@@ -11,7 +11,7 @@ const version = __APP_VERSION__
         <div class="footer-logo">
           <img src="/logo.svg" alt="" width="34" height="34" />
           <div>
-            <strong>燧岚开发盒子</strong>
+            <strong>燧岚工具箱</strong>
             <span>v{{ version }}</span>
           </div>
         </div>

@@ -37,6 +37,7 @@ public sealed class VoiceInputService : IDisposable
     private bool _missingModelNotified;
     private bool _releasedForIdle;
     private bool _wakingFromIdle;
+    private bool _pendingToggleStart;
     private int _wakeToken;
     private long _lastShortcutDownTick;
     private bool _disposed;
@@ -114,6 +115,7 @@ public sealed class VoiceInputService : IDisposable
             bool initialized = await _recognizer.InitializeAsync();
             if (!initialized)
             {
+                _pendingToggleStart = false;
                 _recognizer.Dispose();
                 _recognizer = null;
                 SetStatus(false, false, "初始化失败");
@@ -130,10 +132,17 @@ public sealed class VoiceInputService : IDisposable
             SetStatus(false, false, $"就绪（{shortcut}）");
             DebugLog($"服务启动，快捷键 {shortcut}");
             if (notify) Notify("语音服务已启动", $"使用{shortcut}进行语音输入。");
+            if (_pendingToggleStart)
+            {
+                // 加载期间已经松开的单击：引擎就绪后按单击切换语义直接开始录音。
+                _pendingToggleStart = false;
+                StartRecording(RecordingTrigger.KeyboardToggle);
+            }
             return true;
         }
         catch (Exception ex)
         {
+            _pendingToggleStart = false;
             _recognizer?.Dispose();
             _recognizer = null;
             SetStatus(false, false, "启动失败");
@@ -177,6 +186,7 @@ public sealed class VoiceInputService : IDisposable
         _holdTriggered = false;
         _releasedForIdle = false;
         _wakingFromIdle = false;
+        _pendingToggleStart = false;
 
         if (!_isRunning && !_isRecording && !_isProcessing)
         {
@@ -237,6 +247,7 @@ public sealed class VoiceInputService : IDisposable
                 _lastShortcutDownTick = Environment.TickCount64;
                 _shortcutChordUsed = false;
                 _holdTriggered = false;
+                _pendingToggleStart = false;
                 _missingModelNotified = false;
                 try { _text.CaptureTargetWindow(); } catch { }
                 if (!_wakingFromIdle)
@@ -282,6 +293,7 @@ public sealed class VoiceInputService : IDisposable
         _lastShortcutDownTick = Environment.TickCount64;
         _shortcutChordUsed = false;
         _holdTriggered = false;
+        _pendingToggleStart = false;
         _text.CaptureTargetWindow();
         RestartIdleTimer();
         _holdTimer.Stop();
@@ -329,6 +341,12 @@ public sealed class VoiceInputService : IDisposable
         else if (!_isRecording && !_isProcessing && _isRunning)
         {
             StartRecording(RecordingTrigger.KeyboardToggle);
+        }
+        else if (!_isRecording && !_isProcessing && (_wakingFromIdle || _starting))
+        {
+            // 引擎还在加载（启动中或空闲唤醒中）就松开了：记下这次单击，
+            // 加载完成后按单击切换语义直接开始录音，不让第一次按键白按。
+            _pendingToggleStart = true;
         }
 
         RestartIdleTimer();

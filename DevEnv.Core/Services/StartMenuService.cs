@@ -5,12 +5,15 @@ namespace DevEnv.Core.Services;
 
 /// <summary>
 /// Windows 开始菜单：读取用户与公共 Programs 目录，并为启动器应用维护
-/// 「开始菜单\程序\燧岚开发盒子」下的托管快捷方式。
+/// 「开始菜单\程序\燧岚工具箱」下的托管快捷方式。
 /// </summary>
 public sealed class StartMenuService
 {
     /// <summary>我们创建的快捷方式所在的一级目录名，同时用于把它从开始菜单页里排除。</summary>
-    public const string ManagedFolderName = "燧岚开发盒子";
+    public const string ManagedFolderName = "燧岚工具箱";
+
+    /// <summary>历史托管目录名；启动时迁入新目录，并从开始菜单页排除。</summary>
+    private static readonly string[] LegacyManagedFolderNames = ["燧岚开发盒子"];
 
     private static readonly TimeSpan CacheLifetime = TimeSpan.FromMinutes(5);
 
@@ -23,9 +26,10 @@ public sealed class StartMenuService
     public StartMenuService()
     {
         ManagedFolderPath = Path.Combine(GetProgramsRoot(user: true), ManagedFolderName);
+        MigrateLegacyManagedFolder();
     }
 
-    /// <summary>托管快捷方式目录：%APPDATA%\Microsoft\Windows\Start Menu\Programs\燧岚开发盒子。</summary>
+    /// <summary>托管快捷方式目录：%APPDATA%\Microsoft\Windows\Start Menu\Programs\燧岚工具箱。</summary>
     public string ManagedFolderPath { get; }
 
     /// <summary>最近一次读取 / 写入失败的原因；成功时为空。</summary>
@@ -52,6 +56,50 @@ public sealed class StartMenuService
         new(GetProgramsRoot(user: false), IsUserRoot: false),
         new(GetProgramsRoot(user: true), IsUserRoot: true),
     ];
+
+    /// <summary>
+    /// 把旧显示名目录里的托管快捷方式迁到「燧岚工具箱」。
+    /// 新目录已存在时合并文件；冲突文件名保留新目录里的。
+    /// 旧显示名的程序入口快捷方式由 <see cref="EnsureSelfShortcuts"/> 用新名字重建。
+    /// </summary>
+    private void MigrateLegacyManagedFolder()
+    {
+        var programs = GetProgramsRoot(user: true);
+        foreach (var legacyName in LegacyManagedFolderNames)
+        {
+            var legacyPath = Path.Combine(programs, legacyName);
+            if (!Directory.Exists(legacyPath))
+                continue;
+
+            try
+            {
+                if (!Directory.Exists(ManagedFolderPath))
+                {
+                    Directory.Move(legacyPath, ManagedFolderPath);
+                }
+                else
+                {
+                    foreach (var file in Directory.EnumerateFiles(legacyPath))
+                    {
+                        var dest = Path.Combine(ManagedFolderPath, Path.GetFileName(file));
+                        if (!File.Exists(dest))
+                            File.Move(file, dest);
+                    }
+
+                    if (!Directory.EnumerateFileSystemEntries(legacyPath).Any())
+                        Directory.Delete(legacyPath);
+                }
+
+                var oldEntry = Path.Combine(ManagedFolderPath, legacyName + ".lnk");
+                if (File.Exists(oldEntry))
+                    File.Delete(oldEntry);
+            }
+            catch
+            {
+                // 迁移失败不影响启动；旧目录仍会从开始菜单页排除
+            }
+        }
+    }
 
     /// <summary>
     /// 读取开始菜单条目并补齐目标与图标。默认使用 5 分钟缓存；
@@ -84,6 +132,7 @@ public sealed class StartMenuService
         }
 
         var excluded = new List<string>(["Startup"]);
+        excluded.AddRange(LegacyManagedFolderNames);
         var items = StartMenuIndex.Build(DefaultRoots(), ManagedFolderName, excluded);
         ResolveTargets(items);
         _items = items;
@@ -207,7 +256,7 @@ public sealed class StartMenuService
     }
 
     /// <summary>
-    /// 确保开始菜单里同时有「燧岚开发盒子」与「DevEnv」两个程序入口，
+    /// 确保开始菜单里同时有「燧岚工具箱」与「DevEnv」两个程序入口，
     /// 让用户按显示名或程序名搜索都能命中。只对已发布的 DevEnv.exe 生效，
     /// `dotnet run` 调试时 ProcessPath 是 dotnet.exe，直接跳过。
     /// </summary>

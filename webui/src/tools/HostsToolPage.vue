@@ -41,7 +41,7 @@ async function save() {
 }
 
 async function restartElevated() {
-  if (!await confirmAction('将以管理员身份重启燧岚开发盒子，当前窗口会关闭。是否继续？'))
+  if (!await confirmAction('将以管理员身份重启燧岚工具箱，当前窗口会关闭。是否继续？'))
     return
   try {
     const result = await rpc.invoke('app.restartElevated')

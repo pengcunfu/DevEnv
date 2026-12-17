@@ -25,7 +25,7 @@ const neighbors = computed(() => getPrevNext(route.path))
 const editUrl = computed(() => (doc.value ? `${editBase}${doc.value.file}` : ''))
 const groupPath = computed(() => (doc.value ? getGroupEntryPath(doc.value.group) : undefined))
 
-const seoDescription = computed(() => doc.value?.description || '燧岚开发盒子使用文档。')
+const seoDescription = computed(() => doc.value?.description || '燧岚工具箱使用文档。')
 
 const jsonLd = computed(() => {
   const entry = doc.value
@@ -56,7 +56,7 @@ const jsonLd = computed(() => {
 })
 
 useSeo({
-  title: computed(() => (doc.value ? `${doc.value.title} · 燧岚开发盒子文档` : '文档 · 燧岚开发盒子')),
+  title: computed(() => (doc.value ? `${doc.value.title} · 燧岚工具箱文档` : '文档 · 燧岚工具箱')),
   description: seoDescription,
   path: computed(() => route.path),
   type: 'article',

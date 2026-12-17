@@ -5,8 +5,8 @@ import ToolPage from '@/components/tools/ToolPage.vue'
 import { rpc } from '@/bridge/rpc'
 import type { DiffLine } from '@/bridge/contracts'
 
-const left = ref('燧岚开发盒子 1.2.0\n支持表格视图\n支持卡片视图\n主题跟随系统')
-const right = ref('燧岚开发盒子 1.3.0\n支持表格视图\n支持列表视图\n主题跟随系统\n新增文本对比工具')
+const left = ref('燧岚工具箱 1.2.0\n支持表格视图\n支持卡片视图\n主题跟随系统')
+const right = ref('燧岚工具箱 1.3.0\n支持表格视图\n支持列表视图\n主题跟随系统\n新增文本对比工具')
 const ignoreCase = ref(false)
 const ignoreWhitespace = ref(false)
 const lines = ref<DiffLine[]>([])

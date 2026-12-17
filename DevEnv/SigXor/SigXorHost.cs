@@ -146,7 +146,7 @@ public sealed class SigXorHost : IDisposable
     /// <summary>保存快捷键后重新挂一次低级钩子，确保新的单键绑定立即生效。</summary>
     public void ReinstallHotkeyHook()
     {
-        if (!DevMode.IsEnabled)
+        if (DevMode.ShouldRegisterHotkeys())
             _hotkeys?.Reinstall();
     }
 
@@ -190,8 +190,9 @@ public sealed class SigXorHost : IDisposable
         _screenshotService = new ScreenshotService(_settings, _hotkeyRouter, _screens, _dispatcher);
         _screenshotService.NotificationRequested += (title, message) => NotificationRequested?.Invoke(title, message);
 
-        // 开发模式不注册全局热键（低级键盘钩子），避免与正式版抢空格预览 / 截图 / 语音键
-        if (!DevMode.IsEnabled)
+        // 开发模式在没有正式实例运行时仍注册低级键盘钩子（语音键 / 截图 / 空格预览），
+        // 只有与正式版并存时才跳过，避免两个实例同时响应。
+        if (DevMode.ShouldRegisterHotkeys())
         {
             _hotkeys.Install();
             StartHotkeyWatchdog();
@@ -310,7 +311,7 @@ public sealed class SigXorHost : IDisposable
             bool hasUpdate = await updater.CheckForUpdatesAsync();
             if (!hasUpdate) return; // 已是最新
 
-            NotificationRequested?.Invoke("燧岚开发盒子有可用更新",
+            NotificationRequested?.Invoke("燧岚工具箱有可用更新",
                 $"新版本 v{updater.PendingVersion} 已发布（当前 v{updater.CurrentVersion}），点击此提示可查看。");
         }
         catch

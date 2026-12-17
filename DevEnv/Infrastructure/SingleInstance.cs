@@ -13,7 +13,7 @@ internal static class SingleInstance
     /// <summary>
     /// 文件参数转发用的命名管道名。
     /// 二次启动时把要预览的文件路径写进管道，主实例读到后弹预览浮窗
-    /// （「用燧岚开发盒子打开文件」与资源管理器里的文件关联都靠它）。
+    /// （「用燧岚工具箱打开文件」与资源管理器里的文件关联都靠它）。
     /// </summary>
     private const string FilePipeName = @"Local\FNSoftware.DevEnv.FilePipe";
 
@@ -48,6 +48,28 @@ internal static class SingleInstance
         _mutex.Dispose();
         _mutex = null;
         return false;
+    }
+
+    /// <summary>
+    /// 是否有正式实例正在运行（持有单实例互斥锁）。开发模式用它判断要不要注册
+    /// 全局热键：没有正式实例时可以正常注册，和正式版并存时让出热键避免两边同时响应。
+    /// </summary>
+    public static bool IsPrimaryRunning()
+    {
+        try
+        {
+            using var existing = Mutex.OpenExisting(MutexName);
+            return true;
+        }
+        catch (WaitHandleCannotBeOpenedException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // 名称存在但当前权限打不开，保守视为正式实例已在运行
+            return true;
+        }
     }
 
     /// <summary>

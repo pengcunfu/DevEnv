@@ -17,7 +17,7 @@ env:
   NODE_VERSION: '24'
   CSPROJ: DevEnv/DevEnv.csproj
   APP_ID: DevEnv
-  PRODUCT_NAME: 燧岚开发盒子
+  PRODUCT_NAME: 燧岚工具箱
   ARTIFACT_NAME: DevEnv
   COMPANY_NAME: 燧岚
   RUNTIME: win-x64

@@ -2,7 +2,7 @@
 import { useHead } from '@unhead/vue'
 
 useHead({
-  title: '页面不存在 · 燧岚开发盒子',
+  title: '页面不存在 · 燧岚工具箱',
   meta: [{ name: 'robots', content: 'noindex' }],
 })
 </script>

@@ -7,7 +7,7 @@
    - **安装版（推荐）**：`DevEnv-<ver>-win-x64-setup.exe`，按向导安装到当前用户目录（`%LOCALAPPDATA%\Programs\DevEnv`），无需管理员权限
    - **便携版**：`DevEnv-<ver>-win-x64.zip`，解压到任意可写目录（例如 `D:\Tools\DevEnv`）
 3. 目标机安装 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)（程序不携带运行时；安装程序会检测并提示）
-4. 从开始菜单、桌面快捷方式或解压目录运行 `DevEnv.exe`；开始菜单里同时有「燧岚开发盒子」与「DevEnv」两个入口，按任一名称搜索都能找到
+4. 从开始菜单、桌面快捷方式或解压目录运行 `DevEnv.exe`；开始菜单里同时有「燧岚工具箱」与「DevEnv」两个入口，按任一名称搜索都能找到
 
 > 当前版本 **v2.3.0**：[安装程序](https://github.com/pengcunfu/devenv.cn/releases/download/v2.3.0/DevEnv-2.3.0-win-x64-setup.exe) · [便携包](https://github.com/pengcunfu/devenv.cn/releases/download/v2.3.0/DevEnv-2.3.0-win-x64.zip)。
 
