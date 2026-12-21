@@ -50,7 +50,7 @@ WxImage / WxMusic / WxVideo 三个媒体工具已移除（2.3.x），图片、�
 
 ## 前端构建、嵌入与 bridge
 
-- `webui/` 是 Vue 3 + Vite + TypeScript + Pinia + Element Plus 单页；`make build` 会先构建它，`DevEnv.csproj` 把 `webui/dist` 以 `LogicalName="webui/..."` 嵌入 exe，运行时由 `DevEnv/WebShell/WebUiAssets.cs` 按内容指纹解压到 `文档\FNSoftware\DevEnv\AppData\WebShell\WebUI\{hash}`。
+- `webui/` 是 Vue 3 + Vite + TypeScript + Pinia + Element Plus 单页；`make build` 会先构建它，`DevEnv.csproj` 把 `webui/dist` 以 `LogicalName="webui/..."` 嵌入 exe，运行时由 `DevEnv/WebShell/WebUiAssets.cs` 按内容指纹解压到 `文档\FNSoftware\DevEnv\AppData\WebShell\WebUI\{hash}`。日常 `make run` 不构建 webui：`scripts/run-dev.ps1` 启动 `webui/` 的 Vite 开发服务器（`npm run dev`），通过 `DEVENV_WEBUI_URL` 让宿主加载它并跳过嵌入资源映射，前端改动热更新；`DEVENV_WEBUI_URL` 同时被 `WebShellWindow.BuildUrl` / `IsAppUri` 与 `WebShellBridge.IsTrustedOrigin` 认可为可信来源。
 - 默认入口：从 2.0 起默认启动 Vue 单页壳；`--legacy-shell` 或 `DEVENV_SHELL=legacy` 回退旧 WPF 壳，`--webui` / `DEVENV_SHELL=web` 仍保留为显式强制。单页通过 `DevEnv/WebShell/WebShellBridge.cs` 的 WebMessage JSON-RPC 调用 `DevEnv.Core`，不恢复 HTTP API。
 - 整个进程有两个常驻 WebView2：主窗口承载 SPA，熔岩翻译与 AI 助手两个独立窗承载外站（两者都用 WPF 默认窗口标题栏，标题随站点切换写入 `Title`；站点图标排放内容区顶部一行，国内 / 国际两组只用分隔线隔开、不显示文字标签；关闭窗口只隐藏并保留 WebView 页面（再次打开不重新加载），程序退出时才释放控件）。翻译站点目录在 `DevEnv.Core/Translator/Models/WebTranslateSite.cs` 的 `WebTranslateCatalog`，新增站点必须填 `Group` / `Badge` / `Color`（图标排显示短标识与品牌色圆点，`WebTranslateCatalogTests` 会校验）；两个图标列表共享单选语义。截图 / OCR / 取色 / 语音浮层保持原生。
 - 设置四页签已迁到 Vue：`SettingsPage.vue` + `GeneralTab` / `HotkeysTab` / `VoiceTab` / `ServiceTab`；快捷键用宿主 `HotkeyCaptureService`（临时 `WH_KEYBOARD_LL`，录制期间 `HotkeyCaptureState` 挂起全局热键），服务 / 模型 / 组件操作走 `sigxor.*` bridge，下载与安装用后台任务 + 进度事件。

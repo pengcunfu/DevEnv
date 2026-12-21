@@ -55,9 +55,10 @@ PS ?= $(if $(wildcard C:/Program$(sp)Files/PowerShell/7/pwsh.exe),pwsh,powershel
 # test. `run` is deliberately pinned to Debug; any previous instance of the
 # same configuration is closed by stop-app before either target builds, so
 # Debug and Release builds never lock or kill each other.
-# Day-to-day: edit code, then `make run` - it rebuilds webui, compiles Debug
-# incrementally and launches. Use `make build` / `make test` for the release
-# compile check and the xunit suite.
+# Day-to-day: edit code, then `make run` - it serves webui from the Vite dev
+# server (npm run dev, HMR, no webui build), compiles Debug incrementally and
+# launches. Use `make build` / `make test` for the release compile check and
+# the xunit suite.
 CONFIG ?= Release
 ARGS   ?=
 BUMP_ARGS    ?=
@@ -73,7 +74,7 @@ help:
 	@echo "$(if $(VER),  current version: $(VER),[warn] VERSION file missing)"
 	@echo ""
 	@echo "  make build        Build webui then DevEnv.sln ($(CONFIG))"
-	@echo "  make run          Build and run the WPF host (Debug)"
+	@echo "  make run          Run the WPF host (Debug) against the Vite dev server (npm run dev)"
 	@echo "  make webui        Build the Vue single-page shell (webui/dist)"
 	@echo "  make test         Run the xunit suite (DevEnv.Tests)"
 	@echo "  make publish      Build NSIS setup -> $(RELEASE_DIR)/"
@@ -122,18 +123,17 @@ build: webui stop-app
 	@dotnet build DevEnv.sln -c $(CONFIG) --nologo
 
 # WPF host (Vue shell with one WebView2; translator keeps a second WebView2).
-# One step: `dotnet run` builds incrementally and launches, so `make build` is
-# not a prerequisite. `--no-build` is deliberately omitted - it is what made
-# run depend on a prior build.
-# Pinned to Debug: Release is reserved for `make build` / `make test` /
-# packaging. Only a previous Debug instance is stopped first, so a running
-# Release build is left untouched and Debug never locks bin/Release.
-# DEVENV_DEV=1 marks the launch as development mode: the host skips the
-# single-instance mutex (so it can run beside an installed release) and does
-# not register global hotkeys.
+# The SPA is served by the Vite dev server (`npm run dev` in webui/, HMR), not
+# by a per-launch webui build: scripts/run-dev.ps1 starts (or reuses) the dev
+# server, points the host at it with DEVENV_WEBUI_URL and runs `dotnet run`
+# (incremental Debug build). The script also sets DEVENV_DEV=1 (development
+# mode: the host skips the single-instance mutex so it can run beside an
+# installed release). Pinned to Debug: Release is reserved for `make build` /
+# `make test` / packaging. Only a previous Debug instance is stopped first, so
+# a running Release build is left untouched and Debug never locks bin/Release.
 run: STOP_CONFIG := Debug
-run: webui stop-app
-	@DEVENV_DEV=1 dotnet run --project $(CSPROJ) -c Debug
+run: stop-app
+	@$(PS) -NoProfile -ExecutionPolicy Bypass -File scripts/run-dev.ps1
 
 # Unit tests for the service layer. Kept as its own project (not a `dotnet test`
 # over the whole solution) so the WPF host never has to be launched for a

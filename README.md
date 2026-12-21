@@ -118,7 +118,7 @@ git clone https://github.com/pengcunfu/devenv.cn.git
 cd devenv.cn
 
 make build     # 构建 webui 与整个解决方案（Release）
-make run       # 以 Debug 编译并运行主程序
+make run       # 以 Debug 增量编译并运行主程序，界面走 Vite 开发服务器（npm run dev）
 make test      # 运行服务层单元测试
 make verify    # 校验 VERSION / csproj / CHANGELOG 版本一致
 ```

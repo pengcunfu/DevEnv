@@ -8,7 +8,7 @@
 ```bash
 make build                        # 构建全部（Release，= dotnet build DevEnv.sln -c Release）；产物在各项目的 bin/Release
 make webui                        # 构建 Vue 单页壳（首次 npm install，之后 npm run build）
-make run                          # 以 Debug 配置编译并运行主程序（自带增量编译，改完代码直接用它，不必先 make build）
+make run                          # Debug 增量编译并启动主程序，界面走 Vite 开发服务器（npm run dev，热更新，不每次构建 webui）
 make test                         # 跑单元测试（DevEnv.Tests，xunit，Release）
 make verify                       # 校验 VERSION / csproj / CHANGELOG 三处一致
 make publish                      # 构建 NSIS 安装程序 → publish/release/（只保留 setup.exe）
@@ -23,7 +23,7 @@ make deploy-web                   # 官网 / 文档站构建并部署到 Cloudfl
 
 **开发模式**：`make run` 会设置 `DEVENV_DEV=1`（Debug 构建也默认视为开发模式，`DevEnv/Infrastructure/DevMode.cs`）。开发模式不参与单实例互斥，可与已安装的正式版同时运行，二次启动不会唤醒正式版。全局热键由 `DevMode.ShouldRegisterHotkeys()` 判断：没有正式实例在运行时照常注册（语音键、截图键、空格预览与 `RegisterHotKey` 都能用，单独调试不会被禁用）；检测到正式实例持有单实例互斥锁时才跳过注册，避免和正式版同时响应快捷键，此时正式版的快捷键照常可用。快捷键录制与探针的临时钩子不受影响。
 
-**改完代码直接 `make run`，不需要先单独 `make build`**：`make run` 会先构建 `webui`、执行 `scripts/stop-app.ps1` 停掉正在运行的实例，再以 Debug 增量编译并启动主程序，本身就带编译效果。`make build` 固定写入 Release 输出并构建整个解决方案（含测试工程），`make test` 跑单元测试；发布前的 Release 全量编译检查与测试仍用这两个目标，日常开发调试用 `make run` 即可。`stop-app.ps1 -Configuration <Debug|Release>` 只停该配置输出目录（`bin\<Configuration>\`）下的 `DevEnv.exe`（含托盘实例），所以 Debug 与 Release 两个实例可同时运行、互不锁目录；不带 `-Configuration` 时停掉全部实例；脚本以 `--updater` 开头的更新器助手进程会跳过。
+**改完代码直接 `make run`，不需要先单独 `make build`**：`make run` 先执行 `scripts/stop-app.ps1` 停掉正在运行的 Debug 实例，再由 `scripts/run-dev.ps1` 启动（或复用已运行的）Vite 开发服务器（`webui/` 下 `npm run dev`，默认端口 47821，通过 `DEVENV_WEBUI_URL` 告诉宿主加载开发服务器），最后以 Debug 增量编译并启动主程序。前端改动由 Vite 热更新，不再每次启动都构建 `webui/dist`；设置 `DEVENV_WEBUI_URL` 时宿主跳过嵌入资源映射，也不要求先构建 `webui`。脚本在宿主退出时停止本次启动的 Vite 进程；若已在其他终端手动运行 `npm run dev`，会直接复用该服务器。`make build` 固定写入 Release 输出并构建整个解决方案（含测试工程），`make test` 跑单元测试；发布前的 Release 全量编译检查与测试仍用这两个目标，日常开发调试用 `make run` 即可。`stop-app.ps1 -Configuration <Debug|Release>` 只停该配置输出目录（`bin\<Configuration>\`）下的 `DevEnv.exe`（含托盘实例），所以 Debug 与 Release 两个实例可同时运行、互不锁目录；不带 `-Configuration` 时停掉全部实例；脚本以 `--updater` 开头的更新器助手进程会跳过。
 
 ## Makefile
 

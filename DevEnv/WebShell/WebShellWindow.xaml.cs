@@ -405,10 +405,15 @@ public partial class WebShellWindow : Window
                 TaskContinuationOptions.OnlyOnRanToCompletion,
                 TaskScheduler.Default);
 
-            core.SetVirtualHostNameToFolderMapping(
-                AppHost,
-                WebUiAssets.Root,
-                CoreWebView2HostResourceAccessKind.Allow);
+            // 开发模式（DEVENV_WEBUI_URL 指向 Vite dev server）直接加载开发服务器，
+            // 不解压嵌入的 webui/dist，也不再要求先构建 webui。
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DEVENV_WEBUI_URL")))
+            {
+                core.SetVirtualHostNameToFolderMapping(
+                    AppHost,
+                    WebUiAssets.Root,
+                    CoreWebView2HostResourceAccessKind.Allow);
+            }
 
             _initialized = true;
             _browser.Visibility = Visibility.Visible;

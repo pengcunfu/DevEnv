@@ -32,7 +32,7 @@
 ## 常用命令
 
 ```bash
-make run         # Debug 构建并启动（先构建 webui、停旧实例），日常开发用它
+make run         # Debug 增量编译并启动，界面走 Vite 开发服务器（npm run dev，热更新，不每次构建 webui）
 make build       # Release 全量构建整个解决方案
 make webui       # 只构建 Vue 单页
 make test        # 单元测试（Release）
