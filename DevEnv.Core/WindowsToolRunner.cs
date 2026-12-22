@@ -7,7 +7,6 @@ public static class WindowsToolRunner
 {
     public static readonly (string Key, string Name, string Category, string Description)[] Catalog =
     [
-        ("json_formatter", "JSON 格式化器", "实用工具", "格式化或压缩 JSON 文本"),
         ("hosts_editor", "Hosts 文件编辑器", "实用工具", "编辑系统 Hosts 文件（需管理员）"),
         ("image_converter", "图像格式转换器", "实用工具", "批量转换图片格式"),
         ("hash_calculator", "文件哈希计算器", "实用工具", "计算文件或文本哈希"),
@@ -65,9 +64,6 @@ public static class WindowsToolRunner
                 case "display": Execute("desk.cpl"); break;
                 case "sound": Execute("mmsys.cpl"); break;
                 case "uac": Execute("UserAccountControlSettings"); break;
-                case "json_formatter":
-                    HostCallbacks.OnActivateTab?.Invoke("tools/json");
-                    break;
                 case "hosts_editor":
                     HostCallbacks.OnActivateTab?.Invoke("tools/hosts");
                     break;

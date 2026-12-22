@@ -3,7 +3,7 @@ using DevEnv.Core.TextTools.Services;
 
 namespace DevEnv.Tests;
 
-/// <summary>WxNote 文本读写：编码 / BOM / 换行符检测与保存。</summary>
+/// <summary>文本读写：编码 / BOM / 换行符检测与保存。</summary>
 public sealed class NoteTextServiceTests
 {
     private static string TempFile() =>

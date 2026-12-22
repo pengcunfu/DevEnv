@@ -3,7 +3,7 @@ using DevEnv.Core.SigXor;
 
 namespace DevEnv.Core.TextTools.Services;
 
-/// <summary>WxNote 的文本读写：编码 / 换行符检测与按指定编码保存。</summary>
+/// <summary>文本读写：编码 / 换行符检测与按指定编码保存，供文件预览歌词读取与 WiFi 密码导出使用。</summary>
 public sealed record NoteTextDocument(
     bool Ok,
     string? Error,

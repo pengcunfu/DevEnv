@@ -100,14 +100,8 @@ export function handleMockRequest(request: { id: number; method: string; params?
     case 'shell.openLogs':
       return { ok: true, message: '已打开（浏览器模拟）' }
 
-    case 'json.format':
-      return { ok: true, text: String(params.text ?? ''), error: '' }
-
     case 'codec.convert':
       return { ok: true, text: String(params.input ?? ''), error: '' }
-
-    case 'textdiff.compare':
-      return { ok: true, error: '', addedCount: 0, removedCount: 0, lines: [] }
 
     case 'hash.calculate':
       return {
@@ -766,7 +760,7 @@ function item(
 
 function mockCatalog() {
   return {
-    toolCount: 22,
+    toolCount: 21,
     generatedAt: new Date().toISOString(),
     groups: [
       {
@@ -783,24 +777,8 @@ function mockCatalog() {
             ],
           },
           {
-            name: '语音与输入',
-            items: [
-              {
-                id: 'voice-input',
-                title: '语音输入',
-                category: '语音与输入',
-                description: '按住语音键说话，自动转写到光标处',
-                glyph: '',
-                color: '#E11D48',
-                action: 'route',
-                route: '/tools/voice-input',
-              },
-            ],
-          },
-          {
             name: '文本与编码',
             items: [
-              item('json', 'JSON 格式化器', '文本与编码', '格式化与校验 JSON', '#0891B2', 'tool'),
               item('codec', '编码工具箱', '文本与编码', '编解码 / 加解密 / 哈希 / 时间', '#4F46E5', 'tool'),
             ],
           },

@@ -90,6 +90,10 @@ public static class WebShellProbe
                 "((document.querySelector('[data-testid=menu-home]') || {}).textContent || '').trim()"));
             Check("主页菜单存在", homeMenuText == "主页", homeMenuText);
 
+            string voiceMenuText = Unwrap(await window.ExecuteScriptAsync(
+                "((document.querySelector('[data-testid=menu-voice-input]') || {}).textContent || '').trim()"));
+            Check("语音输入菜单存在", voiceMenuText == "语音输入", voiceMenuText);
+
             await window.ExecuteScriptAsync("window.__devenvSetRoute && window.__devenvSetRoute('/');");
             await Task.Delay(1200);
             string monitorPageJson = Unwrap(await window.ExecuteScriptAsync(
@@ -352,9 +356,9 @@ public static class WebShellProbe
                             {
                                 string id = item.GetProperty("id").GetString() ?? "";
                                 string action = item.GetProperty("action").GetString() ?? "";
-                                if (id == "json" && action == "route"
+                                if (id == "codec" && action == "route"
                                     && item.TryGetProperty("route", out JsonElement route)
-                                    && route.GetString() == "/tools/json")
+                                    && route.GetString() == "/tools/codec")
                                     migratedRoute = true;
                                 if (id == "arp-guard" && action == "route")
                                     fullCoverage = true;
@@ -493,9 +497,7 @@ public static class WebShellProbe
             {
                 (string Route, string TestId)[] toolPages =
                 [
-                    ("/tools/json", "tool-json"),
                     ("/tools/codec", "tool-codec"),
-                    ("/tools/text-diff", "tool-text-diff"),
                     ("/tools/hash", "tool-hash"),
                     ("/tools/color", "tool-color"),
                     ("/tools/sysinfo", "tool-sysinfo"),
@@ -515,7 +517,6 @@ public static class WebShellProbe
                     ("/tools/net-repair", "tool-net-repair"),
                     ("/tools/arp-guard", "tool-arp-guard"),
                     ("/tools/wifi-password", "wifi-password-page"),
-                    ("/tools/wx-note", "wx-note-page"),
                     ("/tools/voice-input", "tool-voice-input"),
                     ("/clipboard", "clipboard-page"),
                 ];
@@ -552,9 +553,7 @@ public static class WebShellProbe
                     window.__probeTools = null;
                     (async () => {
                       const r = {};
-                      r.json = await window.__devenvInvoke('json.format', { text: '{"a":1}', minify: false });
                       r.codec = await window.__devenvInvoke('codec.convert', { kind: 'base64', operation: 'encode', input: 'hello' });
-                      r.diff = await window.__devenvInvoke('textdiff.compare', { left: 'a\nb', right: 'a\nc', ignoreCase: false, ignoreWhitespace: false });
                       r.hash = await window.__devenvInvoke('hash.calculate', { algorithm: 'SHA256', text: 'hello' });
                       r.color = await window.__devenvInvoke('color.convert', { hex: '#3B82F6' });
                       r.sysinfo = await window.__devenvInvoke('sysinfo.get');
@@ -615,11 +614,8 @@ public static class WebShellProbe
                     && value.TryGetProperty("ok", out JsonElement ok)
                     && ok.ValueKind == JsonValueKind.True;
 
-                Check("JSON 格式化", JsonOk("json"));
                 Check("Base64 编码", JsonOk("codec")
                     && root.GetProperty("codec").GetProperty("text").GetString() == "aGVsbG8=");
-                Check("文本对比", JsonOk("diff")
-                    && root.GetProperty("diff").GetProperty("lines").GetArrayLength() > 0);
                 Check("文本哈希", JsonOk("hash")
                     && root.GetProperty("hash").GetProperty("hash").GetString()?.Length == 64);
                 Check("颜色转换", JsonOk("color")
@@ -756,50 +752,6 @@ public static class WebShellProbe
                             break;
                     }
                     Check("文本保存", File.ReadAllText(previewFile) == savedText);
-
-                    string noteFile = Path.Combine(
-                        Path.GetTempPath(),
-                        "devenv-note-probe-" + Guid.NewGuid().ToString("N") + ".txt");
-                    File.WriteAllText(noteFile, "note-probe");
-                    try
-                    {
-                        string noteScript = """
-                            window.__probeNote = null;
-                            (async () => {
-                              const read = await window.__devenvInvoke('text.read', { path: __PATH__ });
-                              const write = await window.__devenvInvoke('text.write', {
-                                path: __PATH__, text: 'note-saved', encoding: 'UTF-8', lineEnding: 'LF'
-                              });
-                              window.__probeNote = { read, write };
-                            })().catch(e => window.__probeNote = { error: String(e) });
-                            """.Replace("__PATH__", JsonSerializer.Serialize(noteFile));
-                        await window.ExecuteScriptAsync(noteScript);
-                        for (var attempt = 0; attempt < 20; attempt++)
-                        {
-                            await Task.Delay(100);
-                            string pending = Unwrap(await window.ExecuteScriptAsync(
-                                "JSON.stringify(window.__probeNote || null)"));
-                            if (pending != "null")
-                                break;
-                        }
-                        string noteJson = Unwrap(await window.ExecuteScriptAsync(
-                            "JSON.stringify(window.__probeNote || null)"));
-                        using (JsonDocument note = JsonDocument.Parse(noteJson))
-                        {
-                            JsonElement noteRoot = note.RootElement;
-                            bool noteOk = noteRoot.ValueKind == JsonValueKind.Object
-                                && noteRoot.TryGetProperty("read", out JsonElement readElement)
-                                && readElement.GetProperty("ok").GetBoolean()
-                                && noteRoot.TryGetProperty("write", out JsonElement writeElement)
-                                && writeElement.GetProperty("ok").GetBoolean()
-                                && File.ReadAllText(noteFile) == "note-saved";
-                            Check("WxNote 文本读写", noteOk, noteJson);
-                        }
-                    }
-                    finally
-                    {
-                        try { File.Delete(noteFile); } catch { /* ignore */ }
-                    }
 
                     string typeDir = Path.Combine(
                         Path.GetTempPath(),

@@ -200,7 +200,7 @@ async function migrateModels() {
         type="info"
         :closable="false"
         show-icon
-        title="语音输入的服务启停、语音键与识别设置已移到「实用工具 → 语音与输入 → 语音输入」。"
+        title="语音输入的服务启停、语音键与识别设置已移到顶部菜单「语音输入」。"
       />
 
       <el-card shadow="never" class="settings-card">

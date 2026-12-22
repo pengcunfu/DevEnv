@@ -23,6 +23,9 @@ const activeGroup = computed(() => {
     : menuGroups.value[0]?.id ?? ''
 })
 
+/** 语音输入是独立一级菜单，直接进入工具页。 */
+const activeVoice = computed(() => route.path === '/tools/voice-input')
+
 /** 开发环境 / 熔岩环境作为一级菜单放在工具菜单之后，当前路由高亮。 */
 const activeWorkspace = computed(() => (route.path === '/devenv' || route.path === '/lava' ? route.path : ''))
 </script>
@@ -51,6 +54,16 @@ const activeWorkspace = computed(() => (route.path === '/devenv' || route.path =
         @click="router.push(`/catalog/${group.id}`)"
       >
         {{ group.title }}
+      </button>
+
+      <button
+        class="menu-title"
+        :class="{ active: activeVoice }"
+        type="button"
+        data-testid="menu-voice-input"
+        @click="router.push('/tools/voice-input')"
+      >
+        语音输入
       </button>
 
       <button

@@ -11,9 +11,7 @@ import ClipboardPage from '@/pages/ClipboardPage.vue'
 const PreviewPage = () => import('@/pages/PreviewPage.vue')
 const ToolCatalogPage = () => import('@/pages/ToolCatalogPage.vue')
 
-const JsonToolPage = () => import('@/tools/JsonToolPage.vue')
 const CodecToolPage = () => import('@/tools/CodecToolPage.vue')
-const TextDiffToolPage = () => import('@/tools/TextDiffToolPage.vue')
 const HashToolPage = () => import('@/tools/HashToolPage.vue')
 const ColorToolPage = () => import('@/tools/ColorToolPage.vue')
 const SysInfoToolPage = () => import('@/tools/SysInfoToolPage.vue')
@@ -29,7 +27,6 @@ const NetworkToolPage = () => import('@/tools/NetworkToolPage.vue')
 const NetworkRepairToolPage = () => import('@/tools/NetworkRepairToolPage.vue')
 const ArpGuardToolPage = () => import('@/tools/ArpGuardToolPage.vue')
 const WifiPasswordToolPage = () => import('@/tools/WifiPasswordToolPage.vue')
-const WxNoteToolPage = () => import('@/tools/WxNoteToolPage.vue')
 const VoiceInputToolPage = () => import('@/tools/VoiceInputToolPage.vue')
 
 const router = createRouter({
@@ -49,9 +46,7 @@ const router = createRouter({
       props: true,
       meta: { title: '工具目录' },
     },
-    { path: '/tools/json', component: JsonToolPage, meta: { title: 'JSON 格式化器' } },
     { path: '/tools/codec', component: CodecToolPage, meta: { title: '编码工具箱' } },
-    { path: '/tools/text-diff', component: TextDiffToolPage, meta: { title: '文本对比' } },
     { path: '/tools/hash', component: HashToolPage, meta: { title: '文件哈希计算器' } },
     { path: '/tools/color', component: ColorToolPage, meta: { title: '颜色工具' } },
     { path: '/tools/sysinfo', component: SysInfoToolPage, meta: { title: '系统信息' } },
@@ -71,7 +66,6 @@ const router = createRouter({
     { path: '/tools/net-repair', component: NetworkRepairToolPage, meta: { title: '断网修复' } },
     { path: '/tools/arp-guard', component: ArpGuardToolPage, meta: { title: 'ARP 防护' } },
     { path: '/tools/wifi-password', component: WifiPasswordToolPage, meta: { title: 'WiFi 密码查看器' } },
-    { path: '/tools/wx-note', component: WxNoteToolPage, meta: { title: 'WxNote 记事本' } },
     { path: '/tools/voice-input', component: VoiceInputToolPage, meta: { title: '语音输入' } },
     { path: '/tools/:id', name: 'tool', component: ToolPlaceholderPage, props: true, meta: { title: '工具' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },

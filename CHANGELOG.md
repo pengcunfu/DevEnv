@@ -4,6 +4,14 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2.3.25] - 2026-12-22
+
+### Changed
+- 语音输入改为顶部独立一级菜单，直接进入 `#/tools/voice-input`；不再放在「实用工具」目录的「语音与输入」分类下，设置页「服务与模型」页签的提示与文档同步更新
+
+### Removed
+- 移除 JSON 格式化器、WxNote 记事本、文本对比三个工具：删除工具目录条目、前端页面与路由、bridge 接口（`json.format` / `textdiff.compare` / `text.encodings` / `text.write`）、系统工具入口与 `DevEnv.Core` 对应服务（`UtilityService.FormatJson`、`TextDiffService`），`--webui-full-check` 同步去掉相关断言
+
 ## [2.3.24] - 2026-12-22
 
 ### Added

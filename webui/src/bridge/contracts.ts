@@ -161,31 +161,10 @@ export interface UpdateStatus {
   error?: string | null
 }
 
-export interface JsonFormatResult {
-  ok: boolean
-  text: string
-  error: string
-}
-
 export interface CodecResult {
   ok: boolean
   text: string
   error: string
-}
-
-export interface DiffLine {
-  kind: 'Same' | 'Added' | 'Removed'
-  oldLine: number
-  newLine: number
-  text: string
-}
-
-export interface TextDiffResult {
-  ok: boolean
-  error: string
-  addedCount: number
-  removedCount: number
-  lines: DiffLine[]
 }
 
 export interface HashResult {
@@ -578,7 +557,6 @@ export interface Api {
   'update.apply': { params: void; result: OperationResult }
   'shell.openUrl': { params: { url: string }; result: OperationResult }
   'shell.openLogs': { params: void; result: OperationResult }
-  'json.format': { params: { text: string; minify: boolean }; result: JsonFormatResult }
   'codec.convert': {
     params: {
       kind: string
@@ -590,10 +568,6 @@ export interface Api {
       useMilliseconds?: boolean
     }
     result: CodecResult
-  }
-  'textdiff.compare': {
-    params: { left: string; right: string; ignoreCase: boolean; ignoreWhitespace: boolean }
-    result: TextDiffResult
   }
   'hash.calculate': {
     params: { algorithm: string; path?: string; text?: string }
@@ -766,12 +740,7 @@ export interface Api {
   'wifi.scan': { params: void; result: WifiScanResult }
   'files.list': { params: { path: string; kind?: string }; result: FileListResult }
   'files.url': { params: { path: string }; result: { ok: boolean; url?: string | null; error?: string } }
-  'text.encodings': { params: void; result: { encodings: string[] } }
   'text.read': { params: { path: string }; result: NoteTextDocument }
-  'text.write': {
-    params: { path: string; text: string; encoding: string; lineEnding: string }
-    result: OperationResult
-  }
   'files.writeText': {
     params: { path: string; text: string; encoding: string; lineEnding: string }
     result: OperationResult

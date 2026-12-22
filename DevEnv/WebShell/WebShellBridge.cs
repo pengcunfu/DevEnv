@@ -25,7 +25,6 @@ using DevEnv.Core.SigXor;
 using DevEnv.Core.SigXor.Markdown;
 using DevEnv.Core.SystemMonitor.Models;
 using DevEnv.Core.SystemInfo.Services;
-using DevEnv.Core.TextTools.Models;
 using DevEnv.Core.TextTools.Services;
 using DevEnv.Core.Wifi.Models;
 using DevEnv.Core.Wifi.Services;
@@ -70,9 +69,7 @@ internal sealed class WebShellBridge : IDisposable
     /// <summary>已迁移到 Vue 的工具 → SPA 路由。迁移一个就加一条。</summary>
     private static readonly Dictionary<string, string> MigratedToolRoutes = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["json"] = "/tools/json",
         ["codec"] = "/tools/codec",
-        ["text-diff"] = "/tools/text-diff",
         ["hash"] = "/tools/hash",
         ["color"] = "/tools/color",
         ["sysinfo"] = "/tools/sysinfo",
@@ -89,7 +86,6 @@ internal sealed class WebShellBridge : IDisposable
         ["speed"] = "/tools/speed",
         ["net-repair"] = "/tools/net-repair",
         ["arp-guard"] = "/tools/arp-guard",
-        ["wx-note"] = "/tools/wx-note",
         ["wifi-password"] = "/tools/wifi-password",
         ["voice-input"] = "/tools/voice-input",
     };
@@ -97,7 +93,6 @@ internal sealed class WebShellBridge : IDisposable
     /// <summary>系统工具菜单里已经能直接进 Vue 页面的 key。</summary>
     private static readonly Dictionary<string, string> MigratedSystemToolRoutes = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["json_formatter"] = "/tools/json",
         ["hosts_editor"] = "/tools/hosts",
         ["hash_calculator"] = "/tools/hash",
         ["image_converter"] = "/tools/image",
@@ -351,16 +346,6 @@ internal sealed class WebShellBridge : IDisposable
                 _ = MigrateModelsAsync();
                 return new OperationDto { Ok = true, Message = "开始迁移旧版模型" };
 
-            case "json.format":
-            {
-                string text = GetString(parameters, "text") ?? "";
-                bool minify = GetBool(parameters, "minify");
-                OperationResult result = CoreServices.Utility.FormatJson(text, minify);
-                return result.Ok
-                    ? new { ok = true, text = result.Message ?? "", error = "" }
-                    : new { ok = false, text = "", error = result.DisplayMessage };
-            }
-
             case "codec.convert":
             {
                 string kind = (GetString(parameters, "kind") ?? "").ToLowerInvariant();
@@ -405,30 +390,6 @@ internal sealed class WebShellBridge : IDisposable
                 };
 
                 return new { ok = result.Ok, text = result.Text, error = result.Error };
-            }
-
-            case "textdiff.compare":
-            {
-                TextDiffResult result = new TextDiffService().Compare(
-                    GetString(parameters, "left"),
-                    GetString(parameters, "right"),
-                    GetBool(parameters, "ignoreCase"),
-                    GetBool(parameters, "ignoreWhitespace"));
-
-                return new
-                {
-                    ok = result.Ok,
-                    error = result.Error,
-                    addedCount = result.AddedCount,
-                    removedCount = result.RemovedCount,
-                    lines = result.Lines.Select(line => new
-                    {
-                        kind = line.Kind.ToString(),
-                        oldLine = line.OldLineNumber,
-                        newLine = line.NewLineNumber,
-                        text = line.Text,
-                    }),
-                };
             }
 
             case "hash.calculate":
@@ -1297,16 +1258,12 @@ internal sealed class WebShellBridge : IDisposable
                 };
             }
 
-            case "text.encodings":
-                return new { encodings = NoteTextService.EncodingNames };
-
             case "text.read":
             {
                 string path = GetString(parameters, "path") ?? "";
                 return NoteTextService.Read(path);
             }
 
-            case "text.write":
             case "files.writeText":
             {
                 string path = GetString(parameters, "path") ?? "";

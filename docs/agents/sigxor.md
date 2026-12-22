@@ -22,7 +22,7 @@
 - SigXor 的数据目录仍是 `文档\FNSoftware\SigXor`（与 DevEnv 的 `文档\FNSoftware\DevEnv` 并存），旧版 SigXor 配置与模型在首次启动时自动迁移。
 - **开机自启只有一个开关**：DevEnv「设置 → 常规」里的 `SelfStarting`（data.json）是唯一事实来源，落盘到注册表 `HKCU\...\Run`。SigXor 的设置页里**不再有**同名勾选框（已并入宿主设置对话框），需要改自启就去宿主的「常规」页签。
 - **设置全部在 Vue 设置页**：`webui/src/pages/SettingsPage.vue` 的平铺三页签「常规」「快捷键」「服务与模型」，数据经 bridge 的 `settings.*` / `sigxor.settings.*` / `sigxor.service.*` / `sigxor.component.*` / `sigxor.model.*` 读写。旧 WPF 设置窗、`SettingsDialogHost`、`HotkeysSettingsView` 与 SigXor 的三个设置视图已删除，不要再恢复。**「关于与帮助」是 SPA 的 `#/about` 路由**，从顶部菜单「帮助」进入。主窗口顶部菜单与状态栏都在 Vue 里（`MenuBar.vue` / `StatusBar.vue`），不要再造 WPF 菜单 / 设置框。
-- **语音输入界面在「实用工具 → 语音与输入 → 语音输入」工具页**（`webui/src/tools/VoiceInputToolPage.vue`，路由 `#/tools/voice-input`）：原设置页的语音引擎 / 语言 / 行为 / 长按阈值 / 输入延迟、语音输入键选择、语音服务状态与启停都合并到这里，不要再恢复设置里的「语音与截屏」页签、`VoiceTab.vue` 或 `ServiceTab` 的语音服务卡片。
+- **语音输入界面是顶部菜单「语音输入」工具页**（`webui/src/tools/VoiceInputToolPage.vue`，路由 `#/tools/voice-input`，不再放在实用工具目录里）：原设置页的语音引擎 / 语言 / 行为 / 长按阈值 / 输入延迟、语音输入键选择、语音服务状态与启停都合并到这里，不要再恢复设置里的「语音与截屏」页签、`VoiceTab.vue` 或 `ServiceTab` 的语音服务卡片。
 - **快捷键统一在「设置 → 快捷键」**：显示主窗口 / 熔岩剪贴板 / 熔岩翻译 / AI 助手由 `GlobalHotkeys` 通过 `RegisterHotKey` 注册（`data.json` 的 `Config.ShowWindowHotkey` / `Config.ClipboardHotkey` / `Config.TranslatorHotkey` / `Config.AiChatHotkey`，默认 `Ctrl+Alt+D` / `Ctrl+Space` / `Alt+Space` / `Ctrl+Alt+I`）；`Ctrl+Space` 显示主窗口并切到 `#/clipboard`，`Alt+Space` 唤起独立翻译窗 `Windows/TranslatorWindow`，`Ctrl+Alt+I` 唤起独立 AI 助手窗 `Windows/AiChatWindow`（带 Win 修饰且被系统占用时用低级键盘钩子兜底）；语音输入键在「语音输入」工具页修改，截屏组合与文件预览打开 / 关闭键在「设置 → 快捷键」页修改。全局组合键用 `HotkeyRecorderBox` 录制，录制期间 `HotkeyCaptureState` 会挂起 `GlobalHotkeys`；常规页保存走 `SettingsService.SaveGeneral`，快捷键页走 `SaveHotkeys`，两者不得互相覆盖。
 
 ## 全局键盘钩子

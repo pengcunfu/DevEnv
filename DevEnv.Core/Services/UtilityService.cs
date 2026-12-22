@@ -1,32 +1,15 @@
 using System.Text;
-using System.Text.Json;
 using DevEnv.Core.Models;
 using DevEnv.Core.LavaEnv.Services;
 
 namespace DevEnv.Core.Services;
 
-/// <summary>实用小工具：JSON 格式化、哈希计算、Hosts 编辑、图像格式转换。</summary>
+/// <summary>实用小工具：哈希计算、Hosts 编辑、图像格式转换。</summary>
 public sealed class UtilityService
 {
     public static string HostsPath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.System),
         "drivers", "etc", "hosts");
-
-    public OperationResult FormatJson(string text, bool minify)
-    {
-        try
-        {
-            using var parsed = JsonDocument.Parse(string.IsNullOrWhiteSpace(text) ? "{}" : text);
-            var result = minify
-                ? JsonSerializer.Serialize(parsed.RootElement)
-                : JsonSerializer.Serialize(parsed.RootElement, new JsonSerializerOptions { WriteIndented = true });
-            return OperationResult.Success(result);
-        }
-        catch (Exception ex)
-        {
-            return OperationResult.Fail(ex.Message);
-        }
-    }
 
     /// <summary>计算文件或文本哈希；返回 (操作结果, 哈希详情)。</summary>
     public async Task<(OperationResult Result, HashResultView? Hash)> CalculateHashAsync(
