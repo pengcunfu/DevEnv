@@ -91,6 +91,7 @@ internal sealed class WebShellBridge : IDisposable
         ["arp-guard"] = "/tools/arp-guard",
         ["wx-note"] = "/tools/wx-note",
         ["wifi-password"] = "/tools/wifi-password",
+        ["voice-input"] = "/tools/voice-input",
     };
 
     /// <summary>系统工具菜单里已经能直接进 Vue 页面的 key。</summary>

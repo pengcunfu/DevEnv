@@ -237,10 +237,6 @@ public static class WebShellProbe
             Check("快捷键页渲染", bool.Parse(Unwrap(await window.ExecuteScriptAsync(
                 "document.querySelector('[data-testid=settings-hotkeys-tab]') !== null"))));
 
-            Check("切到「语音与截屏」页签", await ClickTabAsync(window, "语音与截屏"));
-            Check("语音页渲染", bool.Parse(Unwrap(await window.ExecuteScriptAsync(
-                "document.querySelector('[data-testid=settings-voice-tab]') !== null"))));
-
             Check("切到「服务与模型」页签", await ClickTabAsync(window, "服务与模型"));
             Check("服务页渲染", bool.Parse(Unwrap(await window.ExecuteScriptAsync(
                 "document.querySelector('[data-testid=settings-service-tab]') !== null"))));
@@ -520,6 +516,7 @@ public static class WebShellProbe
                     ("/tools/arp-guard", "tool-arp-guard"),
                     ("/tools/wifi-password", "wifi-password-page"),
                     ("/tools/wx-note", "wx-note-page"),
+                    ("/tools/voice-input", "tool-voice-input"),
                     ("/clipboard", "clipboard-page"),
                 ];
                 foreach ((string route, string testId) in toolPages)
@@ -537,6 +534,19 @@ public static class WebShellProbe
                     }
                     Check($"工具页 {testId}", visible);
                 }
+
+                await window.ExecuteScriptAsync(
+                    "window.__devenvSetRoute && window.__devenvSetRoute('/tools/voice-input');");
+                bool voiceSaveVisible = false;
+                for (var attempt = 0; attempt < 8; attempt++)
+                {
+                    await Task.Delay(250);
+                    voiceSaveVisible = bool.Parse(Unwrap(await window.ExecuteScriptAsync(
+                        "document.querySelector('[data-testid=voice-save]') !== null")));
+                    if (voiceSaveVisible)
+                        break;
+                }
+                Check("语音输入工具页设置表单", voiceSaveVisible);
 
                 const string toolsScriptTemplate = """
                     window.__probeTools = null;

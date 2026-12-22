@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import GeneralTab from '@/components/settings/GeneralTab.vue'
 import HotkeysTab from '@/components/settings/HotkeysTab.vue'
-import VoiceTab from '@/components/settings/VoiceTab.vue'
 import ServiceTab from '@/components/settings/ServiceTab.vue'
 import WindowsTabs from '@/components/ui/WindowsTabs.vue'
 import { useSettingsStore } from '@/stores/settings'
@@ -15,7 +14,7 @@ const router = useRouter()
 const settings = useSettingsStore()
 const sigxor = useSigXorSettingsStore()
 
-const tabs = ['general', 'hotkeys', 'voice', 'service'] as const
+const tabs = ['general', 'hotkeys', 'service'] as const
 const initial = typeof route.query.tab === 'string' && tabs.includes(route.query.tab as typeof tabs[number])
   ? route.query.tab as typeof tabs[number]
   : 'general'
@@ -58,7 +57,7 @@ async function saveAll() {
     <header class="page-header">
       <div>
         <h1>设置</h1>
-        <p>常规、快捷键、语音与截屏、服务与模型。所有改动保存后立即生效。</p>
+        <p>常规、快捷键、服务与模型。所有改动保存后立即生效。</p>
       </div>
       <div class="page-actions">
         <el-button
@@ -80,9 +79,6 @@ async function saveAll() {
       </el-tab-pane>
       <el-tab-pane label="快捷键" name="hotkeys" lazy>
         <HotkeysTab />
-      </el-tab-pane>
-      <el-tab-pane label="语音与截屏" name="voice" lazy>
-        <VoiceTab />
       </el-tab-pane>
       <el-tab-pane label="服务与模型" name="service" lazy>
         <ServiceTab v-if="activeTab === 'service'" />

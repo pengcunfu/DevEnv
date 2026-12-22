@@ -69,19 +69,8 @@ const captureHint = computed(() => {
     </el-card>
 
     <el-card v-if="sx" shadow="never" class="settings-card">
-      <template #header><span>语音输入与区域截屏</span></template>
+      <template #header><span>区域截屏</span></template>
       <el-form label-width="170px" label-position="left">
-        <el-form-item label="语音输入键">
-          <el-select v-model="sx.voice.shortcut" style="width: 260px">
-            <el-option
-              v-for="option in voiceOptions"
-              :key="option.value"
-              :value="option.value"
-              :label="option.label"
-            />
-          </el-select>
-        </el-form-item>
-
         <el-form-item label="启用区域截屏">
           <el-switch v-model="sx.capture.enabled" />
         </el-form-item>

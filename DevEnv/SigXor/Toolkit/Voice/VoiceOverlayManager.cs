@@ -1,3 +1,4 @@
+using System.Windows.Threading;
 using DevEnv.Host.SigXor.Services;
 using Forms = System.Windows.Forms;
 
@@ -6,71 +7,55 @@ namespace DevEnv.Host.SigXor.Toolkit.Voice;
 public sealed class VoiceOverlayManager : IDisposable
 {
     private readonly WpfScreenService _screens;
-    private readonly List<VoiceOverlayWindow> _overlays = [];
+    private readonly VoiceOverlayWindow _overlay;
+    private readonly DispatcherTimer _followTimer;
     private bool _disposed;
 
-    public VoiceOverlayManager(WpfScreenService screens) => _screens = screens;
+    public VoiceOverlayManager(WpfScreenService screens)
+    {
+        _screens = screens;
+        _overlay = new VoiceOverlayWindow(screens);
+        _followTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        _followTimer.Tick += (_, _) => SyncTargetScreen();
+    }
 
     public void ShowRecording()
     {
-        Sync();
-        foreach (VoiceOverlayWindow overlay in _overlays)
-            overlay.ShowRecording();
+        if (_disposed) return;
+        SyncTargetScreen();
+        _overlay.ShowRecording();
+        _followTimer.Start();
     }
 
     public void ShowProcessing()
     {
-        Sync();
-        foreach (VoiceOverlayWindow overlay in _overlays)
-            overlay.ShowProcessing();
+        if (_disposed) return;
+        SyncTargetScreen();
+        _overlay.ShowProcessing();
+        _followTimer.Start();
     }
 
     public void HideAll()
     {
-        foreach (VoiceOverlayWindow overlay in _overlays)
-            overlay.HideOverlay();
+        _followTimer.Stop();
+        if (_disposed) return;
+        _overlay.HideOverlay();
     }
 
-    private void Sync()
+    /// <summary>气泡只在鼠标所在的屏幕显示，鼠标换屏时跟随移动。</summary>
+    private void SyncTargetScreen()
     {
         if (_disposed) return;
-
-        Forms.Screen[] screens = Forms.Screen.AllScreens;
-        for (int i = _overlays.Count - 1; i >= 0; i--)
-        {
-            VoiceOverlayWindow overlay = _overlays[i];
-            bool alive = screens.Any(s => SameScreen(s, overlay.TargetScreen));
-            if (alive) continue;
-            overlay.Close();
-            _overlays.RemoveAt(i);
-        }
-
-        foreach (Forms.Screen screen in screens)
-        {
-            VoiceOverlayWindow? existing = _overlays.FirstOrDefault(o => SameScreen(o.TargetScreen, screen));
-            if (existing is not null)
-            {
-                existing.SetTargetScreen(screen);
-                continue;
-            }
-
-            var overlay = new VoiceOverlayWindow(_screens);
-            overlay.SetTargetScreen(screen);
-            _overlays.Add(overlay);
-        }
+        Forms.Screen? screen = Forms.Screen.FromPoint(Forms.Cursor.Position);
+        if (screen is not null)
+            _overlay.SetTargetScreen(screen);
     }
-
-    private static bool SameScreen(Forms.Screen? a, Forms.Screen? b) =>
-        a is not null && b is not null && a.Bounds == b.Bounds && a.DeviceName == b.DeviceName;
 
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
-        foreach (VoiceOverlayWindow overlay in _overlays)
-        {
-            try { overlay.Close(); } catch { }
-        }
-        _overlays.Clear();
+        _followTimer.Stop();
+        try { _overlay.Close(); } catch { }
     }
 }

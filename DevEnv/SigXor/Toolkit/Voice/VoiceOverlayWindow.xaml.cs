@@ -34,6 +34,10 @@ public partial class VoiceOverlayWindow : Window
 
     public void SetTargetScreen(Forms.Screen screen)
     {
+        if (_targetScreen is not null
+            && _targetScreen.Bounds == screen.Bounds
+            && _targetScreen.DeviceName == screen.DeviceName)
+            return;
         _targetScreen = screen;
         if (IsVisible) Reposition();
     }

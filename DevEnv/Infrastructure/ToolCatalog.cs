@@ -26,6 +26,7 @@ public static class ToolCatalog
         ("translator", "熔岩翻译", "窗口入口", "翻译剪贴板文本", "", "#EA580C"),
         ("clipboard", "熔岩剪贴板", "窗口入口", "剪贴板历史与图片", "", "#7C3AED"),
         ("ai-chat", "AI 助手", "窗口入口", "聚合常用 AI 对话站点", "", "#0EA5E9"),
+        ("voice-input", "语音输入", "语音与输入", "按住语音键说话，自动转写到光标处", "", "#E11D48"),
         ("json", "JSON 格式化器", "文本与编码", "格式化与校验 JSON", "", "#0891B2"),
         ("codec", "编码工具箱", "文本与编码", "编解码 / 加解密 / 哈希 / 时间", "", "#4F46E5"),
         ("wx-note", "WxNote 记事本", "文本与编码", "轻量纯文本编辑与编码识别", "", "#0891B2"),
@@ -89,6 +90,7 @@ public static class ToolCatalog
         ("sysinfo", "系统信息"),
         ("wifi-password", "WiFi 密码查看器"),
         ("wx-note", "WxNote 记事本"),
+        ("voice-input", "语音输入"),
     ];
 
     public static bool IsTool(string id) =>

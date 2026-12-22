@@ -766,7 +766,7 @@ function item(
 
 function mockCatalog() {
   return {
-    toolCount: 21,
+    toolCount: 22,
     generatedAt: new Date().toISOString(),
     groups: [
       {
@@ -780,6 +780,21 @@ function mockCatalog() {
               item('translator', '熔岩翻译', '窗口入口', '翻译剪贴板文本', '#EA580C', 'translator'),
               item('clipboard', '熔岩剪贴板', '窗口入口', '剪贴板历史与图片', '#7C3AED', 'clipboard'),
               item('ai-chat', 'AI 助手', '窗口入口', '聚合常用 AI 对话站点', '#0EA5E9', 'aichat'),
+            ],
+          },
+          {
+            name: '语音与输入',
+            items: [
+              {
+                id: 'voice-input',
+                title: '语音输入',
+                category: '语音与输入',
+                description: '按住语音键说话，自动转写到光标处',
+                glyph: '',
+                color: '#E11D48',
+                action: 'route',
+                route: '/tools/voice-input',
+              },
             ],
           },
           {

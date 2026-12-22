@@ -118,26 +118,6 @@ async function openComponentFolder(component: ComponentStatus) {
   }
 }
 
-async function startVoice() {
-  try {
-    const result = await rpc.invoke('sigxor.voice.start')
-    result.ok ? ElMessage.info(result.message) : ElMessage.warning(result.message)
-    await sigxor.loadStatus()
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : String(error))
-  }
-}
-
-async function stopVoice() {
-  try {
-    const result = await rpc.invoke('sigxor.voice.stop')
-    result.ok ? ElMessage.info(result.message) : ElMessage.warning(result.message)
-    await sigxor.loadStatus()
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : String(error))
-  }
-}
-
 async function downloadModel(kind: 'speech' | 'ocr') {
   const key = `model:${kind}`
   if (busy[key]) return
@@ -216,38 +196,12 @@ async function migrateModels() {
     />
 
     <template v-else>
-      <el-card shadow="never" class="settings-card">
-        <template #header>
-          <div class="card-header">
-            <span>语音服务</span>
-            <el-tag :type="status.voiceRunning ? 'success' : 'info'" effect="plain">
-              {{ status.voiceRunning ? '运行中' : '未运行' }}
-            </el-tag>
-          </div>
-        </template>
-        <div class="service-row">
-          <div class="service-copy">
-            <div class="service-title">{{ status.voiceStatus }}</div>
-            <div class="field-hint">
-              语音引擎：{{ status.voiceInstalled ? '已安装' : '未安装' }}；
-              模型：{{ status.speechInstalled ? '已安装' : '未下载' }}；
-              快捷键：{{ status.shortcutHint }}
-            </div>
-          </div>
-          <div class="actions">
-            <el-button
-              type="primary"
-              :disabled="!status.voiceInstalled || !status.speechInstalled || status.voiceRunning || status.voiceProcessing"
-              @click="startVoice"
-            >
-              启动服务
-            </el-button>
-            <el-button :disabled="!status.voiceRunning && !status.voiceProcessing" @click="stopVoice">
-              停止服务
-            </el-button>
-          </div>
-        </div>
-      </el-card>
+      <el-alert
+        type="info"
+        :closable="false"
+        show-icon
+        title="语音输入的服务启停、语音键与识别设置已移到「实用工具 → 语音与输入 → 语音输入」。"
+      />
 
       <el-card shadow="never" class="settings-card">
         <template #header><span>模型</span></template>
@@ -414,14 +368,6 @@ async function migrateModels() {
   border-radius: var(--radius);
 }
 
-.card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-weight: 600;
-}
-
-.service-row,
 .model-row,
 .component-row {
   display: flex;
