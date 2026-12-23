@@ -39,6 +39,7 @@ public sealed class VoiceInputService : IDisposable
     private bool _wakingFromIdle;
     private bool _pendingToggleStart;
     private int _wakeToken;
+    private string _lastFailureMessage = "";
     private long _lastShortcutDownTick;
     private bool _disposed;
     private RecordingTrigger _trigger;
@@ -118,14 +119,15 @@ public sealed class VoiceInputService : IDisposable
                 _pendingToggleStart = false;
                 _recognizer.Dispose();
                 _recognizer = null;
+                _lastFailureMessage = "语音引擎初始化失败，请检查模型文件或重新下载。";
                 SetStatus(false, false, "初始化失败");
                 if (notify) Notify("语音输入", "语音引擎初始化失败，请检查模型文件或重新下载。");
                 return false;
             }
 
+            _lastFailureMessage = "";
             _isRunning = true;
             _releasedForIdle = false;
-            _wakingFromIdle = false;
             _missingModelNotified = false;
             RestartIdleTimer();
             string shortcut = ShortcutDefinition.FormatVoiceShortcut(_settings.Current.Voice.Shortcut);
@@ -138,6 +140,15 @@ public sealed class VoiceInputService : IDisposable
                 _pendingToggleStart = false;
                 StartRecording(RecordingTrigger.KeyboardToggle);
             }
+            else if (_isShortcutDown)
+            {
+                // 加载期间语音键仍按住：就绪后继续按按住阈值进入录音。
+                _holdTimer.Stop();
+                _holdTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(
+                    _settings.Current.Voice.HoldThresholdSeconds, 0.1, 5));
+                _holdTimer.Start();
+                SetStatus(false, false, "按键已按下");
+            }
             return true;
         }
         catch (Exception ex)
@@ -145,6 +156,7 @@ public sealed class VoiceInputService : IDisposable
             _pendingToggleStart = false;
             _recognizer?.Dispose();
             _recognizer = null;
+            _lastFailureMessage = ex.Message;
             SetStatus(false, false, "启动失败");
             if (notify) Notify("语音服务启动失败", ex.Message);
             return false;
@@ -169,7 +181,7 @@ public sealed class VoiceInputService : IDisposable
             return;
         }
 
-        try { await WakeFromIdleAsync(); }
+        try { await WakeFromIdleAsync(fromKey: false); }
         catch { }
     }
 
@@ -185,7 +197,6 @@ public sealed class VoiceInputService : IDisposable
         _shortcutChordUsed = false;
         _holdTriggered = false;
         _releasedForIdle = false;
-        _wakingFromIdle = false;
         _pendingToggleStart = false;
 
         if (!_isRunning && !_isRecording && !_isProcessing)
@@ -250,11 +261,13 @@ public sealed class VoiceInputService : IDisposable
                 _pendingToggleStart = false;
                 _missingModelNotified = false;
                 try { _text.CaptureTargetWindow(); } catch { }
-                if (!_wakingFromIdle)
+                // 自动启动或上一次唤醒仍在加载时，不再发起第二次 WakeFromIdleAsync：
+                // 重复的唤醒会把 _wakeToken 加一，导致首个启动完成后误判为「被手动停止」
+                // 并立刻 StopService，刚按下的语音键看起来完全没反应。
+                if (!_wakingFromIdle && !_starting)
                 {
-                    _wakingFromIdle = true;
                     SetStatus(false, false, _releasedForIdle ? "正在唤醒语音服务..." : "正在启动语音服务...");
-                    _ = WakeFromIdleAsync();
+                    _ = WakeFromIdleAsync(fromKey: true);
                 }
                 return suppress;
             }
@@ -262,7 +275,7 @@ public sealed class VoiceInputService : IDisposable
             if (!_missingModelNotified)
             {
                 _missingModelNotified = true;
-                Notify("语音输入",
+                NotifyError("语音输入",
                     !componentsReady
                         ? "语音引擎组件未安装，请在「服务与模型」中下载（约 8 MB）。"
                         : "SenseVoice 模型未下载，请在「服务与模型」中下载。");
@@ -388,8 +401,12 @@ public sealed class VoiceInputService : IDisposable
     }
 
     /// <summary>空闲释放后的后台唤醒；完成后若按键仍按住，走正常的按住录音流程。</summary>
-    private async Task WakeFromIdleAsync()
+    private async Task WakeFromIdleAsync(bool fromKey)
     {
+        if (_wakingFromIdle)
+            return;
+
+        _wakingFromIdle = true;
         int token = ++_wakeToken;
         try
         {
@@ -403,15 +420,13 @@ public sealed class VoiceInputService : IDisposable
             }
 
             if (!started || _disposed)
-                return;
-
-            if (_isShortcutDown)
             {
-                _holdTimer.Stop();
-                _holdTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(
-                    _settings.Current.Voice.HoldThresholdSeconds, 0.1, 5));
-                _holdTimer.Start();
-                SetStatus(false, false, "按键已按下");
+                if (!started && !_disposed && fromKey)
+                    NotifyError("语音服务启动失败",
+                        string.IsNullOrWhiteSpace(_lastFailureMessage)
+                            ? _status.Message
+                            : _lastFailureMessage);
+                return;
             }
         }
         catch
@@ -454,7 +469,8 @@ public sealed class VoiceInputService : IDisposable
             _isRecording = false;
             _overlay.HideAll();
             SetStatus(false, false, "录音启动失败");
-            Notify("录音启动失败", ex.Message);
+            DebugLog($"录音启动失败：{ex.Message}");
+            NotifyError("录音启动失败", ex.Message);
         }
     }
 
@@ -608,6 +624,13 @@ public sealed class VoiceInputService : IDisposable
         if (_settings.Current.Ui.ShowNotifications)
             NotificationRequested?.Invoke(title, message);
     }
+
+    /// <summary>
+    /// 错误提示不受「显示操作通知」开关抑制：按了语音键却完全没有反馈时，
+    /// 用户只会以为快捷键失效（例如没插麦克风、组件或模型缺失、引擎启动失败）。
+    /// </summary>
+    private void NotifyError(string title, string message) =>
+        NotificationRequested?.Invoke(title, message);
 
     public void Dispose()
     {

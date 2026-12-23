@@ -32,6 +32,8 @@
 - 快捷键录制期间 `HotkeyCaptureState.IsCapturing` 为 true，路由直接放行按键，避免录制时触发截图 / 语音 / 预览。
 - 钩子分发前用 `ShortcutDefinition.NormalizeModifierKey` 把通用 `VK_MENU` / `VK_CONTROL` / `VK_SHIFT` 按 `LLKHF_EXTENDED` 修正成左右专用码（右 Alt 语音键依赖这一点）。
 - 语音键在引擎未运行时会自动启动 / 唤醒，不要改成只提示用户去设置页；加载期间已松开的单击记在 `_pendingToggleStart`，引擎就绪后直接进入录音；语音键按住期间按下其它键（右 Alt + 空格等组合键）要标记为 chord，松开时不得触发单击录音。
+- 自动启动 / 唤醒加载期间不要重复发起 `WakeFromIdleAsync`（`_wakingFromIdle` 与 `_starting` 双重判断）：重复唤醒会递增 `_wakeToken`，首个启动完成后会误判为「被手动停止」并立刻 `StopService`，表现为刚按下语音键没反应。
+- 语音键相关错误必须用 `NotifyError` 提示，不受 `Ui.ShowNotifications` 开关抑制；按了键完全没反馈时用户只会以为快捷键失效（例如没接麦克风、组件或模型缺失、引擎启动失败）。`AudioCapture.StartRecording` 在 `WaveIn.DeviceCount` 为 0 时抛出明确的「未检测到可用的录音设备」提示。
 
 ## 自检探针
 

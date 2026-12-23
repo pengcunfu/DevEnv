@@ -28,6 +28,11 @@ public sealed class AudioCapture : IDisposable
         {
             if (_isRecording) return;
 
+            // 没有可用的录音端点时 waveInOpen 只会抛通用错误码，先给出明确原因；
+            // 拔掉麦克风 / 关闭系统麦克风权限时用户按语音键至少能看到提示。
+            if (WaveIn.DeviceCount <= 0)
+                throw new InvalidOperationException("未检测到可用的录音设备，请连接麦克风并确认系统已允许访问麦克风。");
+
             try
             {
                 DisposeWaveIn();
@@ -51,9 +56,12 @@ public sealed class AudioCapture : IDisposable
             catch (Exception ex)
             {
                 _isRecording = false;
-                StatusChanged?.Invoke(this, $"录音启动失败：{ex.Message}");
+                string message = ex is NAudio.MmException
+                    ? $"无法打开录音设备：{ex.Message}"
+                    : ex.Message;
+                StatusChanged?.Invoke(this, $"录音启动失败：{message}");
                 DisposeWaveIn();
-                throw;
+                throw new InvalidOperationException(message, ex);
             }
         }
     }
